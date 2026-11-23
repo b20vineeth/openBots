@@ -1,0 +1,8 @@
+Running 2 tests using 1 worker
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-r11-closure\node_modules\.bun\electron@44.9.1+759ce506b1ed1a42\node_modules\electron\dist
+  ok 1 e2e\lifecycle\lifecycle.spec.ts:57:1 › a crashed application still ends its process, backend and profile (2.3s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-r11-closure\node_modules\.bun\electron@44.9.1+759ce506b1ed1a42\node_modules\electron\dist
+  ok 2 e2e\lifecycle\quit.spec.ts:49:1 › a normal quit ends the application process by itself (982ms)
+e2e\lifecycle\lifecycle.spec.ts:57:1 › a crashed application still ends its process, backend and profile
+e2e\lifecycle\quit.spec.ts:49:1 › a normal quit ends the application process by itself
+  2 passed (5.6m)

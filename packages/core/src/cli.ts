@@ -461,8 +461,11 @@ export function resolveExecutable(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ) {
+  // Path semantics follow the platform being resolved for, not the host running the resolver: a build on
+  // Windows can still answer how a macOS PATH resolves, and the answer must not mix separators.
+  const paths = platform === "win32" ? path.win32 : path.posix
   // Adapters supply bare executable names. Reject paths so resolution can never escape PATH lookup.
-  if (executable !== path.basename(executable) || executable.includes("..")) return
+  if (executable !== paths.basename(executable) || executable.includes("..")) return
   const directories = executableDirectories(env, platform)
   // Windows resolves through PATHEXT, so a `.cmd` shim is found the same way the shell would find
   // it. The file is launched as a program with an argument array, never as a shell string.
@@ -470,7 +473,7 @@ export function resolveExecutable(
     platform === "win32" ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""]
   for (const directory of directories) {
     for (const extension of extensions) {
-      const candidate = path.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
+      const candidate = paths.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
       if (!isFile(candidate)) continue
       if (platform !== "win32" && !isExecutable(candidate)) continue
       return candidate
@@ -487,7 +490,8 @@ export function executableDirectories(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ) {
-  const inherited = (env.PATH ?? "").split(path.delimiter).filter(Boolean)
+  const paths = platform === "win32" ? path.win32 : path.posix
+  const inherited = (env.PATH ?? "").split(paths.delimiter).filter(Boolean)
   if (platform !== "darwin") return [...new Set(inherited)]
 
   const home = env.HOME?.trim()
@@ -498,11 +502,11 @@ export function executableDirectories(
       "/usr/local/bin",
       ...(home
         ? [
-            path.join(home, ".bun", "bin"),
-            path.join(home, ".local", "bin"),
-            path.join(home, ".npm-global", "bin"),
-            path.join(home, ".local", "share", "pnpm"),
-            path.join(home, "Library", "pnpm"),
+            paths.join(home, ".bun", "bin"),
+            paths.join(home, ".local", "bin"),
+            paths.join(home, ".npm-global", "bin"),
+            paths.join(home, ".local", "share", "pnpm"),
+            paths.join(home, "Library", "pnpm"),
           ]
         : []),
       "/Applications/ChatGPT.app/Contents/Resources",

@@ -415,18 +415,16 @@ describe("CapabilitySelection", () => {
         { concurrency: "unbounded" },
       )
       const elapsed = performance.now() - started
-      // Repeating the same tasks must reuse the cached selection instead of re-ranking the catalog.
-      const cachedStarted = performance.now()
-      yield* Effect.all(
-        tasks.map((task) => select({ capabilities, sources: [], task })),
-        { concurrency: "unbounded" },
-      )
-      const cached = performance.now() - cachedStarted
-      console.info(
-        `capability selection: 25 selections over 1,000 capabilities in ${elapsed.toFixed(1)}ms; cached repeat in ${cached.toFixed(1)}ms`,
-      )
+      console.info(`capability selection: 25 selections over 1,000 capabilities in ${elapsed.toFixed(1)}ms`)
       expect(elapsed).toBeLessThan(1_000)
-      expect(cached).toBeLessThan(elapsed)
+
+      // The selector caches one selection for the current task, so repeating the same task must return the
+      // cached value itself. Comparing wall-clock times here would measure scheduler noise in a parallel
+      // suite; returning the same object is the cache contract and does not depend on timing.
+      const task = tasks[0]!
+      const first = yield* select({ capabilities, sources: [], task })
+      const repeated = yield* select({ capabilities, sources: [], task })
+      expect(repeated).toBe(first)
     }),
   )
 })

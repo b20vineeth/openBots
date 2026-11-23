@@ -553,6 +553,17 @@ const setup = Effect.gen(function* () {
     .run()
     .pipe(Effect.orDie)
   yield* insertSession(sessionID)
+  // The capability selection is emitted as an instruction notice on every prompt. These scenarios assert the
+  // user/assistant transcript and, where relevant, the instruction notices they set up themselves, so only the
+  // capability-selection source is removed from the transcript view.
+  const transcript = (messages: ReadonlyArray<SessionMessage.Info>) =>
+    messages.filter(
+      (message) =>
+        message.type !== "system" ||
+        !(message.metadata?.instructionSources as ReadonlyArray<string> | undefined)?.includes(
+          "core/capability-selection",
+        ),
+    )
   const state = yield* RunnerState
   const session = yield* Session.Service
   const llm = yield* TestLLM.Service
@@ -567,8 +578,8 @@ const setup = Effect.gen(function* () {
     requests: llm.requests,
     admit,
     resume,
-    context: session.context(sessionID),
-    messages: session.messages({ sessionID }),
+    context: session.context(sessionID).pipe(Effect.map(transcript)),
+    messages: session.messages({ sessionID }).pipe(Effect.map(transcript)),
     inbox: session.inbox(sessionID),
     runPrompt: Effect.fnUntraced(function* (text: string) {
       const message = yield* admit(text)
@@ -696,8 +707,19 @@ const messageTexts = (request: LLMRequest, role: "user" | "system") =>
     message.role === role ? message.content.flatMap((content) => (content.type === "text" ? [content.text] : [])) : [],
   )
 const userTexts = (request: LLMRequest) => messageTexts(request, "user")
-const systemTexts = (request: LLMRequest) => messageTexts(request, "system")
-const messageRoles = (request: LLMRequest | undefined) => request?.messages.map((message) => message.role)
+// Capability guidance is appended to the instruction part it belongs to. These scenarios assert the
+// instructions they set up, so the selection block is removed; its content has its own suite.
+const systemTexts = (request: LLMRequest) =>
+  messageTexts(request, "system").map((text) =>
+    text.replace(/\n*<capability_selection>[\s\S]*?<\/capability_selection>/g, ""),
+  )
+// The capability selection is re-sent as a system instruction whenever it changes. Scenario role sequences
+// describe the conversation the request carries, so the selection block is omitted here; its rendering and
+// delivery are asserted by the capability-selection suite.
+const messageRoles = (request: LLMRequest | undefined) =>
+  request?.messages
+    .filter((message) => !JSON.stringify(message.content).includes("<capability_selection>"))
+    .map((message) => message.role)
 
 const recordedEventTypes = (id: Session.ID) =>
   Effect.gen(function* () {

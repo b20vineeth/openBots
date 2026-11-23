@@ -1,0 +1,57 @@
+(fail) Integration > completes auto OAuth in the background
+(fail) ModelsDev Service > get() is single-flight under concurrent calls
+(fail) ModelsDev Service > get() recovers from a corrupted KV entry by fetching a fresh catalog
+(fail) ModelsDev Service > get() still populates the catalog when the KV cache write fails
+(fail) ModelsDev Service > refresh publishes Refreshed globally across locations
+(fail) ModelsDev Service > refresh swallows HTTP errors and leaves cache intact
+(fail) ModelsDev Service > refresh(false) fetches when the KV entry is stale
+(fail) ModelsDev Service > refresh(false) republishes once for legacy cache entries without a digest
+(fail) ModelsDev Service > refresh(false) stays quiet when the fetched body matches the cached digest
+(fail) ModelsDev Service > refresh(true) fetches via HttpClient and updates the cache
+(fail) ModelsDev Service > uses the default models URL when the configured URL is empty
+(fail) PatchTool > approves an external directory before reading and requests edit permission afterward
+(fail) Ripgrep > excludes protected directory trees from catch-all find results
+(fail) Ripgrep > glob honors hidden=false before limit=1
+(fail) Ripgrep > glob honors hidden=false before limit=10
+(fail) Ripgrep > glob honors hidden=true before limit=10
+(fail) Ripgrep > glob honors hidden=undefined before limit=1
+(fail) Ripgrep > glob honors hidden=undefined before limit=10
+(fail) Ripgrep > globs files as an array
+(fail) Ripgrep > greps files with include filtering
+(fail) Ripgrep > keeps ignored files out of catch-all find results
+(fail) Ripgrep > never includes git metadata
+(fail) Ripgrep > returns a bounded preview for matches on oversized lines
+(fail) Ripgrep cancellation > cancels a search that is still running
+(fail) Ripgrep cancellation > cancels one of two concurrent searches
+(fail) Ripgrep cancellation > cancels repeatedly with one service instance
+(fail) Ripgrep cancellation > cancels while results are streaming to the caller
+(fail) Ripgrep cancellation > completes a fresh search after a cancellation
+(fail) Ripgrep cancellation > completes normal searches and reaps their children
+(fail) Ripgrep cancellation > leaves no unhandled rejection after a cancellation
+(fail) Ripgrep cancellation > releases children acquired during startup and cut short by the limit
+(fail) Session.create > follows the directory's project identity established after creation
+(fail) Session.list > isolates assigned conversations and keeps legacy conversations queryable
+(fail) SessionRunnerLLM > continues after an unrecognized mid-stream provider failure
+(fail) SessionRunnerLLM > continues an incomplete stream after observable text
+(fail) SessionRunnerLLM > continues an incomplete stream after settling a local tool
+(fail) SessionRunnerLLM > does not recover malformed input after sibling execution is interrupted
+(fail) SessionRunnerLLM > durably fails blocked local tools when a step is interrupted
+(fail) SessionRunnerLLM > durably fails blocked local tools when interrupted while awaiting settlement
+(fail) SessionRunnerLLM > interrupts runner continuation on a decline after settling an ordinary tool error
+(fail) SessionRunnerLLM > interrupts runner continuation when a question is cancelled
+(fail) SessionRunnerLLM recorded > executes one recorded prompt through the recorded HTTP transport
+(fail) Snapshot > captures a Location in a directory whose name starts with two dots
+(fail) Snapshot > captures and restores Location-scoped changes
+(fail) process spawn inventory > every spawn site in core is classified
+(fail) project folder context (WP-17A.04) > 16. searching project scope covers every folder and labels each result
+(fail) project folder context (WP-17A.04) > 17. grepping project scope reports matches from the folder that owns them
+(fail) project folder context (WP-17A.04) > 18. an explicit path wins over project scope
+(fail) project folder context (WP-17A.04) > 19. the result limit still bounds a whole-project search
+(fail) project folder context (WP-17A.04) > 20. a folder removed from disk does not fail a project-wide search
+(fail) project folder search scope (WP-17A.04) > 23. location scope is still the default
+(fail) project folder search scope (WP-17A.04) > 24. a nested folder is not searched twice
+(fail) project folder security (WP-17A.05) > 14. a project-wide search cannot reach a foreign folder
+(fail) sandbox launcher watchdog > does not let a settled execution's watchdog stop a later one
+(fail) sandbox launcher watchdog > keeps watchdog state per execution
+(fail) sandbox launcher watchdog > settles a launcher that never answers instead of waiting for it
+(fail) workspace paths > npm projects > times out an npm build that does not finish

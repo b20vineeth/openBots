@@ -192,18 +192,27 @@ describe("filesystem scope", () => {
 })
 
 describe("process confinement status", () => {
+  // A provisioned launcher legitimately verifies on Windows, so this asserts the invariant that holds on every
+  // host: enforcement is claimed only with a real driver, and a refusal always names the reason.
   test("reports the isolation driver honestly on this platform", () => {
     const status = FilesystemIsolation.probe()
     expect(status.platform).toBe(process.platform)
-    if (status.platform === "win32" || status.platform === "darwin") {
+    if (!status.enforced) {
       expect(status.driver).toBe("none")
-      expect(status.enforced).toBe(false)
-      expect(status.enforced ? "" : status.reason).toContain("no ")
+      expect(status.reason.length).toBeGreaterThan(0)
+      return
     }
+    expect(status.driver).not.toBe("none")
+    expect(status.launcherPath.length).toBeGreaterThan(0)
+    expect(status.protocolVersion).toBeGreaterThan(0)
   })
 
-  test("fails closed when an operation requires verified confinement", async () => {
+  // Fails closed exactly when confinement is unavailable: the outcome must agree with what the probe reports,
+  // and a success must carry the verified enforcement it claims.
+  test("allows verified confinement and fails closed without it", async () => {
+    const status = FilesystemIsolation.probe()
     const result = await Effect.runPromise(Effect.exit(FilesystemIsolation.require))
-    expect(result._tag).toBe("Failure")
+    expect(result._tag).toBe(status.enforced ? "Success" : "Failure")
+    if (result._tag === "Success") expect(result.value.enforced).toBe(true)
   })
 })

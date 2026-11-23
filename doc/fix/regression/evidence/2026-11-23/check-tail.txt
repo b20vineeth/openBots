@@ -1,0 +1,6 @@
+
+ Tasks:    34 successful, 34 total
+Cached:    26 cached, 34 total
+  Time:    33.684s 
+
+CHECK_EXIT=0

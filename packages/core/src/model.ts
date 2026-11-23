@@ -222,7 +222,9 @@ const layer = Layer.effect(
           }),
         )
         if (disableFree)
-          for (const providerID of [Provider.ID.openbots, Provider.ID.make("opencode-go")])
+          // Both of this build's hosted providers are covered: the upstream id alone would leave
+          // `openbots-go` advertising free models after the person disabled them.
+          for (const providerID of [Provider.ID.openbots, Provider.ID.make("openbots-go")])
             byProvider.get(providerID)?.forEach((model, id, models) => {
               if (!model.cost.some((cost) => cost.input > 0)) models.delete(id)
             })

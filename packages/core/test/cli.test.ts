@@ -101,10 +101,12 @@ describe("resolveExecutable", () => {
   })
 
   test("finds executable user installs omitted from a macOS GUI PATH", () => {
-    const home = path.join(scratch, "mac-home")
-    const bun = path.join(home, ".bun", "bin")
+    // The scenario is a macOS HOME, so its paths use POSIX separators even when a Windows host runs the test.
+    // Windows accepts forward slashes, so the fixture file is still created and found on disk.
+    const home = path.posix.join(scratch.replaceAll("\\", "/"), "mac-home")
+    const bun = path.posix.join(home, ".bun", "bin")
     mkdirSync(bun, { recursive: true })
-    const file = path.join(bun, "codex")
+    const file = path.posix.join(bun, "codex")
     writeFileSync(file, "#!/bin/sh\nexit 0\n")
     chmodSync(file, 0o755)
 
@@ -117,7 +119,9 @@ describe("resolveExecutable", () => {
     )
   })
 
-  test("ignores non-executable files on POSIX", () => {
+  // The assertion is about the POSIX execute bit. Windows files have no such bit, so a Windows host cannot
+  // represent the precondition and the case is skipped there rather than asserted against host semantics.
+  test.skipIf(process.platform === "win32")("ignores non-executable files on POSIX", () => {
     const file = path.join(scratch, "not-executable")
     writeFileSync(file, "plain text\n")
     chmodSync(file, 0o644)

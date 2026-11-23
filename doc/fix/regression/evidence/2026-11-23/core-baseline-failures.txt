@@ -1,0 +1,165 @@
+      1 (fail) waits for the token exchange and consumes the callback once (cancel: false) 
+      1 (fail) search tools > requires external_directory approval for external grep files and directories 
+      1 (fail) search tools > requires external_directory approval for an explicit external glob path 
+      1 (fail) search tools > reports no grep matches 
+      1 (fail) search tools > reports invalid grep regex details 
+      1 (fail) search tools > handles explicit grep file and directory paths 
+      1 (fail) search tools > glob honors hidden=undefined before limit=10 
+      1 (fail) search tools > glob honors hidden=undefined before limit=1 
+      1 (fail) search tools > glob honors hidden=true before limit=10 
+      1 (fail) search tools > glob honors hidden=false before limit=10 
+      1 (fail) search tools > glob honors hidden=false before limit=1 
+      1 (fail) search tools > bounds omitted glob and grep limits 
+      1 (fail) sandbox launcher watchdog > settles a launcher that never answers instead of waiting for it 
+      1 (fail) sandbox launcher watchdog > keeps watchdog state per execution 
+      1 (fail) sandbox launcher watchdog > does not let a settled execution's watchdog stop a later one 
+      1 (fail) resource > keeps built-in attributes when env values conflict 
+      1 (fail) resource > drops OTEL resource attributes when any entry is invalid 
+      1 (fail) resolveExecutable > includes Apple Silicon and Intel Homebrew roots without invoking a shell 
+      1 (fail) resolveExecutable > ignores non-executable files on POSIX 
+      1 (fail) release-notes-generator seed > never overwrites an existing folder or repeats a discovered skill 
+      1 (fail) project folder security (WP-17A.05) > 14. a project-wide search cannot reach a foreign folder 
+      1 (fail) project folder search scope (WP-17A.04) > 24. a nested folder is not searched twice 
+      1 (fail) project folder search scope (WP-17A.04) > 23. location scope is still the default 
+      1 (fail) project folder context (WP-17A.04) > 20. a folder removed from disk does not fail a project-wide search 
+      1 (fail) project folder context (WP-17A.04) > 19. the result limit still bounds a whole-project search 
+      1 (fail) project folder context (WP-17A.04) > 18. an explicit path wins over project scope 
+      1 (fail) project folder context (WP-17A.04) > 17. grepping project scope reports matches from the folder that owns them 
+      1 (fail) project folder context (WP-17A.04) > 16. searching project scope covers every folder and labels each result 
+      1 (fail) process spawn inventory > every spawn site in core is classified 
+      1 (fail) process confinement status > reports the isolation driver honestly on this platform 
+      1 (fail) process confinement status > fails closed when an operation requires verified confinement 
+      1 (fail) openbotsPlugin > uses the device token organization during authorization: undefined 
+      1 (fail) openbotsPlugin > uses the device token organization during authorization: org-z 
+      1 (fail) openbotsPlugin > uses the device token organization during authorization: org-missing 
+      1 (fail) openbotsPlugin > uses the device token organization during authorization: null 
+      1 (fail) openbotsPlugin > uses configured provider env vars as credentials 
+      1 (fail) openbotsPlugin > uses a canonical custom server throughout device authorization 
+      1 (fail) openbotsPlugin > sends credentials saved with the retired console.openbots.ai host to the default Console 
+      1 (fail) openbotsPlugin > reports a rejected Console refresh token as signed out without removing the credential 
+      1 (fail) openbotsPlugin > reports a Console session rejected before its token expires as signed out 
+      1 (fail) openbotsPlugin > reports Console SSO sign-in, keeps the last config, and clears once Console accepts again 
+      1 (fail) openbotsPlugin > releases unread Console config responses when the fetch completes 
+      1 (fail) openbotsPlugin > rejects non-string openbots servers 
+      1 (fail) openbotsPlugin > rejects non-HTTP openbots servers 
+      1 (fail) openbotsPlugin > rejects malformed device verification URLs 
+      1 (fail) openbotsPlugin > registers the Console's MCP servers as sent, attaching the credential only where asked 
+      1 (fail) openbotsPlugin > registers account and service account methods 
+      1 (fail) openbotsPlugin > refreshes past future-only policies while retaining config on malformed statements 
+      1 (fail) openbotsPlugin > refreshes hosted search with Console config, retains it on failure, and skips unchanged snapshots 
+      1 (fail) openbotsPlugin > preserves native Console OpenAI variant bodies in inference requests 
+      1 (fail) openbotsPlugin > persists rotated credentials for undefined 
+      1 (fail) openbotsPlugin > persists rotated credentials for org-z with discovery unavailable 
+      1 (fail) openbotsPlugin > persists rotated credentials for org-z 
+      1 (fail) openbotsPlugin > persists rotated credentials for org-missing 
+      1 (fail) openbotsPlugin > persists rotated credentials for org-a with discovery unavailable 
+      1 (fail) openbotsPlugin > persists rotated credentials for null 
+      1 (fail) openbotsPlugin > loads native V2 providers and models from the connected openbots server 
+      1 (fail) openbotsPlugin > loads and executes hosted web search from the connected openbots server 
+      1 (fail) openbotsPlugin > keeps policy statements bound to the connected Console account 
+      1 (fail) openbotsPlugin > ignores unsupported managed actions, effects, and keys while enforcing supported policies 
+      1 (fail) openbotsPlugin > ignores 403 responses that are not a Console SSO error 
+      1 (fail) openbotsPlugin > explains rejected Console inference from at most one config check per 30 seconds 
+      1 (fail) openbotsPlugin > does not forward hosted search credentials through redirects 
+      1 (fail) openbotsPlugin > derives hosted search identity and the default Console endpoint locally 
+      1 (fail) openbotsPlugin > closes a rejected hosted search response without waiting for its body 
+      1 (fail) openbotsPlugin > builds Console reasoning variants after provider and model package normalization 
+      1 (fail) openbots-go catalog with openbots_DISABLE_FREE_MODELS=true 
+      1 (fail) openbots-go catalog with openbots_DISABLE_FREE_MODELS=1 
+      1 (fail) openbots catalog with openbots_DISABLE_FREE_MODELS=true 
+      1 (fail) openbots catalog with openbots_DISABLE_FREE_MODELS=1 
+      1 (fail) disabled free models with a Console login after startup 
+      1 (fail) built-in web search providers > registers Tavily with keyless and keyed Search API access 
+      1 (fail) browser OAuth supplies the native endpoint/token and refreshes a rejected token once 
+      1 (fail) applies organization integration changes to running external plugins 
+      1 (fail) ZenmuxPlugin > merges legacy Zenmux headers with existing headers 
+      1 (fail) ZenmuxPlugin > applies the exact legacy Zenmux headers 
+      1 (fail) VercelPlugin > applies legacy lower-case referer headers 
+      1 (fail) Vcs > routes initialization through the requested provider before a repository exists 
+      1 (fail) TodoTool > is absent unless experimental.todo is enabled 
+      1 (fail) Snapshot > captures and restores Location-scoped changes 
+      1 (fail) Snapshot > captures a Location in a directory whose name starts with two dots 
+      1 (fail) ShellTool > approves an expanded external home directory 
+      1 (fail) SessionRunnerLLM recorded > executes one recorded prompt through the recorded HTTP transport 
+      1 (fail) SessionRunnerLLM > settles repeated provider-local tool call IDs against their owning assistant messages 
+      1 (fail) SessionRunnerLLM > returns unexpected local tool defects to the model and continues 
+      1 (fail) SessionRunnerLLM > returns tool-wrapped policy blocks to the model and continues 
+      1 (fail) SessionRunnerLLM > returns permission corrections to the model and continues 
+      1 (fail) SessionRunnerLLM > returns configured permission denials to the model and continues 
+      1 (fail) SessionRunnerLLM > reloads a model switch before a tool-driven continuation step 
+      1 (fail) SessionRunnerLLM > preserves each parallel Promise hook failure 
+      1 (fail) SessionRunnerLLM > interrupts runner continuation when a question is cancelled 
+      1 (fail) SessionRunnerLLM > interrupts runner continuation on a decline after settling an ordinary tool error 
+      1 (fail) SessionRunnerLLM > executes the tool advertised before a registry reload 
+      1 (fail) SessionRunnerLLM > durably fails blocked local tools when interrupted while awaiting settlement 
+      1 (fail) SessionRunnerLLM > durably fails blocked local tools when a step is interrupted 
+      1 (fail) SessionRunnerLLM > does not recover malformed input after sibling execution is interrupted 
+      1 (fail) SessionRunnerLLM > does not broadcast provider tool input deltas 
+      1 (fail) SessionRunnerLLM > continues with reloaded history after durably settling one local tool call 
+      1 (fail) SessionRunnerLLM > continues an incomplete stream after settling a local tool defect 
+      1 (fail) SessionRunnerLLM > continues an incomplete stream after settling a local tool 
+      1 (fail) SessionRunnerLLM > continues an incomplete stream after observable text 
+      1 (fail) SessionRunnerLLM > continues after an unrecognized mid-stream provider failure 
+      1 (fail) SessionRunnerLLM > advertises and executes a location registered tool 
+      1 (fail) Session.list > isolates assigned conversations and keeps legacy conversations queryable 
+      1 (fail) Session.create > follows the directory's project identity established after creation 
+      1 (fail) Ripgrep cancellation > releases children acquired during startup and cut short by the limit 
+      1 (fail) Ripgrep cancellation > leaves no unhandled rejection after a cancellation 
+      1 (fail) Ripgrep cancellation > completes normal searches and reaps their children 
+      1 (fail) Ripgrep cancellation > completes a fresh search after a cancellation 
+      1 (fail) Ripgrep cancellation > cancels while results are streaming to the caller 
+      1 (fail) Ripgrep cancellation > cancels repeatedly with one service instance 
+      1 (fail) Ripgrep cancellation > cancels one of two concurrent searches 
+      1 (fail) Ripgrep cancellation > cancels a search that is still running 
+      1 (fail) Ripgrep > returns a bounded preview for matches on oversized lines 
+      1 (fail) Ripgrep > never includes git metadata 
+      1 (fail) Ripgrep > keeps ignored files out of catch-all find results 
+      1 (fail) Ripgrep > greps files with include filtering 
+      1 (fail) Ripgrep > globs files as an array 
+      1 (fail) Ripgrep > glob honors hidden=undefined before limit=10 
+      1 (fail) Ripgrep > glob honors hidden=undefined before limit=1 
+      1 (fail) Ripgrep > glob honors hidden=true before limit=10 
+      1 (fail) Ripgrep > glob honors hidden=false before limit=10 
+      1 (fail) Ripgrep > glob honors hidden=false before limit=1 
+      1 (fail) Ripgrep > excludes protected directory trees from catch-all find results 
+      1 (fail) Phase 2B Live Interception & Security Penetration Verification > Subdomain and Case-Insensitive Variations > blocks case variations (e.g. openbots.Ai, MoDeLs.openbots.Ai) 
+      1 (fail) Phase 2B Live Interception & Security Penetration Verification > Subdomain and Case-Insensitive Variations > blocks all known historical and active subdomains 
+      1 (fail) Phase 2B Live Interception & Security Penetration Verification > Controlled Live Mock Server Tests > WebSocket Live Interception: WebSocket constructor rejects connection before network allocation 
+      1 (fail) Phase 2B Live Interception & Security Penetration Verification > Controlled Live Mock Server Tests > HTTPS/HTTP Redirect Fuzzing: Intercepts 301, 302, 307, 308 redirects to openbots hosts 
+      1 (fail) Phase 2B Live Interception & Security Penetration Verification > Controlled Live Mock Server Tests > HTTP Live Server: Intercepts openbots-bound requests before dispatch 
+      1 (fail) Phase 2B Live Interception & Security Penetration Verification > Controlled Live Mock Server Tests > Credential Isolation: Zero transmission of synthetic bearer tokens or secret keys to blocked destinations 
+      1 (fail) Phase 2A Fail-Closed Network Policy Enforcement > WebSocket Transport Guardrail > rejects WebSocket connection initialization to openbots.ai before handshake 
+      1 (fail) Phase 2A Fail-Closed Network Policy Enforcement > URL Assertion & Error Typing > throws BlockedNetworkRequestError with exact metadata on blocked URLs 
+      1 (fail) Phase 2A Fail-Closed Network Policy Enforcement > URL Assertion & Error Typing > allows valid external and local URLs 
+      1 (fail) Phase 2A Fail-Closed Network Policy Enforcement > HTTP Transport Layer Guardrail > rejects blocked request through default AppNodePlatform HttpClient 
+      1 (fail) Phase 2A Fail-Closed Network Policy Enforcement > HTTP Transport Layer Guardrail > blocks redirected requests attempting to navigate to openbots domains 
+      1 (fail) Phase 2A Fail-Closed Network Policy Enforcement > Domain & Hostname Matching > blocks exact root domains openbots.ai and opncd.ai 
+      1 (fail) Phase 2A Fail-Closed Network Policy Enforcement > Domain & Hostname Matching > blocks all subdomains of openbots.ai and opncd.ai 
+      1 (fail) PatchTool > approves an external directory before reading and requests edit permission afterward 
+      1 (fail) OpenRouterPlugin > applies legacy referer headers only to openrouter 
+      1 (fail) NvidiaPlugin > preserves an explicit NVIDIA billing origin header 
+      1 (fail) NvidiaPlugin > applies NVIDIA tracking headers only to nvidia 
+      1 (fail) NvidiaPlugin > adds billing origin for custom NVIDIA endpoints 
+      1 (fail) ModelsDev Service > uses the default models URL when the configured URL is empty 
+      1 (fail) ModelsDev Service > refresh(true) fetches via HttpClient and updates the cache 
+      1 (fail) ModelsDev Service > refresh(false) stays quiet when the fetched body matches the cached digest 
+      1 (fail) ModelsDev Service > refresh(false) republishes once for legacy cache entries without a digest 
+      1 (fail) ModelsDev Service > refresh(false) fetches when the KV entry is stale 
+      1 (fail) ModelsDev Service > refresh swallows HTTP errors and leaves cache intact 
+      1 (fail) ModelsDev Service > refresh publishes Refreshed globally across locations 
+      1 (fail) ModelsDev Service > get() still populates the catalog when the KV cache write fails 
+      1 (fail) ModelsDev Service > get() recovers from a corrupted KV entry by fetching a fresh catalog 
+      1 (fail) ModelsDev Service > get() is single-flight under concurrent calls 
+      1 (fail) LocationServiceMap > isolates provider state by location 
+      1 (fail) LLMGatewayPlugin > applies legacy referer headers only to enabled llmgateway 
+      1 (fail) KiloPlugin > uses the exact legacy Kilo header casing and set 
+      1 (fail) KiloPlugin > uses endpoint package matching instead of a provider ID guard 
+      1 (fail) KiloPlugin > applies legacy referer headers only to Kilo endpoints 
+      1 (fail) Integration > completes auto OAuth in the background 
+      1 (fail) FSUtil > keeps other realPath failures fatal 
+      1 (fail) ConfigProviderPlugin.Plugin > matches native configuration for migrated built-in provider routes 
+      1 (fail) ConfigNormalize > preserves arbitrary JSON-round-tripped native configuration 
+      1 (fail) ConfigAgentPlugin.Plugin > reads agent files that use V2 fields as V2 
+      1 (fail) Config > loads system configuration at highest priority 
+      1 (fail) Config > discovers the global config directory once when the project walk reaches it 
+      1 (fail) CapabilitySelection > stays responsive over a large catalog 
