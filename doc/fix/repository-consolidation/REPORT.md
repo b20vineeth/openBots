@@ -142,13 +142,13 @@ All runs are on Windows 11 x64 in `.w/r09a` at `03ace4c6` + the changes above.
 | `packages/schema: bun run test` | **PASS** 195/195 (was 192 pass / 3 fail) |
 | `packages/core: bun test test/tool-shell.test.ts` | **PASS** 77 pass / 0 fail / 63 skip |
 | `packages/client: bun test test/effect.test.ts` | **PASS** 9/9 (was 8 pass / 1 fail) |
-| `packages/ai: bun test test/provider/` | **1342 pass / 29 skip / 2 fail** — both recorded fixtures, §7 |
+| `packages/ai: bun test test/provider/` | **1309 pass / 29 skip / 2 fail** — both recorded fixtures, §7 |
 | `packages/server: bun test test/session-create.test.ts` | **PASS** 2/2 |
 | `packages/util: bun test test/observability-otlp.test.ts` | **PASS** 1/1 |
 | `packages/script: bun test test/environment-doctor.test.ts` | **PASS** 13/13 |
 | `bun run test:security` | **PASS** 503 cases, 437 pass, **0 fail**, 66 skip, 147.5 s |
 | `bun run doctor` | **FAIL** 15 pass, 2 warn, 2 fail — `pwsh` and `rg` are not on PATH |
-| `bun run verify:local` | **FAIL** 9 passed / 2 failed — `environment` (`pwsh`, `rg`) and `unit-tests` (the two recorded fixtures) |
+| `bun run verify:local` | **FAIL** 9 passed / 2 failed / 6 skipped / 12 not run — `environment` (`pwsh`, `rg`) and `unit-tests`. After the fixes above the unit stage reports **3** failures (down from 8): the two recorded fixtures and the `pwsh`-dependent installer case |
 | `git worktree list` | `bun install` reproduced at both path lengths (§4.1) |
 
 The Windows sandbox launcher is a build artifact and was **not** present in the fresh worktree. Building
