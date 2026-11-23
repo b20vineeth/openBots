@@ -1,0 +1,33 @@
+bun test v1.4.4 (38afee6c8)
+
+test\knowledge-store.test.ts:
+(pass) knowledge note store > a global note is visible everywhere and a project note only in its project [0.80ms]
+(pass) knowledge note store > another project's note cannot be changed or removed [0.26ms]
+(pass) knowledge note store > editing content bumps the version while a no-op edit does not [0.15ms]
+(pass) knowledge note store > material that looks like a secret is refused and never stored [0.05ms]
+(pass) knowledge note store > URL notes refuse non-http schemes [0.27ms]
+(pass) knowledge note store > archived notes leave the default list but stay in storage [0.19ms]
+(pass) knowledge note store > a project note requires a project and a global note refuses one [0.03ms]
+(pass) knowledge note store > import rejects the whole file when one entry carries a secret [2.29ms]
+
+test\knowledge.test.ts:
+(pass) Knowledge > creates a note with an identity, version and default scope [0.14ms]
+(pass) Knowledge > rejects empty titles and inconsistent scope [0.05ms]
+(pass) Knowledge > bumps the version on a content edit but not on a tag-only edit [0.12ms]
+(pass) Knowledge > archives and restores without losing content [0.15ms]
+(pass) Knowledge > deletes a note so it cannot reappear [0.06ms]
+(pass) Knowledge > keeps project notes out of other projects and out of unscoped reads [0.06ms]
+(pass) Knowledge > refuses to edit or delete another project's note [0.06ms]
+(pass) Knowledge > rejects note content that holds a raw secret [0.03ms]
+(pass) Knowledge > stores only a credential reference for a secret note [0.12ms]
+(pass) Knowledge > redacts a credential reference when quoting a note into context [0.13ms]
+(pass) Knowledge > rejects non-http URL notes [0.04ms]
+(pass) Knowledge > filters by text, tag, category, type and ignores expired notes [0.17ms]
+(pass) Knowledge > exports without credentials or project ownership [0.10ms]
+(pass) Knowledge > imports a portable file as fresh global notes and rejects secrets [0.86ms]
+(pass) Knowledge > round-trips through JSON and recovers from a corrupt document [0.75ms]
+
+ 23 pass
+ 0 fail
+ 84 expect() calls
+Ran 23 tests across 2 files. [148.00ms]
