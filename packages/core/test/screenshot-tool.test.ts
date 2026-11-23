@@ -2,6 +2,7 @@ import { describe, expect } from "bun:test"
 import { Effect } from "effect"
 import { Location } from "@openbots/core/location"
 import { Session } from "@openbots/core/session"
+import { Rpc } from "@openbots/core/rpc"
 import { Tool } from "@openbots/core/tool"
 import { ScreenshotTool } from "@openbots/core/tool/plugin/screenshot"
 import { load } from "../src/image/photon-loader.js"
@@ -10,6 +11,15 @@ import { testEffect } from "./lib/effect"
 import { PluginTestLayer } from "./plugin/fixture"
 
 const it = testEffect(PluginTestLayer)
+
+// The plugin owns the desktop RPC domain as well as its tools, so the registry needs a live one.
+const registerTools = Effect.gen(function* () {
+  const rpc = yield* Rpc.Service
+
+  yield* registerToolPlugin(ScreenshotTool.Plugin, {
+    rpc: Object.assign(rpc.client, { register: rpc.register }),
+  })
+})
 
 const sessionID = Session.ID.make("ses_screenshot_tool")
 const call = (name: string, input: Record<string, unknown>) => ({
@@ -33,16 +43,16 @@ const solid = async (width: number, height: number, colour: readonly [number, nu
 describe("screenshot tool", () => {
   it.live("registers the screenshot comparison tool and nothing broader", () =>
     Effect.gen(function* () {
-      yield* registerToolPlugin(ScreenshotTool.Plugin)
+      yield* registerTools
       const ids = (yield* (yield* Tool.Service).list()).map((tool) => tool.id)
 
-      expect(ids).toEqual(["screenshot_compare"])
+      expect(ids).toEqual(["screenshot_capture", "screenshot_compare"])
     }),
   )
 
   it.live("refuses a path outside the project and a non-PNG before reading anything", () =>
     Effect.gen(function* () {
-      yield* registerToolPlugin(ScreenshotTool.Plugin)
+      yield* registerTools
       const registry = yield* Tool.Service
 
       const escaped = yield* executeTool(
@@ -63,7 +73,7 @@ describe("screenshot tool", () => {
 
   it.live("compares two project screenshots and writes the difference artifact", () =>
     Effect.gen(function* () {
-      yield* registerToolPlugin(ScreenshotTool.Plugin)
+      yield* registerTools
       const registry = yield* Tool.Service
       const directory = (yield* Location.Service).directory
       const before = yield* Effect.promise(() => solid(40, 30, [10, 20, 30, 255]))

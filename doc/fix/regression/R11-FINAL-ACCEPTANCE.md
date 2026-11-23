@@ -110,3 +110,19 @@ executed. That is not a pass.
 **NOT READY.** Three items improved and verified at the unit boundary; the mandatory gates for
 Electron capture, AI analysis, evidence integration, project-scoped grants, full regression suites and
 real Electron verification are still failed or unexecuted. macOS remains BLOCKED.
+
+## Second pass status (2026-11-23)
+
+| Area | Status |
+|---|---|
+| Secure desktop bridge contract and server authorization | Implemented and unit-tested; no Electron host |
+| Application screenshot capture | **FAILED** — no desktop handler, tool fails closed |
+| Project-scoped grants | Not implemented (still application-scoped) |
+| Screenshot AI analysis | Not implemented |
+| Screenshot comparison | Preserved, 9 focused tests pass with capture |
+| File Activity / Task Replay / To-Do evidence | Not integrated for screenshots |
+| Browser, core and server regression | Not re-run this pass |
+| Windows Electron verification | **NOT TESTED** |
+| macOS | **BLOCKED** — no host |
+
+Decision: **NOT READY**.

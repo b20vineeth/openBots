@@ -93,3 +93,38 @@ path traversal refusal, and a successful end-to-end tool call that writes the di
 - Comparison has no per-region threshold, only one global tolerance and one allowed ratio.
 - The Electron capture and AI analysis paths are absent, so the screenshot capability is not complete
   against the WP-R11 requirement set.
+
+## Second pass: desktop capture bridge (2026-11-23)
+
+`experimental.desktop` is a narrow RPC domain (`packages/schema/src/desktop.ts`) with three methods —
+`attach`, `request`, `result` — and one `control` event. A request names an allowlisted surface
+(`window`, `settings`, `project`, `modal`, `todo`, `file-activity`, `replay`, `error`) and an optional
+window id. There is no method that evaluates code, navigates, reads files or reaches another Electron
+API, so the channel cannot be widened by a caller.
+
+On the server (`packages/core/src/desktop/bridge.ts`) the project comes from the stored session, never
+from the request. A desktop attaches to one session; capture is dispatched only to the attachment for
+the calling tool's own session; and an attachment stops authorizing as soon as the session moves to
+another project. Unknown, expired, foreign and already-answered request ids are refused. An answer
+must arrive within 20 seconds; a closed connection, a replaced attachment or an interrupt fails the
+call instead of returning a guess.
+
+`screenshot.capture` (`packages/core/src/tool/plugin/screenshot.ts`) requires `screenshot.capture`,
+writes the PNG to `.openbots/screenshots/capture-<timestamp>-<surface>.png` inside the project, and
+refuses bytes that are not a PNG or whose IHDR dimensions differ from the dimensions the desktop
+reported.
+
+### Not implemented
+
+The Electron half does not exist yet. Nothing in `packages/desktop` attaches to `experimental.desktop`,
+resolves an application window or calls `webContents.capturePage()` for it, so `screenshot.capture`
+always refuses with `[desktop.unavailable]` in a running app. Application capture is **not delivered**.
+No real-window PNG exists, and no Electron test was run for this capability.
+
+### Tests actually run
+
+- `bun test test/desktop-capture.test.ts test/screenshot-tool.test.ts` from `packages/core`:
+  9 pass, 0 fail. Covered: authorized capture and project-scoped artifact write; fail-closed with no
+  desktop; another session's desktop cannot answer; an unissued request id is refused; non-PNG bytes
+  are discarded without writing; a reported desktop failure is surfaced.
+- `bun run check` from the repository root: 34/34 tasks, 0 errors.

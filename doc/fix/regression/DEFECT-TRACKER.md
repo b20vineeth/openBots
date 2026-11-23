@@ -50,3 +50,12 @@ Tests added: `packages/core/test/screenshot-compare.test.ts`,
 methods so they still implement the interface; no assertion was weakened.
 
 No assertion was removed or loosened to obtain a green result.
+
+### Second pass (2026-11-23)
+
+- **D25 (application capture)** — moved from "not implemented" to **PARTIAL**. The bridge contract
+  (`experimental.desktop`), its server-side authorization, timeouts, cancellation and the
+  `screenshot.capture` tool exist and pass 9 focused tests. The Electron main-process handler that
+  attaches and calls `webContents.capturePage()` does not exist, so capture still fails closed and no
+  application screenshot has been produced. **OPEN**.
+- **D26 (screenshot analysis)** — unchanged, **OPEN**.

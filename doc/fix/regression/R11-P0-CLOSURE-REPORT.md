@@ -125,3 +125,13 @@ failure was an invocation error, not a product defect.
 - The worktree's pre-existing `doc/audit/screenshots/.run.json` modification and two untracked audit
   directories were left untouched and uncommitted.
 - No pull request was opened: the GitHub CLI is not installed on this host.
+
+## Second pass (2026-11-23)
+
+The desktop bridge contract, the server-side authorization half and the `screenshot.capture` tool are
+implemented and verified at the unit boundary (9 tests, `bun run check` 34/34). The Electron host that
+would attach to the bridge and capture the application window is **not implemented**, so P0-02 remains
+open: the tool fails closed with `[desktop.unavailable]` and no application screenshot exists.
+P0-03 (vision analysis), project-scoped grants (D21), evidence surfaces and the real Electron matrix
+were not started in this pass. The branch is level with `main` (`feff63ad`) and the decision stays
+**NOT READY**.

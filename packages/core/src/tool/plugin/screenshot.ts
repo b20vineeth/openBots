@@ -2,9 +2,12 @@ export * as ScreenshotTool from "./screenshot.js"
 
 import { ToolFailure } from "@openbots/ai"
 import type { Context } from "@openbots/plugin/effect/plugin"
+import { Desktop } from "@openbots/schema/desktop"
+import { Session } from "@openbots/schema/session"
 import { Effect, Schema } from "effect"
 import { mkdir } from "node:fs/promises"
 import path from "node:path"
+import { DesktopBridge } from "../../desktop/bridge.js"
 import { Location } from "../../location.js"
 import { Permission } from "../../permission.js"
 import { ScreenshotCompare } from "../../screenshot/compare.js"
@@ -47,13 +50,112 @@ const Result = Schema.Struct({
 
 const PNG = /\.png$/i
 
+const Captured = Schema.Struct({
+  path: Schema.String,
+  surface: Desktop.Surface,
+  width: Schema.Number,
+  height: Schema.Number,
+  bytes: Schema.Number,
+  capturedAt: Schema.Number,
+  presented: Schema.Boolean,
+})
+
 export const Plugin = {
   id: "tool.screenshot",
   effect: Effect.fn("ScreenshotTool.Plugin")(function* (ctx: Context) {
     const permission = yield* Permission.Service
     const location = yield* Location.Service
+    const desktop = yield* DesktopBridge.make(ctx)
 
     yield* ctx.tool.transform((editor) => {
+      editor.add({
+        name: "capture",
+        options: { namespace: "screenshot", codemode: false },
+        description:
+          "screenshot.capture: capture the OpenBots desktop application window itself, not a web page. Use it when the user asks for a screenshot of the app, a settings screen, a dialog, the to-do panel, file activity or a replay. Only the desktop app that has this conversation open can answer; when no desktop is attached the capture fails instead of returning a substitute. A screenshot is evidence, not a verified result.",
+        input: Schema.Struct({
+          surface: Schema.optionalKey(Desktop.Surface).annotate({
+            description: "Which surface the user asked about; the window is captured as it currently shows",
+          }),
+          windowID: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))).annotate({
+            description: "Electron window id to capture; omit for the focused application window",
+          }),
+        }),
+        output: Captured,
+        execute: (input, context) =>
+          Effect.gen(function* () {
+            const surface = input.surface ?? "window"
+            yield* permission.assert({
+              action: "screenshot.capture",
+              resources: [surface],
+              save: ["*"],
+              sessionID: context.sessionID as Parameters<typeof permission.assert>[0]["sessionID"],
+              agent: context.agent as Parameters<typeof permission.assert>[0]["agent"],
+              source: { type: "tool", messageID: context.messageID as never, id: context.id as never },
+            })
+
+            const outcome = yield* desktop.capture(Session.ID.make(context.sessionID), {
+              surface,
+              ...(input.windowID === undefined ? {} : { windowID: input.windowID }),
+            })
+            if (outcome.type === "failure")
+              return yield* new ToolFailure({ message: `[${outcome.code}] ${outcome.message}` })
+
+            const size = pngSize(outcome.png)
+            if (!size)
+              return yield* new ToolFailure({
+                message: "The desktop returned bytes that are not a PNG image, so nothing was written.",
+              })
+            // A desktop that reports other dimensions than the bytes it sent is not describing the
+            // image the person will see, so the capture is discarded rather than recorded as evidence.
+            if (size.width !== outcome.width || size.height !== outcome.height)
+              return yield* new ToolFailure({
+                message: `The desktop reported ${outcome.width}×${outcome.height} but the image is ${size.width}×${size.height}; the capture was discarded.`,
+              })
+
+            const artifacts = path.join(location.directory, ".openbots", "screenshots")
+            const output = path.join(artifacts, `capture-${outcome.capturedAt}-${surface}.png`)
+            yield* Effect.tryPromise({
+              try: async () => {
+                await mkdir(artifacts, { recursive: true })
+                await Bun.write(output, outcome.png)
+              },
+              catch: (error) =>
+                new ToolFailure({
+                  message: `The screenshot could not be written: ${error instanceof Error ? error.message : String(error)}`,
+                  error,
+                }),
+            })
+
+            const relative = path.relative(location.directory, output)
+            return {
+              output: {
+                path: relative,
+                surface,
+                width: size.width,
+                height: size.height,
+                bytes: outcome.png.byteLength,
+                capturedAt: outcome.capturedAt,
+                presented: outcome.presented,
+              },
+              content: [
+                `Captured the application ${surface === "window" ? "window" : `${surface} surface`} at ${size.width}×${size.height} (${outcome.png.byteLength} bytes).`,
+                ...(outcome.presented
+                  ? []
+                  : [
+                      "The window was not visible when it was captured, so the image may not show what the person sees.",
+                    ]),
+                `Saved: ${relative}`,
+                "A screenshot is evidence, not a verified result; confirm what it shows against application state or a test assertion.",
+              ].join("\n"),
+              metadata: { screenshot: relative },
+            }
+          }).pipe(
+            Effect.mapError((error) =>
+              error instanceof ToolFailure ? error : new ToolFailure({ message: String(error), error }),
+            ),
+          ),
+      })
       editor.add({
         name: "compare",
         options: { namespace: "screenshot", codemode: false },
@@ -178,6 +280,14 @@ export const Plugin = {
 
 function size(value: { readonly width: number; readonly height: number }) {
   return `${value.width}×${value.height}`
+}
+
+/** Dimensions from a PNG's IHDR chunk, or undefined when the bytes are not a PNG. */
+function pngSize(bytes: Uint8Array) {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+  if (bytes.byteLength < 24 || signature.some((value, index) => bytes[index] !== value)) return
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  return { width: view.getUint32(16), height: view.getUint32(20) }
 }
 
 /** A project-relative PNG path that cannot climb out of its directory. */
