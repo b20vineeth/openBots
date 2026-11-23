@@ -1,0 +1,62 @@
+[
+  {
+    "testCaseID": "APP-MAIN-CHAT",
+    "executionID": "07d5189435cd7700648c-4903dc10cac105f5b894",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T08:13:39.786Z",
+    "outcome": "passed",
+    "feature": "application",
+    "testRunID": "20261123T081328Z-03ace4c",
+    "file": "doc/audit/screenshots/application/20261123T081328Z-03ace4c/app-main-chat--main-chat.png",
+    "source": "window",
+    "step": "main-chat",
+    "phase": "step",
+    "note": "a new conversation in a real project"
+  },
+  {
+    "testCaseID": "APP-STARTUP",
+    "executionID": "07d5189435cd7700648c-4903dc10cac105f5b894",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T08:13:34.870Z",
+    "outcome": "passed",
+    "feature": "application",
+    "testRunID": "20261123T081328Z-03ace4c",
+    "file": "doc/audit/screenshots/application/20261123T081328Z-03ace4c/app-startup--application-startup.png",
+    "source": "window",
+    "step": "application-startup",
+    "phase": "step",
+    "note": "first application window after the backend is ready"
+  },
+  {
+    "testCaseID": "VISUAL-MERMAID",
+    "executionID": "07d5189435cd7700648c-8e5b63d6a31c18fbc010",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T08:13:41.539Z",
+    "outcome": "passed",
+    "feature": "application",
+    "testRunID": "20261123T081328Z-03ace4c",
+    "file": "doc/audit/screenshots/application/20261123T081328Z-03ace4c/visual-mermaid--mermaid-diagram.png",
+    "source": "component",
+    "step": "mermaid-diagram",
+    "phase": "step",
+    "note": "the Mermaid renderer's own diagram, not a storybook fixture"
+  },
+  {
+    "testCaseID": "VISUAL-MERMAID",
+    "executionID": "07d5189435cd7700648c-8e5b63d6a31c18fbc010",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T08:13:41.724Z",
+    "outcome": "passed",
+    "feature": "application",
+    "testRunID": "20261123T081328Z-03ace4c",
+    "file": "doc/audit/screenshots/application/20261123T081328Z-03ace4c/visual-mermaid--mermaid-window.png",
+    "source": "window",
+    "step": "mermaid-window",
+    "phase": "step",
+    "note": "the diagram in the real conversation"
+  }
+]

@@ -470,8 +470,9 @@ export function createQuoteHarness(provider: QuoteProvider, _options: { readonly
   async function openConversation(name: string) {
     const shell = page!
     // The row carries the stored title verbatim; a leading-text match collides as soon as two
-    // conversations share their first words, which real titles do.
-    const row = shell.getByTitle(name, { exact: true })
+    // conversations share their first words, which real titles do. Once that conversation is open,
+    // the session header carries the same title, so the row is pinned to the sidebar button.
+    const row = shell.getByTitle(name, { exact: true }).and(shell.locator("button"))
 
     // A plan runs its tasks in child sessions, which the sidebar lists after their parent, so an
     // older conversation can sit behind "Show more" instead of being rendered at all.

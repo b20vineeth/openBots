@@ -237,6 +237,125 @@ describe("script_execute registration", () => {
   60_000)
 })
 
+/**
+ * SCRIPT-01: every language the tool advertises runs through the same registered path - staging,
+ * approval bound to the content hash, the confinement driver and the digest-checking runner. A
+ * language whose runtime this host cannot confine must be refused with an actionable message, not
+ * executed somewhere else.
+ */
+describe("live multi-language execution", () => {
+  it.effect("runs a real JavaScript script", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run({ language: "javascript", source: "console.log('hello from javascript')", purpose: "js smoke" })
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit).toBe(0)
+          expect(value.outputPreview).toContain("hello from javascript")
+          expect(value.language).toBe("javascript")
+          expect(assertions).toHaveLength(1)
+          expect((assertions[0]?.metadata?.script as Record<string, unknown>).language).toBe("javascript")
+        }),
+      ),
+    ),
+  120_000,
+  )
+
+  it.effect("runs a real TypeScript script", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run({
+            language: "typescript",
+            source: "const value: string = 'hello from typescript'\nconsole.log(value)",
+            purpose: "ts smoke",
+          })
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.outputPreview).toContain("hello from typescript")
+          expect(value.language).toBe("typescript")
+        }),
+      ),
+    ),
+  120_000,
+  )
+
+  it.effect("runs a real PowerShell script", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run({ language: "powershell", source: "Write-Output 'hello from powershell'", purpose: "ps smoke" })
+          const value = output(result)
+
+          // Windows PowerShell is the baseline grant; elsewhere PowerShell 7 exists only when the user
+          // installed it, and a host without it must say so rather than run the script another way.
+          if (process.platform !== "win32") {
+            expect(result.status === "completed" || result.error?.message.includes("No powershell runtime")).toBe(true)
+            return
+          }
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit).toBe(0)
+          expect(value.outputPreview).toContain("hello from powershell")
+          expect(value.language).toBe("powershell")
+        }),
+      ),
+    ),
+  120_000,
+  )
+
+  it.effect("runs Bash where the platform confines it and reports it as unavailable where it does not", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run({ language: "bash", source: "echo hello from bash", purpose: "bash smoke" })
+
+          if (process.platform === "win32") {
+            // A Bash on Windows comes from Git for Windows under Program Files, which the
+            // AppContainer cannot be granted, so the tool refuses it instead of running it another way.
+            expect(result.status).toBe("error")
+            expect(result.error?.message).toContain("No bash runtime is available")
+            expect(assertions).toEqual([])
+            return
+          }
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(output(result).outputPreview).toContain("hello from bash")
+        }),
+      ),
+    ),
+  120_000,
+  )
+
+  it.effect("fails a script with a syntax error before it can run a statement", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const marker = path.join(root, "executed.txt")
+          const result = yield* run({
+            language: "javascript",
+            source: `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran')\nthis is not javascript`,
+            purpose: "syntax validation",
+          })
+
+          expect(result.status).toBe("error")
+          expect(result.error?.message).toContain("rejected the script")
+          // The runner compiles before it executes, so not even the first statement ran.
+          const exists = yield* Effect.promise(() => fs.stat(marker).then(() => true).catch(() => false))
+          expect(exists).toBe(false)
+        }),
+      ),
+    ),
+  120_000,
+  )
+})
+
 describe("live Python execution", () => {
   it.effect("runs a real Python script through the registered tool", () =>
     withProject((root) =>

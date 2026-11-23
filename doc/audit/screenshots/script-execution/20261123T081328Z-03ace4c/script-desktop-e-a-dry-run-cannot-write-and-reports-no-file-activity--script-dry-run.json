@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-E a dry run cannot write, and reports no file activity",
+  "executionID": "07d5189435cd7700648c-cac2081a20d87cc73913",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T08:14:36.396Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T081328Z-03ace4c",
+  "file": "doc/audit/screenshots/script-execution/20261123T081328Z-03ace4c/script-desktop-e-a-dry-run-cannot-write-and-reports-no-file-activity--script-dry-run.png",
+  "source": "window",
+  "step": "script-dry-run",
+  "phase": "step"
+}

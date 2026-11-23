@@ -17,8 +17,9 @@ import { Permission } from "../../permission.js"
 import { NonNegativeInt } from "../../schema.js"
 import { Shell } from "../../shell.js"
 import { ShellAuthorize } from "../../shell/authorize.js"
-import { ScriptPython } from "../../script/python.js"
+import { ScriptLanguages } from "../../script/language.js"
 import { ScriptStore } from "../../script/store.js"
+import { ScriptValidate } from "../../script/validate.js"
 import { Global } from "@openbots/util/global"
 
 /**
@@ -29,7 +30,8 @@ import { Global } from "@openbots/util/global"
  * array - never a shell command string. The shell service owns confinement, timeouts and
  * cancellation; this tool owns the artifact, the approval contract and the result record.
  *
- * Python is the only adapter in this phase. `ScriptPython` is the seam further languages plug into.
+ * One adapter per language provides the interpreter and the digest-checking runner; everything else
+ * here is shared, so a new language cannot arrive with a weaker approval or confinement path.
  */
 
 export const name = "script_execute"
@@ -70,7 +72,7 @@ const redact = (text: string, secrets: ReadonlyMap<string, string>) => {
 }
 
 const DESCRIPTION = [
-  "Execute a Python script through the authorized, sandboxed runtime and return its exit code, duration, output and produced files.",
+  "Execute a script in Python, JavaScript, TypeScript, PowerShell or Bash through the authorized, sandboxed runtime and return its exit code, duration, output and produced files.",
   "Use it when an operation is repetitive, complex or too large for one tool call: codebase analysis, bulk file processing, log analysis, JSON/XML/CSV transformation, test-result aggregation, repository analysis or report generation.",
   "Use the existing dedicated tools for simple reads, writes, edits and searches; do not start a script for a single file or a trivial command.",
   "The script is staged in the project's managed data directory, never in the source tree, and is deleted after the run unless `retention` asks to keep it.",
@@ -81,8 +83,8 @@ const DESCRIPTION = [
   .join(" ")
 
 const Input = Schema.Struct({
-  language: Schema.Literal("python").annotate({
-    description: "Script language. Python is the only adapter in this phase.",
+  language: Schema.Literals(ScriptLanguages.SUPPORTED).annotate({
+    description: `Script language: ${ScriptLanguages.SUPPORTED.join(", ")}. A language whose runtime this host cannot confine is refused rather than run unconfined.`,
   }),
   source: Schema.String.annotate({
     description: "Complete script source. It is executed as a file, never interpolated into a shell command.",
@@ -94,7 +96,7 @@ const Input = Schema.Struct({
     description: "Arguments passed to the script as a real argument array. No shell quoting or expansion applies.",
   }),
   timeoutMs: Schema.optionalKey(NonNegativeInt).annotate({
-    description: `Execution timeout in milliseconds. Defaults to ${ScriptPython.DEFAULT_TIMEOUT_MS} and cannot exceed ${ScriptPython.MAX_TIMEOUT_MS}.`,
+    description: `Execution timeout in milliseconds. Defaults to ${ScriptValidate.DEFAULT_TIMEOUT_MS} and cannot exceed ${ScriptValidate.MAX_TIMEOUT_MS}.`,
   }),
   dryRun: Schema.optionalKey(Schema.Boolean).annotate({
     description: "Pass `--dry-run` and run with a read-only project grant, so the sandbox denies writes.",
@@ -113,7 +115,7 @@ const Input = Schema.Struct({
 
 const Output = Schema.Struct({
   executionId: Schema.String,
-  language: Schema.Literal("python"),
+  language: Schema.Literals(ScriptLanguages.SUPPORTED),
   status: Schema.Literals(["completed", "failed", "cancelled", "timed_out"]),
   exit: Schema.optionalKey(Schema.Number),
   durationMs: Schema.Number,
@@ -187,22 +189,29 @@ export const Plugin = {
           execute: (input, context) =>
             Effect.gen(function* () {
               const credentialNames = input.credentials ?? []
-              const validation = ScriptPython.validate({
+              const validation = ScriptLanguages.validate({
                 language: input.language,
                 source: input.source,
                 purpose: input.purpose,
                 args: input.args ?? [],
-                timeoutMs: input.timeoutMs ?? ScriptPython.DEFAULT_TIMEOUT_MS,
+                timeoutMs: input.timeoutMs ?? ScriptValidate.DEFAULT_TIMEOUT_MS,
                 credentials: credentialNames,
               })
               if (!validation.ok) return yield* Effect.fail(new ToolFailure({ message: validation.message }))
 
-              const interpreter = ScriptPython.resolve()
+              const adapter = ScriptLanguages.adapter(input.language)
+              if (adapter === undefined)
+                return yield* Effect.fail(
+                  new ToolFailure({ message: `This build has no ${input.language} adapter.` }),
+                )
+              // The interpreter is the one the confinement model already approved for this host. A
+              // language whose runtime is missing, or cannot be granted, is refused here instead of
+              // being handed to a weaker path.
+              const interpreter = adapter.resolve()
               if (interpreter === undefined)
                 return yield* Effect.fail(
                   new ToolFailure({
-                    message:
-                      "No approved Python runtime is installed for this account. Install Python for the current user and retry; the tool never provisions a runtime.",
+                    message: `No ${input.language} runtime is available for this account, or the one installed cannot be confined. Install it for the current user and retry; the tool never provisions a runtime.`,
                   }),
                 )
 
@@ -223,7 +232,7 @@ export const Plugin = {
 
               const id = ScriptStore.executionID()
               const args = input.args ?? []
-              const timeout = input.timeoutMs ?? ScriptPython.DEFAULT_TIMEOUT_MS
+              const timeout = input.timeoutMs ?? adapter.defaultTimeoutMs
               const dryRun = input.dryRun === true
               const retention = input.retention ?? "none"
               const staged = yield* Effect.tryPromise({
@@ -232,10 +241,11 @@ export const Plugin = {
                     data: global.data,
                     projectID,
                     executionID: id,
-                    language: ScriptPython.language,
+                    language: input.language,
                     purpose: input.purpose,
                     args,
                     source: input.source,
+                    ...(adapter.files === undefined ? {} : { extras: adapter.files() }),
                     ...(retention === "none" ? {} : { retainUntil: new Date(Date.now() + ScriptStore.RETENTION_MS).toISOString() }),
                   }),
                 catch: (cause) => new ToolFailure({ message: "The script could not be staged", error: cause }),
@@ -259,16 +269,18 @@ export const Plugin = {
                   return yield* Effect.fail(
                     new ToolFailure({ message: "The script working directory must be inside this project." }),
                   )
-                const scriptArgs = ScriptPython.runArgs(staged.file, staged.hash, args, dryRun)
+                const scriptArgs = adapter.runArgs(staged.file, staged.hash, args, dryRun)
                 // Resolved after approval, so a grant revoked before the run refuses instead of
                 // starting the script without it. Values stay in this closure only.
                 const granted = new Map<string, string>()
                 // The planner-readable command names only the interpreter and the staged file. User
                 // arguments travel in the argv array and the approval metadata; putting them in this
                 // display string would let their text influence runtime planning.
-                const display = ScriptPython.command(interpreter.executable, [staged.file])
+                const display = adapter.command(adapter.display?.(interpreter.executable) ?? interpreter.executable, [
+                  staged.file,
+                ])
                 const plan = {
-                  language: ScriptPython.language,
+                  language: adapter.language,
                   scriptHash: staged.hash,
                   purpose: input.purpose,
                   args,
@@ -385,7 +397,7 @@ export const Plugin = {
                       scriptID: id,
                       hash: staged.hash,
                       purpose: input.purpose,
-                      language: ScriptPython.language,
+                      language: adapter.language,
                       runtime: interpreter.executable,
                       credentials: credentialNames,
                       dryRun,
@@ -419,12 +431,12 @@ export const Plugin = {
                 const exit = settled.info.exit
                 // The runner verifies the digest on the exact bytes it executes, and compiles them
                 // before the first statement. Both are refusals, not script failures.
-                if (!cancelled && !timedOut && exit === ScriptPython.DIGEST_EXIT)
+                if (!cancelled && !timedOut && exit === adapter.digestExit)
                   return yield* Effect.fail(new Error("The staged script changed after approval; execution was refused."))
-                if (!cancelled && !timedOut && exit === ScriptPython.SYNTAX_EXIT)
+                if (!cancelled && !timedOut && exit === adapter.syntaxExit)
                   return yield* Effect.fail(
                     new ToolFailure({
-                      message: `Python rejected the script before execution:\n${settled.capture?.output ?? ""}`,
+                      message: `${adapter.language} rejected the script before execution:\n${settled.capture?.output ?? ""}`,
                     }),
                   )
                 // A granted value must not persist in the capture, since the file outlives the run.
@@ -474,7 +486,7 @@ export const Plugin = {
                 const captured = yield* Effect.promise(() => Bun.file(outputFile).exists())
                 const output: Output = {
                   executionId: id,
-                  language: ScriptPython.language,
+                  language: adapter.language,
                   status,
                   ...(exit === undefined ? {} : { exit }),
                   durationMs,
@@ -521,7 +533,7 @@ export const Plugin = {
                         reference: display,
                         note: [
                           `script ${id}`,
-                          ScriptPython.language,
+                          adapter.language,
                           output.status,
                           ...(output.exit === undefined ? [] : [`exit ${output.exit}`]),
                           `${output.durationMs}ms`,

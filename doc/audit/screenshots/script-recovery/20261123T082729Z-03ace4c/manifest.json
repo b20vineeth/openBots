@@ -1,0 +1,44 @@
+[
+  {
+    "testCaseID": "SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed on restart",
+    "executionID": "820dd5e31064a66abb56-3730399ce67e66f9e784",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T08:27:54.424Z",
+    "outcome": "passed",
+    "feature": "script-recovery",
+    "testRunID": "20261123T082729Z-03ace4c",
+    "file": "doc/audit/screenshots/script-recovery/20261123T082729Z-03ace4c/script-recovery-a-a-killed-application-s-abandoned-execution-is-reclaimed-on-res--crash-after-restart.png",
+    "source": "window",
+    "step": "crash-after-restart",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed on restart",
+    "executionID": "820dd5e31064a66abb56-3730399ce67e66f9e784",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T08:28:13.698Z",
+    "outcome": "passed",
+    "feature": "script-recovery",
+    "testRunID": "20261123T082729Z-03ace4c",
+    "file": "doc/audit/screenshots/script-recovery/20261123T082729Z-03ace4c/script-recovery-a-a-killed-application-s-abandoned-execution-is-reclaimed-on-res--crash-new-execution.png",
+    "source": "window",
+    "step": "crash-new-execution",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed on restart",
+    "executionID": "820dd5e31064a66abb56-3730399ce67e66f9e784",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T08:27:46.903Z",
+    "outcome": "passed",
+    "feature": "script-recovery",
+    "testRunID": "20261123T082729Z-03ace4c",
+    "file": "doc/audit/screenshots/script-recovery/20261123T082729Z-03ace4c/script-recovery-a-a-killed-application-s-abandoned-execution-is-reclaimed-on-res--crash-script-running.png",
+    "source": "window",
+    "step": "crash-script-running",
+    "phase": "step"
+  }
+]

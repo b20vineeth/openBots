@@ -14,6 +14,7 @@ import { ProcessIdentity } from "../sandbox/process-identity.js"
  */
 
 export const DIRECTORY = "script"
+/** The Python file name, and the default when a caller names no language. */
 export const SOURCE = "main.py"
 export const META = "meta.json"
 export const MAX_SOURCE_BYTES = 256 * 1024
@@ -26,8 +27,23 @@ export const ABANDONED_MS = 60 * 60 * 1000
 
 const identifier = /^[A-Za-z0-9_-]{1,64}$/
 
-export type Language = "python"
+/**
+ * The languages `script_execute` can run. Each has a staged file name whose extension is what the
+ * interpreter uses to decide how to read it, so the file must be named before it is written.
+ */
+export type Language = "python" | "javascript" | "typescript" | "powershell" | "bash"
 export type Retention = "none" | "on-failure" | "always"
+
+const SOURCE_FILES: Record<Language, string> = {
+  python: SOURCE,
+  javascript: "main.js",
+  typescript: "main.ts",
+  powershell: "main.ps1",
+  bash: "main.sh",
+}
+
+/** The staged file name for one language; the extension is part of what the interpreter is given. */
+export const fileName = (language: Language) => SOURCE_FILES[language]
 
 export type Meta = {
   readonly executionID: string
@@ -90,6 +106,11 @@ export async function write(input: {
   readonly args: readonly string[]
   readonly source: string
   readonly retainUntil?: string
+  /**
+   * Additional app-owned files the interpreter needs beside the script, such as PowerShell's runner.
+   * They are written into the same execution directory, so the read-only grant already covers them.
+   */
+  readonly extras?: ReadonlyArray<{ readonly name: string; readonly content: string }>
 }): Promise<Written> {
   if (!identifier.test(input.executionID)) throw new Error("The execution identifier is not valid.")
   const bytes = Buffer.byteLength(input.source, "utf8")
@@ -103,12 +124,18 @@ export async function write(input: {
 
   const directory = path.join(canonicalRoot, input.executionID)
   await mkdir(directory, { recursive: false })
-  const file = path.join(directory, SOURCE)
-  const temporary = path.join(directory, `${SOURCE}.${randomUUID()}.tmp`)
+  const name = fileName(input.language)
+  const file = path.join(directory, name)
+  const temporary = path.join(directory, `${name}.${randomUUID()}.tmp`)
   // `wx` refuses an existing file, and the rename is atomic within the directory.
   await writeFile(temporary, input.source, { encoding: "utf8", mode: 0o600, flag: "wx" })
   await rename(temporary, file)
   await chmod(file, 0o600).catch(() => {})
+
+  for (const extra of input.extras ?? []) {
+    if (!/^[A-Za-z0-9_.-]{1,64}$/.test(extra.name)) throw new Error("An extra script file name is not valid.")
+    await writeFile(path.join(directory, extra.name), extra.content, { encoding: "utf8", mode: 0o600, flag: "wx" })
+  }
 
   const canonicalFile = await realpath(file)
   if (!inside(canonicalRoot, canonicalFile)) {
