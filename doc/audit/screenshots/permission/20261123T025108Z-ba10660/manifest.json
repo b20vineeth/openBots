@@ -1,0 +1,59 @@
+[
+  {
+    "testCaseID": "renders a pending terminal approval in dark, light and narrow layouts, then approves it",
+    "executionID": "0f67a3110f3e8de587ab-400b84107020a694a8dc",
+    "commit": "ba10660907c7872b0e89794d6273f22227c0a93c",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T02:52:29.449Z",
+    "outcome": "failed",
+    "feature": "permission",
+    "testRunID": "20261123T025108Z-ba10660",
+    "file": "doc/audit/screenshots/permission/20261123T025108Z-ba10660/renders-a-pending-terminal-approval-in-dark-light-and-narrow-layouts-then-approv--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: expect(locator).toHaveAttribute(expected) failed\n\nLocator:  locator('[data-component=\"inline-permission-card\"][data-category=\"terminal\"]').first()\nExpected: \"approved\"\nReceived: \"completed\"\nTimeout:  60000ms\n\nCall log:\n  - Expect \"toHaveAttribute\" with timeout 60000ms\n  - waiting for locator('[data-component=\"inline-permission-card\"][data-category=\"terminal\"]').first()\n    7 × locator resolved to <section aria-busy=\"true\" data-settled=\"true\" data-state=\"executing\" data-category=\"terminal\" data-component=\"inline-permission-card\" aria-label=\"Terminal execution — Processing\" class=\"@container rounded-xl border bg-v2-background-bg-layer-01 p-3.5 shadow-sm border-v2-state-border-info\">…</section>\n      - unexpected value \"executing\"\n    114 × locator resolved to <section aria-busy=\"false\" data-settled=\"true\" data-state=\"completed\" data-category=\"terminal\" data-component=\"inline-permission-card\" aria-label=\"Terminal execution — Approved\" class=\"@container rounded-xl border bg-v2-background-bg-layer-01 p-3.5 shadow-sm border-v2-state-border-success\">…</section>\n        - unexpected value \"completed\"\n"
+  },
+  {
+    "testCaseID": "renders a pending terminal approval in dark, light and narrow layouts, then approves it",
+    "executionID": "0f67a3110f3e8de587ab-400b84107020a694a8dc",
+    "commit": "ba10660907c7872b0e89794d6273f22227c0a93c",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T02:51:27.576Z",
+    "outcome": "passed",
+    "feature": "permission",
+    "testRunID": "20261123T025108Z-ba10660",
+    "file": "doc/audit/screenshots/permission/20261123T025108Z-ba10660/renders-a-pending-terminal-approval-in-dark-light-and-narrow-layouts-then-approv--permission-terminal-narrow.png",
+    "source": "window",
+    "step": "permission-terminal-narrow",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "renders a pending terminal approval in dark, light and narrow layouts, then approves it",
+    "executionID": "0f67a3110f3e8de587ab-400b84107020a694a8dc",
+    "commit": "ba10660907c7872b0e89794d6273f22227c0a93c",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T02:51:26.281Z",
+    "outcome": "passed",
+    "feature": "permission",
+    "testRunID": "20261123T025108Z-ba10660",
+    "file": "doc/audit/screenshots/permission/20261123T025108Z-ba10660/renders-a-pending-terminal-approval-in-dark-light-and-narrow-layouts-then-approv--permission-terminal-pending-dark.png",
+    "source": "window",
+    "step": "permission-terminal-pending-dark",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "renders a pending terminal approval in dark, light and narrow layouts, then approves it",
+    "executionID": "0f67a3110f3e8de587ab-400b84107020a694a8dc",
+    "commit": "ba10660907c7872b0e89794d6273f22227c0a93c",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T02:51:27.048Z",
+    "outcome": "passed",
+    "feature": "permission",
+    "testRunID": "20261123T025108Z-ba10660",
+    "file": "doc/audit/screenshots/permission/20261123T025108Z-ba10660/renders-a-pending-terminal-approval-in-dark-light-and-narrow-layouts-then-approv--permission-terminal-pending-light.png",
+    "source": "window",
+    "step": "permission-terminal-pending-light",
+    "phase": "step"
+  }
+]

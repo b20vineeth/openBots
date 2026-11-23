@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="5" assertions="31" failures="0" skipped="0" time="13.5892085">
+  <testsuite name="test\project-scope.test.ts" file="test\project-scope.test.ts" tests="5" assertions="31" failures="0" skipped="0" time="13.5814021" hostname="">
+    <testcase name="a scoped credential reaches its own project&apos;s sessions and cannot address another project&apos;s" classname="" time="2.57878" file="test\project-scope.test.ts" line="95" assertions="11" />
+    <testcase name="a session outside any project is not reachable by a project credential" classname="" time="1.893859" file="test\project-scope.test.ts" line="128" assertions="4" />
+    <testcase name="a scoped credential cannot read, list or repoint another project" classname="" time="1.200873" file="test\project-scope.test.ts" line="152" assertions="7" />
+    <testcase name="source folders can only be changed by the owner" classname="" time="1.175526" file="test\project-scope.test.ts" line="195" assertions="4" />
+    <testcase name="a scoped credential cannot move its session outside the project&apos;s folders" classname="" time="5.614371" file="test\project-scope.test.ts" line="219" assertions="5" />
+  </testsuite>
+</testsuites>

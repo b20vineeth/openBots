@@ -14,7 +14,7 @@ contains the merged WP-R09A).
 | --- | --- | --- | --- | --- |
 | 01 | WP-R09A | Repository consolidation | VERIFICATION PENDING | Host lacks `pwsh` + `rg`; pre-existing shell/MCP failures (see REPORT §13) |
 | 02 | WP-R09B | Desktop runtime stabilization | VERIFICATION PENDING | Fixed: local CLI staging (B1), benchmark registration (B2). Verified on Windows dev build: 14/14 launches, bounded quit, no orphans, packaged artifact built. Blocked: packaged launch (`pwsh`), installer/upgrade, macOS, 146/160 stress iterations — `doc/fix/desktop-runtime/REPORT.md` §13 |
-| 03 | WP-R09C | Security sandbox | NOT STARTED | Blocked; depends on B3 triage (shell suite) |
+| 03 | WP-R09C | Security sandbox | VERIFICATION PENDING | Fixed: sandbox executed quote-stripped PowerShell (launcher treated PS as a raw-text interpreter), change-set note replaced command output. Suite 503/437 pass/0 fail. Open: macOS, packaged security, 280-iteration stress, real-app evidence (permission e2e is pre-existing red) — `doc/fix/security-sandbox/REPORT.md` §13 |
 | 04 | WP-R09D | Script execution | NOT STARTED | Blocked |
 | 05 | WP-R09E | Agent and SDK lifecycle | NOT STARTED | Blocked |
 | 06 | WP-R09F | Built-in browser | NOT STARTED | Blocked |
