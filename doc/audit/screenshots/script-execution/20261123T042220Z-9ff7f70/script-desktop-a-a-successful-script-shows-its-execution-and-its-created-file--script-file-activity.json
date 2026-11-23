@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-A a successful script shows its execution and its created file",
+  "executionID": "07d5189435cd7700648c-0c33fa822f4211ff671d",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:22:49.886Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T042220Z-9ff7f70",
+  "file": "doc/audit/screenshots/script-execution/20261123T042220Z-9ff7f70/script-desktop-a-a-successful-script-shows-its-execution-and-its-created-file--script-file-activity.png",
+  "source": "window",
+  "step": "script-file-activity",
+  "phase": "step"
+}

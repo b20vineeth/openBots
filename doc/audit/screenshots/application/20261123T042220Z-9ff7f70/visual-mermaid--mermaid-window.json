@@ -1,0 +1,15 @@
+{
+  "testCaseID": "VISUAL-MERMAID",
+  "executionID": "07d5189435cd7700648c-8e5b63d6a31c18fbc010",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:22:35.127Z",
+  "outcome": "passed",
+  "feature": "application",
+  "testRunID": "20261123T042220Z-9ff7f70",
+  "file": "doc/audit/screenshots/application/20261123T042220Z-9ff7f70/visual-mermaid--mermaid-window.png",
+  "source": "window",
+  "step": "mermaid-window",
+  "phase": "step",
+  "note": "the diagram in the real conversation"
+}

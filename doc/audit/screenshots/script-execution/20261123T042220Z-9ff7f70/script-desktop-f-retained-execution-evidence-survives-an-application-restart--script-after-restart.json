@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-F retained execution evidence survives an application restart",
+  "executionID": "07d5189435cd7700648c-a2ddfcfa6dfa66fd6356",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:23:50.216Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T042220Z-9ff7f70",
+  "file": "doc/audit/screenshots/script-execution/20261123T042220Z-9ff7f70/script-desktop-f-retained-execution-evidence-survives-an-application-restart--script-after-restart.png",
+  "source": "window",
+  "step": "script-after-restart",
+  "phase": "step"
+}

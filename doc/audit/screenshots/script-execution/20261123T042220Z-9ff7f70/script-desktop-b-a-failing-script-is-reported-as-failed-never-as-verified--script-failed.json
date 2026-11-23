@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-B a failing script is reported as failed, never as verified",
+  "executionID": "07d5189435cd7700648c-5e867089965ae9ba6503",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:23:03.598Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T042220Z-9ff7f70",
+  "file": "doc/audit/screenshots/script-execution/20261123T042220Z-9ff7f70/script-desktop-b-a-failing-script-is-reported-as-failed-never-as-verified--script-failed.png",
+  "source": "window",
+  "step": "script-failed",
+  "phase": "step"
+}

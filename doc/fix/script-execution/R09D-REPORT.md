@@ -17,14 +17,14 @@ approval/credential integration and the Playwright suites (`packages/desktop/e2e
 | --- | --- |
 | WP-R09A | merged (PR #147, `43909072`) |
 | WP-R09B | merged (PR #149) — its own acceptance remains PARTIAL |
-| WP-R09C | PARTIAL, **not merged** (PR #150, `12b0029c`): launcher argv fix + change-set note |
+| WP-R09C | **merged** as `f0ece921` (PR #150): launcher argv fix + change-set note |
 | `10edbb36`, `b89dcbfa` | both ancestors of `main` (`git merge-base --is-ancestor`) |
 | Scoped `ChangeSet.reconcile` | present in `main` — `packages/core/src/change-set.ts:355` bounds the scan to `path.relative(repository.worktree, location.project.directory)` and passes it as `paths` to `git.changes.status` |
 
-WP-R09C's two source fixes are not on `main`, so they are absent from this candidate. They are not
-exercised by anything this package verifies: the launcher change affects PowerShell `-Command` quoting
-(this suite runs Python), and the change-set change affects the `warning` field's placement. A merged
-`main` will therefore contain both, and neither is reimplemented here.
+WP-R09C merged while this package was in progress, so `origin/main` moved to `f0ece921` and the branch
+merged it in (`9ff7f704`, no rebase). That brings the launcher's PowerShell quoting fix and the change-set
+note into the candidate; the launcher was rebuilt from the merged source and the whole verification below
+was re-run on the merged tree.
 
 ## 2. Requirement outcome
 
@@ -101,11 +101,11 @@ passes **26/26 in 308 s** with no modification to any source: the largest case i
 
 | Check (from the package directory) | Result |
 | --- | --- |
-| `packages/core`: `bun test test/tool-script-execute.test.ts` | **26 pass, 0 fail**, 136 assertions, 308.15 s |
+| `packages/core`: `bun test test/tool-script-execute.test.ts` | **26 pass, 0 fail**, 136 assertions, 308.15 s; on the merged tree **26/26 in 275.7 s** |
 | same, before the launcher was built | 6 pass, **20 fail** — every one `launcher_missing`, refused rather than run unrestricted |
-| `packages/desktop`: `test:e2e:script-execution` | **13 pass, 0 fail**, 4.7 min (was 10/1 with 2 skipped) |
-| `packages/desktop`: `test:e2e:script-recovery` (real `taskkill /T /F` of the app tree and its backend) | **2 pass, 0 fail**, 1.7 min |
-| `bun run check` (repo root) | **34/34 tasks**, exit 0 |
+| `packages/desktop`: `test:e2e:script-execution` | **13 pass, 0 fail**, 4.7 min (was 10/1 with 2 skipped); on the merged tree **13/13 in 3.4 min** |
+| `packages/desktop`: `test:e2e:script-recovery` (real `taskkill /T /F` of the app tree and its backend) | **2 pass, 0 fail**, 1.7 min; on the merged tree **2/2 in 1.6 min** |
+| `bun run check` (repo root) | **34/34 tasks**, exit 0 — before and after the merge |
 | Launcher provisioning | `bun run --cwd packages/core build:sandbox-launcher`, exit 0 |
 
 The screenshots the suite captured for this candidate are under

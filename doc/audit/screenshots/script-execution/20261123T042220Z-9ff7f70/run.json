@@ -1,0 +1,9 @@
+{
+  "runID": "20261123T042220Z-9ff7f70",
+  "startedAt": "2026-11-23T04:22:20.240Z",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "script-execution",
+  "directory": "doc/audit/screenshots/script-execution/20261123T042220Z-9ff7f70"
+}

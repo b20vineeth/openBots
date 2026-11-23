@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-J a duplicated approval submission runs the script once",
+  "executionID": "07d5189435cd7700648c-c85d544b2a167d097749",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:24:51.749Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T042220Z-9ff7f70",
+  "file": "doc/audit/screenshots/script-execution/20261123T042220Z-9ff7f70/script-desktop-j-a-duplicated-approval-submission-runs-the-script-once--script-approval-duplicated.png",
+  "source": "window",
+  "step": "script-approval-duplicated",
+  "phase": "step"
+}
