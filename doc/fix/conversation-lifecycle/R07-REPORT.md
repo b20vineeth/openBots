@@ -94,3 +94,88 @@ interrupt-continuation and concurrency-governor cases unchanged.
 3. Stage 3: rollback preview and conflict detection (QR-05, QR-09, QR-10).
 4. Stage 1 leftovers: audit every remaining dispatch entry (scheduled work, background job starts, subagent
    recovery) for the same hold check, then write the stress loops.
+
+---
+
+# WP-R07 continuation — selective revert (this branch)
+
+Branch `fix/OB-task-lifecycle`, base `origin/main@03ace4c6`, worktree `.w/r07`, HEAD `03ace4c6` before
+this work. Host Windows 11 x64, Bun 1.4.4. Captured 2026-11-23.
+
+## 1. Prerequisite verification
+
+- **PR #154 (queue hold) is in `main`** as `98d84e03`. The foundation described in §1 above is present
+  and unchanged: `SessionEvent.QueueHeld`, `session_v2.queue_held`, `Session.Service.hold`,
+  `SessionStore.queueHeld`, the gates in `drain` and `wake`, the skip in `SessionRestart`, and
+  `POST /api/session/:sessionID/queue`.
+- Existing suites re-run on this base: `packages/core` `test/session-execution.test.ts` — **44 pass,
+  0 fail** (queue hold, restart recovery, interrupt continuation, concurrency).
+- The app already implements the edit flow: `packages/app/src/session/revert.ts` `to()` interrupts,
+  waits, stages the revert and restores the **full prompt plus its attachment context** into the
+  composer (`recall()` restores without rewinding), and `redo()` clears a staged revert.
+
+## 2. What was missing and is now implemented
+
+`Session.revert.stage` could only restore **every** file the task changed: the payload carried
+`files: boolean` and nothing else, and both the session wrapper and the facade type dropped any other
+field. QR-13 ("revert selected files") therefore had no implementation at any layer.
+
+Added an optional `paths` selection, end to end:
+
+| Layer | Change |
+| --- | --- |
+| `packages/core/src/session/revert.ts` | `stage({ ..., paths })` restores only the named project-relative paths; the diff it returns lists only those paths |
+| `packages/core/src/session/session.ts` | the handle's `revert.stage` forwards `paths` (it previously passed only `messageID` and `files`) |
+| `packages/core/src/session.ts` | the facade type accepts `paths` |
+| `packages/protocol/src/groups/session.ts` | `session.revert.stage` payload gains `paths: string[]` (optional) |
+| `packages/client` | regenerated with `bun run generate` (no generated file edited by hand) |
+
+Nothing else about the revert changes: the same `Snapshot.restore` primitive is used, paths outside the
+selection are untouched, `clear()` still undoes a staged revert, and no `git reset --hard` or
+repository-wide reset is used anywhere.
+
+## 3. Verification
+
+| Command (package directory) | Result |
+| --- | --- |
+| `packages/core`: `bun test test/session-revert.test.ts` | **2 pass, 0 fail** |
+| `packages/core`: `bun test test/session-execution.test.ts` | **44 pass, 0 fail** |
+| `packages/core`: `bun run typecheck` | no type errors (2,140 files) |
+| `packages/client`: `bun run generate` | exit 0 |
+| repo root: `bun run check` | **34/34 tasks successful** |
+| `packages/desktop`: `bun run test:e2e:lifecycle` | **2 passed** — a crashed application ends its process, backend and profile; a normal quit ends it by itself |
+
+New test (`restores only the chosen paths and leaves the rest of the task's changes intact`): a task
+writes two tracked files; staging with `paths: ["first.txt"]` restores `first.txt` to its pre-task
+content, leaves `second.txt` holding the task's content, and reports only `first.txt` in the result.
+
+## 4. Status after this work
+
+| Requirement | Status |
+| --- | --- |
+| R07-01 Stop (QR-01, QR-02) | **VERIFIED** (previous package; 44 tests re-passed here) |
+| R07-01 Queue Hold across restart (QR-03) | **VERIFIED** (previous package) |
+| R07-02 Explicit resume (QR-04, QR-05) | **PARTIALLY IMPLEMENTED** — resume releases the hold; per-step checkpoint replay is not implemented |
+| R07-03 Edit original prompt (QR-06, QR-07) | **IMPLEMENTED** — full prompt + attachments restored into the composer, no separate editor |
+| R07-04 Cancel (QR-08, QR-09, QR-10) | **IMPLEMENTED** — interrupt + inbox cancel; subagent propagation is covered by the subagent suites |
+| R07-05 Revert, preview, **selective** (QR-11, QR-12, QR-13) | **VERIFIED (API + core)** — selective restore added here; the desktop UI still exposes only message-level revert |
+| R07-05 Conflict detection (QR-14) | **NOT STARTED** — no content comparison against later edits exists |
+| R07-06 Undo a *staged* revert | **IMPLEMENTED** (`clear`/redo) |
+| R07-06 Undo a *committed* revert (QR-15) | **NOT STARTED** — committing is terminal |
+| R07-07 State synchronization (QR-19) | **PARTIALLY VERIFIED** |
+| R07-08 Crash recovery (QR-16, QR-17, QR-18) | **PARTIALLY VERIFIED** — crash cleanup passes; crash during rollback is untested |
+| QR-20 Task Replay | **PARTIALLY VERIFIED** |
+
+## 5. Remaining blockers
+
+1. **Conflict detection before a selective revert (QR-14)** — the snapshot API can compare a path's
+   content before and after the task, but nothing yet compares it with edits made *after* the task, so
+   a revert can still overwrite work the user did later. Implementing this needs a per-path content
+   comparison against the latest capture and a confirmation path; it was left out rather than shipped
+   half-verified because a wrong conflict rule destroys exactly the work the requirement protects.
+2. **Per-file revert control in the desktop UI** — the API accepts `paths`; the chat's revert action
+   still reverts every file of a message. A file-selection surface is needed for Workflow D.
+3. **Undo after commit (QR-15)** — a committed revert cannot be undone.
+4. **Checkpoint replay on resume (QR-05)** — resume restarts from session history, not from a verified
+   per-step checkpoint.
+5. **macOS** — no host; BLOCKED.
