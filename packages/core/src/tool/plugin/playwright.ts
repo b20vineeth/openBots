@@ -264,28 +264,67 @@ export const Plugin = {
           })
         }
 
-        for (const name of ["screenshot", "trace"] as const) {
-          editor.add({
-            name,
-            options: { namespace: "playwright", codemode: false },
-            description: describe(
-              `playwright.${name}`,
-              name,
-              `Capture a ${name} of the current page into the project's evidence directory.`,
-            ),
-            input: Schema.Struct({ ...Session.fields, path: Schema.optionalKey(Schema.String) }),
-            output: Result,
-            execute: (input, context) =>
-              call(name, context, [input.session], () =>
-                manager()
-                  .act(input.session, scope(context), {
-                    action: name,
-                    ...(input.path === undefined ? {} : { text: input.path }),
-                  })
-                  .pipe(Effect.map(result)),
-              ).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
-          })
-        }
+        editor.add({
+          name: "screenshot",
+          options: { namespace: "playwright", codemode: false },
+          description: describe(
+            "playwright.screenshot",
+            "screenshot",
+            "Capture the page, one element or a region into the project's evidence directory. The whole page is captured by default; set fullPage to false for the viewport, or pass a locator or region to narrow it.",
+          ),
+          input: Schema.Struct({
+            ...Session.fields,
+            path: Schema.optionalKey(Schema.String).annotate({
+              description: "Project-relative name inside the session artifacts directory",
+            }),
+            locator: Schema.optionalKey(Locator).annotate({ description: "Capture only this element" }),
+            region: Schema.optionalKey(
+              Schema.Struct({
+                x: Schema.Number,
+                y: Schema.Number,
+                width: Schema.Number,
+                height: Schema.Number,
+              }),
+            ).annotate({ description: "Capture this rectangle of the page" }),
+            fullPage: Schema.optionalKey(Schema.Boolean).annotate({
+              description: "Capture the whole scrollable page (default) or only the viewport",
+            }),
+          }),
+          output: Result,
+          execute: (input, context) =>
+            call("screenshot", context, [input.session], () =>
+              manager()
+                .act(input.session, scope(context), {
+                  action: "screenshot",
+                  ...(input.path === undefined ? {} : { text: input.path }),
+                  ...(input.locator === undefined ? {} : { locator: input.locator }),
+                  ...(input.region === undefined ? {} : { region: input.region }),
+                  ...(input.fullPage === undefined ? {} : { fullPage: input.fullPage }),
+                })
+                .pipe(Effect.map(result)),
+            ).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
+        })
+
+        editor.add({
+          name: "trace",
+          options: { namespace: "playwright", codemode: false },
+          description: describe(
+            "playwright.trace",
+            "trace",
+            "Capture a trace of the current page into the project's evidence directory.",
+          ),
+          input: Schema.Struct({ ...Session.fields, path: Schema.optionalKey(Schema.String) }),
+          output: Result,
+          execute: (input, context) =>
+            call("trace", context, [input.session], () =>
+              manager()
+                .act(input.session, scope(context), {
+                  action: "trace",
+                  ...(input.path === undefined ? {} : { text: input.path }),
+                })
+                .pipe(Effect.map(result)),
+            ).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
+        })
 
         editor.add({
           name: "upload",

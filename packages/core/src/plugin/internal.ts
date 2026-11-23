@@ -100,6 +100,7 @@ import { KnowledgeBase } from "../knowledge-base.js"
 import { Tool } from "../tool.js"
 import { ToolOutput } from "../tool-output.js"
 import { PlaywrightTool } from "../tool/plugin/playwright.js"
+import { ScreenshotTool } from "../tool/plugin/screenshot.js"
 import { WebFetchTool } from "../tool/plugin/webfetch.js"
 import { WebSearchTool } from "../tool/plugin/websearch.js"
 import { WellKnown } from "../wellknown.js"
@@ -294,6 +295,7 @@ const pre = [
   SpreadsheetTool.Plugin,
   TodoTool.Plugin,
   PlaywrightTool.Plugin,
+  ScreenshotTool.Plugin,
   WebFetchTool.Plugin,
   WebSearchTool.Plugin,
   WriteTool.Plugin,

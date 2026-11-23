@@ -940,6 +940,8 @@ story("startup enable state does not wait for the manager, and live updates beat
         install: async () => {},
         remove: async () => {},
         source: async () => "",
+        grant: async () => {},
+        revoke: async () => {},
         asset: () => "",
       },
     }

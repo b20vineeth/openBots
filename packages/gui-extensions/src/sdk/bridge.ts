@@ -97,6 +97,10 @@ export interface Installed {
   readonly revision?: string
   /** Why its main entry failed, if it did. */
   readonly error?: string
+  /** What the extension declared it needs; the host decides whether each is granted. */
+  readonly permissions?: readonly string[]
+  /** The declared permissions a person has approved at application level. */
+  readonly grants?: readonly string[]
 }
 
 /**
@@ -274,6 +278,21 @@ export interface Bridge {
      * @param id - The extension's id.
      */
     reload(id: string): Promise<void>
+    /**
+     * Approves declared capabilities at application level. An approval is additive and effective at
+     * once; an extension never receives a capability its manifest did not declare.
+     *
+     * @param id - The extension's id.
+     * @param permissions - The declared permissions to approve.
+     */
+    grant(id: string, permissions: readonly string[]): Promise<void>
+    /**
+     * Withdraws one approved capability. The next privileged access is denied immediately.
+     *
+     * @param id - The extension's id.
+     * @param permission - The declared permission to withdraw.
+     */
+    revoke(id: string, permission: string): Promise<void>
     /**
      * Installs an archive.
      *

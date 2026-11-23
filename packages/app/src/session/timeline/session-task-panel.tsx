@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js"
 import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
 import { TodoChecklist } from "@openbots/session-ui/timeline/todo-checklist"
-import { plansForTurn, planSettled } from "@openbots/session-ui/timeline/task-panel-model"
+import { collapsesWhenSettled, plansForTurn } from "@openbots/session-ui/timeline/task-panel-model"
 import type {
   InvestigationView,
   PlanHistory,
@@ -48,8 +48,6 @@ export function SessionTaskPanel(props: { sessionID: string | undefined; planIDs
   const [collapsed, setCollapsed] = createSignal<readonly string[]>([])
   // The compact checklist is the plan in the conversation; the advanced panel is opened on request.
   const [advanced, setAdvanced] = createSignal<readonly string[]>([])
-  // Plans observed unfinished in this mounted panel, so finishing work folds away exactly once.
-  const [unfinished, setUnfinished] = createSignal<readonly string[]>([])
   const [exporting, setExporting] = createSignal(false)
 
   // The state on screen, and only while it still belongs to the conversation being shown.
@@ -85,21 +83,19 @@ export function SessionTaskPanel(props: { sessionID: string | undefined; planIDs
     const plans = snapshot.value.plans
     setState({ sessionID: snapshot.sessionID, value: snapshot.value })
 
-    const wasUnfinished = new Set(unfinished())
     const explicit = new Set(interacted())
     // A checklist folds away when the work it tracked finishes, so a long conversation does not
     // become a stack of completed lists. A list the reader opened stays as they left it, and a
-    // plan that arrives already finished keeps its remembered state instead of collapsing on
-    // reload, where nothing was watched finishing.
+    // plan that arrives already finished is folded as well, so a reload never leaves finished
+    // work expanded just because this panel did not watch it settle.
     setCollapsed((current) => {
       const next = new Set(current)
       plans.forEach((plan) => {
-        if (wasUnfinished.has(plan.id) && planSettled(plan) && !explicit.has(plan.id)) next.add(plan.id)
+        if (collapsesWhenSettled(plan, [...explicit])) next.add(plan.id)
       })
 
       return [...next]
     })
-    setUnfinished(plans.filter((plan) => !planSettled(plan)).map((plan) => plan.id))
   }
 
   const reconciler = createTaskStateReconciler<TaskSnapshot>({
@@ -121,7 +117,6 @@ export function SessionTaskPanel(props: { sessionID: string | undefined; planIDs
     setCollapsed([])
     setAdvanced([])
     setInteracted([])
-    setUnfinished([])
     reconciler.request(sessionID)
   })
 

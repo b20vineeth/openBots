@@ -1,9 +1,7 @@
-import photonWasm from "#photon-wasm"
 import { Effect } from "effect"
-import path from "node:path"
-import { fileURLToPath } from "node:url"
 import { FileSystem } from "../filesystem.js"
-import { DecodeError, ResizerUnavailableError, SizeError, type Limits } from "../image.js"
+import { DecodeError, SizeError, type Limits } from "../image.js"
+import { load } from "./photon-loader.js"
 
 const PNG_PASSTHROUGH_MAX_BASE64_BYTES = 384 * 1024
 const SMALL_PNG_MAX_PIXELS = 256 * 256
@@ -28,25 +26,7 @@ function hasTransparency(pixels: Uint8Array, width: number, height: number) {
 }
 
 export const make = Effect.gen(function* () {
-  const loadPhoton = yield* Effect.cached(
-    // A runtime without a photon wasm artifact (#photon-wasm resolves to the
-    // empty string on workerd) has no resizer, by declaration: fail typed
-    // before touching URLs or module loading. The path resolution and import
-    // for runtimes that DO have an artifact stay inside the guard too — a
-    // throw outside it (workerd's undefined import.meta.url was one) is a
-    // defect that escapes the ResizerUnavailableError handling and turns any
-    // image-bearing prompt into a 500 instead of degrading to passthrough.
-    photonWasm === ""
-      ? Effect.fail(new ResizerUnavailableError())
-      : Effect.tryPromise({
-          try: async () => {
-            ;(globalThis as typeof globalThis & { __OPENBOTS_PHOTON_WASM_PATH?: string }).__OPENBOTS_PHOTON_WASM_PATH =
-              path.isAbsolute(photonWasm) ? photonWasm : fileURLToPath(new URL(photonWasm, import.meta.url))
-            return await import("@silvia-odwyer/photon-node")
-          },
-          catch: () => new ResizerUnavailableError(),
-        }),
-  )
+  const loadPhoton = yield* load
   return Effect.fn("Image.Photon.normalize")(function* (
     resource: string,
     content: FileSystem.Content & { readonly encoding: "base64" },

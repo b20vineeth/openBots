@@ -58,6 +58,9 @@ export interface ActInput {
   readonly paths?: readonly string[]
   readonly tab?: number
   readonly timeoutMs?: number
+  /** Screenshot framing: an element, a region, the viewport, or the full page (the default). */
+  readonly region?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+  readonly fullPage?: boolean
 }
 
 export interface Options {
@@ -395,8 +398,23 @@ export function create(options: Options): Manager {
       const timestamp = now()
       if (input.action === "screenshot") {
         const file = yield* artifactPath(entry, input.text, "png", first)
-        yield* entry.handle.screenshot(file).pipe(Effect.mapError((error) => failed(error.message)))
-        return { output: `Screenshot saved to ${file}`, evidence: [{ kind: "screenshot", path: file, at: timestamp }] }
+        const region = yield* checkedRegion(input.region)
+        yield* entry.handle
+          .screenshot({
+            path: file,
+            ...(input.locator === undefined ? {} : { locator: input.locator }),
+            ...(region === undefined ? {} : { clip: region }),
+            ...(input.fullPage === undefined ? {} : { fullPage: input.fullPage }),
+          })
+          .pipe(Effect.mapError((error) => failed(error.message)))
+        // The size is read back from the written file, so a capture that produced nothing is not
+        // reported as a dimension. It is metadata only: a header this build cannot parse does not
+        // turn a successful capture into a failure.
+        const size = yield* pngSize(file)
+        return {
+          output: `Screenshot saved to ${file}${size === undefined ? "" : ` (${size.width}×${size.height})`}`,
+          evidence: [{ kind: "screenshot", path: file, at: timestamp }],
+        }
       }
       const file = yield* artifactPath(entry, input.text, "zip", first)
       yield* entry.handle.startTrace().pipe(Effect.mapError((error) => failed(error.message)))
@@ -571,6 +589,37 @@ function requireLocator(input: ActInput): Playwright.Locator {
   if (input.locator === undefined) throw invalid("This action requires a locator.")
   return input.locator
 }
+
+/** A clip larger than this is a typo or an attack, not a capture. */
+const REGION_LIMIT = 20_000
+
+function checkedRegion(region: ActInput["region"]): Effect.Effect<ActInput["region"], BrowserError> {
+  if (region === undefined) return Effect.succeed(undefined)
+  const values = [region.x, region.y, region.width, region.height]
+
+  if (!values.every((value) => Number.isFinite(value) && value >= 0) || region.width === 0 || region.height === 0)
+    return Effect.fail(
+      invalid("A screenshot region needs non-negative coordinates and a positive width and height."),
+    )
+  if (values.some((value) => value > REGION_LIMIT))
+    return Effect.fail(invalid(`A screenshot region may not exceed ${REGION_LIMIT} pixels on any edge.`))
+  return Effect.succeed(region)
+}
+
+/** The PNG's own IHDR dimensions, or nothing when the file is absent or not a PNG. */
+const pngSize = (file: string): Effect.Effect<{ readonly width: number; readonly height: number } | undefined> =>
+  Effect.promise(async () => {
+    try {
+      const header = new Uint8Array(await Bun.file(file).slice(0, 24).arrayBuffer())
+      if (header.length < 24 || header[0] !== 0x89 || header[1] !== 0x50 || header[2] !== 0x4e || header[3] !== 0x47)
+        return undefined
+
+      const view = new DataView(header.buffer, header.byteOffset, header.byteLength)
+      return { width: view.getUint32(16), height: view.getUint32(20) }
+    } catch {
+      return undefined
+    }
+  })
 
 function requireValue(input: ActInput, what: string): string {
   if (input.value === undefined || input.value.length === 0) throw invalid(`This action requires ${what}.`)

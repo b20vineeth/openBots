@@ -83,6 +83,8 @@ export const ExtensionInstalled = Schema.Struct({
   error: Schema.optionalKey(Schema.String),
   /** What the extension declared it needs; the host decides whether each is granted. */
   permissions: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** The declared permissions a person has approved at application level. */
+  grants: Schema.optionalKey(Schema.Array(Schema.String)),
 })
 
 export type ExtensionInstalled = typeof ExtensionInstalled.Type
@@ -123,4 +125,14 @@ export const ExtensionRpcs = RpcGroup.make(
   }),
   Rpc.make("ExtensionRemove", { payload: { id }, error: ExtensionFailure }),
   Rpc.make("ExtensionSource", { payload: { id }, success: Schema.String, error: ExtensionFailure }),
+  Rpc.make("ExtensionGrant", {
+    payload: { id, permissions: Schema.Array(Schema.String) },
+    success: Schema.Array(ExtensionInstalled),
+    error: ExtensionFailure,
+  }),
+  Rpc.make("ExtensionRevoke", {
+    payload: { id, permission: Schema.String },
+    success: Schema.Array(ExtensionInstalled),
+    error: ExtensionFailure,
+  }),
 )
