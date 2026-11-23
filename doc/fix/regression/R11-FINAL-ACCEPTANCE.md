@@ -13,7 +13,9 @@ Every number below was produced in this pass, on this host, from the candidate n
 | `origin/main` at verification | `6810d83012dd5ed8a38dc45279c9ff1ccf51c1d7` (Merge PR #165), fetched fresh |
 | Integration candidate | branch `fix/OB-r11-closure` in `.worktrees/OB-r11-closure` |
 | Candidate base | `origin/main` @ `6810d830` |
-| Candidate commits | `7751d457` (P0 repairs + reports), `53f267cc` (report status), plus this pass's commit |
+| Candidate commits | `7751d457` (P0 repairs + reports), `53f267cc` (report status), `47217338` (capability enforcement, E2E fixture repair, this report) |
+| Push | `origin/fix/OB-r11-closure` at `47217338`, confirmed with `git ls-remote` |
+| PR | **none** — the GitHub CLI is not installed on this host; open one at `https://github.com/b20vineeth/openBots/pull/new/fix/OB-r11-closure` |
 | Merged? | **No.** `git merge-base --is-ancestor origin/fix/OB-r11-closure origin/main` → false |
 | Unrelated changes in the source checkout | none; source checkout still on `fix/OB-project-folder-icons` with its pre-existing untracked files |
 | Host | Windows 11 Home 10.0.26300 x64, 15.72 GB |
