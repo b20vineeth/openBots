@@ -1,0 +1,15 @@
+{
+  "testCaseID": "built-in is the default and opens a website in the existing side browser",
+  "executionID": "8fe53ce09bc0ebdf0c97-51e30c1a300aeb166df1",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T08:49:17.980Z",
+  "outcome": "failed",
+  "feature": "settings",
+  "testRunID": "20261123T084809Z-03ace4c",
+  "file": "doc/audit/screenshots/settings/20261123T084809Z-03ace4c/built-in-is-the-default-and-opens-a-website-in-the-existing-side-browser--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('[data-component=\"composer-editor\"]')\nExpected: visible\nTimeout: 60000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 60000ms\n  - waiting for locator('[data-component=\"composer-editor\"]')\n"
+}
