@@ -108,6 +108,12 @@ untouched.
 Suite composition after the change: credentials 33, isolation 30, mcp 85 (+1 skip), permissions 144,
 sandbox 185, secrets-ipc 25 — all pass.
 
+**One intermittent failure, recorded rather than smoothed over:** the first full run on the branch merged with
+current `main` reported a single failure inside the mcp suite (436 pass / 1 fail). `test/mcp.test.ts` passes
+72/72 standalone (71 pass, 1 skip), and the next full run was 437/0/66. It is a load-sensitive flake in a suite
+this package does not change, not a regression from these fixes — but it is one failing run out of three and is
+reported as such.
+
 ## 5. Skipped cases (66 — not counted as passes)
 
 63 of the 66 are skips the suite itself budgets for (`skip budget 63`) and are environment-gated:
