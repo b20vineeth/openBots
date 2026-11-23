@@ -206,6 +206,42 @@ export type ReferenceResult = {
   readonly note?: string
 }
 
+export type FindCallersInput = Scope & {
+  /** Declared name, optionally qualified (`UserService.findUserById`). */
+  readonly name: string
+  /** Restricts the definition lookup to one project-relative file. */
+  readonly path?: string
+  /** Caller levels to follow; 1 is direct callers. Clamped to 1..4. */
+  readonly depth?: number
+  readonly limit?: number
+}
+
+export type CallerNode = {
+  /** Enclosing symbol of the call site, absent when the call is not inside one. */
+  readonly symbol?: SymbolRecord
+  /** Where the call is written. */
+  readonly callSite: { readonly line: number; readonly column: number }
+  readonly path: string
+  /** The enclosing symbol's declaration, or the call site when it has none. */
+  readonly line: number
+  readonly column: number
+  readonly depth: number
+  /** `confirmed` means the resolver reached the declaration, so nothing here is inferred. */
+  readonly resolution: "confirmed"
+  readonly targetPath?: string
+}
+
+export type CallerResult = {
+  readonly indexed: boolean
+  readonly target?: SymbolRecord
+  readonly callers: CallerNode[]
+  /** Levels actually followed, after clamping. */
+  readonly depth: number
+  /** A bound stopped the traversal before every caller was listed. */
+  readonly truncated: boolean
+  readonly note?: string
+}
+
 export type FileSymbols = {
   readonly path: string
   readonly indexed: boolean

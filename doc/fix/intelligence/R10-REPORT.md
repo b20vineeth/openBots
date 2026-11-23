@@ -1,0 +1,115 @@
+# WP-R10 — built-in intelligence, code analysis and skills
+
+Branch `feature/OB-intelligence`, base `origin/main@8a5c2039`. Host Windows 11 x64, Bun 1.4.4.
+Captured 2026-11-23. **This work package is not complete.** Gate A (audit) and one Gate E capability are
+delivered; Gates B–D and F–J are not.
+
+## 1. Audit: what already exists
+
+The brief's prerequisites ask for an inspection of `build_verify`, code indexing and context retrieval. All three
+already exist, and this package extends them instead of adding parallel implementations.
+
+| Concern | Authoritative component | State |
+|---|---|---|
+| Build/test detection (Maven, Gradle, Bun, npm, pnpm, yarn, Python, .NET, Flutter, Rust, Go) | `packages/core/src/build.ts` (459 lines, pure) | Implemented, incl. `mvnw`/`gradlew` wrapper preference per platform |
+| Manifest collection with bounds, canonical root, skip evidence | `packages/core/src/build/collect.ts` | Implemented |
+| Command execution, cancellation, stdout/stderr/exit capture | `packages/core/src/build/{execute,run,executable}.ts` | Implemented |
+| Build evidence, quoting into the transcript | `packages/core/src/build/quote.ts`, `session/verification.ts` | Implemented |
+| Incremental code index (files, symbols, imports, references) | `packages/core/src/code-index.ts` (1,113 lines) + `code-index/*` | Implemented: hashes, watcher, cancel, project ownership by directory containment |
+| Reference resolution (confirmed vs ambiguous) | `packages/core/src/code-index/resolve.ts` | Implemented |
+| SQLite persistence and schema versioning | `code_index_metadata`, `code_file`, `code_symbol`, `code_import`, `code_reference` tables | Implemented |
+| Tree-sitter parsing | `packages/core/src/parser/*` (Java, TS, Python, …) | Implemented |
+| Code search / context | existing code-index queries and session context | Implemented |
+
+What did **not** exist: any derived relationship graph. The index answers "where is this declared / who references
+it", but not "who calls this method, transitively", which is what impact analysis and RCA need.
+
+## 2. What this package changed
+
+### Bounded caller analysis (`CodeIndex.findCallers`)
+
+New service method over the existing symbol/reference rows — no new table, no new framework:
+
+- Input `{ projectID, directory, name, path?, depth?, limit? }`; `name` may be qualified (`UserService.findUserById`).
+- Each level reuses the existing `findReferences` resolution, so **only call sites the resolver actually
+  confirmed** become edges. Ambiguous and unresolved sites are not invented into edges.
+- A call site's caller is its enclosing symbol, matched by the `enclosing` qualified name the parser records and by
+  line containment; a call written outside any symbol stays a file-level site with no symbol and does not extend
+  the traversal.
+- Bounds: depth clamped to 1..4, call sites to 500, deduplicated by `path:line:column:name`. `truncated` says when
+  a bound cut the result short; `depth` reports the clamped value actually used.
+- The result carries a `note` stating exactly what is and is not resolved (reflection, string keys, DI containers and
+  dynamic dispatch are not followed), so a caller list is never presented as execution-flow proof.
+
+This is the prerequisite for INT-11/INT-12: impact analysis and RCA can now ask for callers of a symbol with
+source locations instead of re-deriving them per request.
+
+## 3. Verification
+
+| Command | Result |
+|---|---|
+| `packages/core`: `bun test test/code-callers.test.ts` (new) | **4 pass, 0 fail** |
+| `packages/core`: `bun test test/code-index.test.ts test/code-references.test.ts test/code-callers.test.ts test/build.test.ts` | **62 pass, 0 fail** |
+| `packages/core`: `bun check --no-script` | no type errors in 1,146 files |
+| repo root: `bun run check` | **34/34 tasks successful** |
+
+`code-callers.test.ts` indexes a two-file Java project against a real temporary SQLite index (the same harness
+`code-references.test.ts` uses) and asserts:
+
+- a direct caller (`findProfile`) is reported with its path, kind, call-site line and `confirmed` resolution;
+- `depth: 2` adds the transitive caller (`get` in `UserController`) and nothing else;
+- `depth: 99, limit: 1` clamps depth to 4, returns one site and reports `truncated: true`;
+- an unknown declaration yields no target and **no** callers rather than a guess.
+
+No existing test was weakened or skipped; `code-index` and `code-references` suites still pass unchanged.
+
+## 4. Requirement tracker
+
+| ID | State |
+|---|---|
+| INT-01 build/test/verification | **Implemented already** by the `build` subsystem (detection, wrappers, execution, cancellation, exit codes, evidence); unchanged here |
+| INT-02 codebase analysis | **Partial** — index + `codebase/overview.ts`; no module/framework inventory report |
+| INT-03 Java source analysis | **Partial** — syntax-level symbols/references via the index |
+| INT-04 Tree-sitter | **Implemented** for the supported languages (existing parsers) |
+| INT-05 Eclipse JDT LS | Not started — no language-server adapter or lifecycle |
+| INT-06 incremental indexing | **Implemented** (hashes, watcher, changed-file reindex, cancel, restart status) |
+| INT-07 SQLite code index | **Implemented** (versioned schema, project isolation, recovery status) |
+| INT-08 lightweight code graph | **Partial** — caller edges derived on demand with confidence; no persisted graph nodes/edges |
+| INT-09 symbol and reference analysis | **Implemented** |
+| INT-10 dependency analysis | **Partial** — `findImports`/importers only; no module dependency graph |
+| INT-11 execution flow analysis | **Partial** — bounded caller traversal only, explicitly not a flow proof |
+| INT-12 impact analysis | Not started — callers are the input, no impact report |
+| INT-13 Spring Boot analysis | Not started |
+| INT-14 SQL query analysis | Not started |
+| INT-15 database schema analysis | Not started |
+| INT-16 production log analysis | Not started |
+| INT-17 root cause analysis | Not started |
+| INT-18 automated test generation | Not started |
+| INT-19 intelligent skill selection | No second registry added; selection work not started |
+| INT-20 context optimization | Not started |
+| INT-21 Context7 evaluation | Not started |
+| INT-22…INT-26 (semantic search, embeddings, GraphRAG, Mermaid, ECharts) | Deferred (P1) |
+| INT-27 chat search, INT-28 navigation/bookmarks, INT-29 quote selection, INT-30 long conversations | Not verified in this package |
+| INT-31 intelligence security | **Partial** — caller queries inherit project-ownership authorization and are project-scoped; no redaction work added |
+| INT-32 cross-platform verification | **Blocked** — macOS host unavailable |
+
+## 5. What was not executed
+
+- Mandatory scenarios: **IT-01…IT-18 are not new here**; IT-01/IT-02 (Maven/Gradle detection) and IT-08/IT-09
+  (Java/TypeScript parsing) are covered by existing suites, not by a new run for this package. IT-31 (method caller
+  analysis) is the capability added, and its four tests pass. IT-19…IT-30 and IT-32…IT-60 are not implemented.
+- Stress programme (§36): **0 of 650 iterations**. No indexing, traversal, JDT LS, SQL, log, build or isolation loops
+  were run.
+- Performance benchmarks (§33): **none measured**. No numbers are claimed.
+- Real application verification (§37): the desktop application was not launched; no screenshots.
+- Packaged Windows (IT-59) and macOS (IT-60): **blocked** — no packaged artefacts, no macOS host.
+
+## 6. Next, in dependency order
+
+1. **Gate D** — JDT LS adapter behind a bounded lifecycle, degrading to the current syntax index when unavailable;
+   this is what makes Java/Spring relationships semantic rather than syntactic.
+2. **Gate E** — persist graph edges (contains/imports/extends/implements/calls) derived from the same rows, with the
+   `confirmed`/`inferred` classification `findCallers` already applies, then impact analysis on top.
+3. **Gate F** — SQL parsing and log/exception correlation, then RCA assembled from evidence.
+4. **Gate G** — skill selection wired to the existing registry (no second registry) and test generation verified
+   through the existing `build` subsystem.
