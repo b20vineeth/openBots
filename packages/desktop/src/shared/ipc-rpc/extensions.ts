@@ -31,6 +31,9 @@ export const ExtensionErrorCode = Schema.Literals([
   "tooLarge",
   "download",
   "url",
+  // Capability grants and project authorization.
+  "undeclared",
+  "projectNotFound",
 ])
 
 export type ExtensionErrorCode = typeof ExtensionErrorCode.Type
@@ -77,6 +80,8 @@ export const ExtensionInstalled = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   version: Schema.String,
+  /** The installation identity project approvals are bound to. */
+  installation: Schema.optionalKey(Schema.String),
   builtin: Schema.Boolean,
   enabled: Schema.Boolean,
   revision: Schema.optionalKey(Schema.String),
@@ -85,7 +90,21 @@ export const ExtensionInstalled = Schema.Struct({
   permissions: Schema.optionalKey(Schema.Array(Schema.String)),
   /** The declared permissions a person has approved at application level. */
   grants: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Application-level permissions a person explicitly refused. */
+  denials: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Approved permissions by trusted project id. */
+  projectGrants: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
+  /** Explicitly refused permissions by trusted project id. */
+  projectDenials: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
 })
+
+export const ExtensionProject = Schema.Struct({
+  id: Schema.String,
+  root: Schema.String,
+  name: Schema.optionalKey(Schema.String),
+})
+
+export type ExtensionProject = typeof ExtensionProject.Type
 
 export type ExtensionInstalled = typeof ExtensionInstalled.Type
 
@@ -126,13 +145,34 @@ export const ExtensionRpcs = RpcGroup.make(
   Rpc.make("ExtensionRemove", { payload: { id }, error: ExtensionFailure }),
   Rpc.make("ExtensionSource", { payload: { id }, success: Schema.String, error: ExtensionFailure }),
   Rpc.make("ExtensionGrant", {
-    payload: { id, permissions: Schema.Array(Schema.String) },
+    payload: {
+      id,
+      permissions: Schema.Array(Schema.String),
+      /** The backend server whose project list confirms the scope; the desktop's own by default. */
+      server: Schema.optionalKey(id),
+      /** A project from that server, for a project-scoped approval. */
+      project: Schema.optionalKey(id),
+      decision: Schema.optionalKey(Schema.Literals(["grant", "deny"])),
+    },
     success: Schema.Array(ExtensionInstalled),
     error: ExtensionFailure,
   }),
   Rpc.make("ExtensionRevoke", {
-    payload: { id, permission: Schema.String },
+    payload: { id, permission: Schema.String, server: Schema.optionalKey(id), project: Schema.optionalKey(id) },
     success: Schema.Array(ExtensionInstalled),
     error: ExtensionFailure,
+  }),
+  // The projects a server's backend confirms; a person chooses one of these, never a free-typed id.
+  Rpc.make("ExtensionProjects", {
+    payload: { server: id },
+    success: Schema.Array(ExtensionProject),
+  }),
+  // Binds a window to a confirmed project, so its invocations are authorized for that project alone.
+  Rpc.make("ExtensionBindProject", {
+    payload: { server: id, projectID: id, sessionID: Schema.optionalKey(id) },
+    success: Schema.Struct({ project: Schema.optionalKey(Schema.Struct({ id: Schema.String, root: Schema.String })) }),
+  }),
+  Rpc.make("ExtensionBoundProject", {
+    success: Schema.Struct({ project: Schema.optionalKey(Schema.Struct({ id: Schema.String, root: Schema.String })) }),
   }),
 )

@@ -1,137 +1,250 @@
-# WP-R11 P0 Closure and Screenshot Recovery — Report
+# WP-R11 P0 Closure Report — Project-Scoped Extension Permissions
 
-Branch `feature/OB-screenshot-verification`, worktree `.worktrees/OB-screenshot`.
-Base: `origin/main` @ `c47dd14c`. The branch is one commit ahead of that base and zero behind it, so no
-rebase was needed.
+- **Branch:** `feature/OB-project-permissions`
+- **Base:** `origin/main` at `b11fac9d` (screenshot capture work from PR #168 is merged)
+- **Implementation commit:** `79b56869`
+- **Platform exercised:** Windows 11 (`win32`)
+- **macOS:** BLOCKED — no macOS host available to this run
 
-| Pass | Commit | Scope |
-| --- | --- | --- |
-| Previous | `92a957e0` | Browser element/region/viewport capture, PNG dimensions, permission-card approved state |
-| This pass | `6cea363f` | Screenshot comparison, to-do collapse repair, extension capability approval surface |
+## 1. What was wrong
 
-## 1. Environment
+The extension capability journal recorded only application-level approvals. The privileged
+accessors in the desktop main host (`storage`, `cli`, `serverEndpoints`, `embeds`, `restart`)
+enforced that journal, but:
 
-| Item | Value |
+1. No privileged access received an explicit project identity. `policy.decide` accepted a
+   `project` field that no caller supplied, so the audit could not attribute a decision.
+2. A grant was keyed only by extension id. One approval therefore reached every project the
+   extension could be run against.
+3. Project-sensitive surfaces (`server.endpoints`, `window.embed`) were treated exactly like
+   application surfaces (`storage.extension`, `process.cli`, `app.restart`).
+4. Nothing bound a renderer window to a backend-confirmed project, so the host had no trusted
+   project identity to authorize an invocation for.
+5. The grant/revoke RPC and Settings UI had no scope, denial, or project selection.
+
+## 2. Permission model
+
+Capabilities are classified once, in `packages/desktop/src/main/extension/policy.ts`:
+
+| Scope | Permissions |
 | --- | --- |
-| Repository | `b20vineeth/openBots` |
-| Worktree / branch | `.worktrees/OB-screenshot` / `feature/OB-screenshot-verification` |
-| Base commit | `c47dd14c` (Merge PR #166) |
-| Host | Windows 11 Home 10.0.26300 x64 |
-| Runtime | Bun 1.4.4, Node 24.14.1 |
-| Image runtime | Photon (`@silvia-odwyer/photon-node` 0.3.4), already a `packages/core` dependency |
+| Application | `storage.extension`, `process.cli`, `app.restart`, `ai.model`, `http.request`, `workflow.execute` |
+| Project | `server.endpoints`, `window.embed`, `filesystem.read`, `filesystem.write`, `filesystem.delete`, `context.read`, `project.read`, `shell.execute`, `browser.automation`, `screenshot.capture`, `credential.reference`, `document.read`, `document.write`, `spreadsheet.read`, `spreadsheet.write` |
 
-No dependency was installed and no lockfile changed in this pass.
+A permission outside both sets is **unknown**, not application-level. An extension that declares
+one is refused activation, and the host refuses to approve it. A capability whose reach nobody
+decided never becomes reachable.
 
-## 2. What this pass implemented
+A grant is identified by:
 
-### P0-04 Screenshot comparison — IMPLEMENTED and unit-verified
+- extension installation identity (`manifest.version`),
+- capability name,
+- scope (`application` or `project`),
+- trusted project id for project scope,
+- status (`granted` or `denied`),
+- approval timestamp.
 
-- `packages/core/src/screenshot/compare.ts` decodes both PNGs through the Photon runtime this build
-  already ships for image normalization. No new dependency was added.
-- Per-channel tolerance (`0–255`), an allowed changed-pixel ratio (`0–1`), and excluded dynamic
-  regions (animations, clocks, live counters) are configurable per comparison.
-- Output: exact changed-pixel counts and ratio, bounding box, square clusters of changed tiles
-  (largest first), the excluded regions, a difference PNG (changed pixels red, unchanged pixels
-  dimmed), and a verdict of `identical`, `changed` or `dimensions_changed`.
-- A dimension change is compared pixel for pixel with each image's own row stride, so the new area is
-  reported as a difference instead of being cropped or shifting every row.
-- The tool (`screenshot.compare`) requires `screenshot.compare` permission, refuses a non-PNG and any
-  path outside the project before reading it, writes the difference image inside
-  `.openbots/screenshots`, and states that a visual difference is evidence, not a confirmed
-  regression.
-- The Photon loader was extracted to `packages/core/src/image/photon-loader.ts` and reused by
-  `image/photon.ts`, so the runtime guard exists once.
+An application approval never authorizes a project-scoped access. A project approval never
+authorizes an application-scoped access, another project, or another installation.
 
-Evidence: 7 tests in `packages/core/test/screenshot-compare.test.ts`, 3 in
-`packages/core/test/screenshot-tool.test.ts`, all passing. The traversal and non-PNG refusals are
-covered.
+## 3. Persisted format
 
-### P0-06 To-Do state regression — FIXED at the model layer
+Stored in the existing desktop state store (`StateStore`) under namespace
+`extensions.capabilities`, key `journal`. No new database or permission store was introduced.
 
-Root cause: `session-task-panel.tsx` collapsed a checklist only when the mounted panel had observed
-the plan *unfinished* first (`wasUnfinished.has(plan.id)`). A settled plan read after mount had never
-been watched settling, so it stayed expanded — exactly the `TODO-E2E-02` failure.
+```json
+{
+  "version": 2,
+  "grants": {
+    "acme.notes": {
+      "permissions": ["storage.extension", "app.restart"],
+      "status": "granted",
+      "approved": 1763900000000,
+      "installation": "1.2.0"
+    }
+  },
+  "projects": {
+    "acme.notes": {
+      "<trusted-project-id>": {
+        "permissions": ["filesystem.read", "screenshot.capture"],
+        "status": "granted",
+        "approved": 1763900000000,
+        "installation": "1.2.0"
+      }
+    }
+  },
+  "audit": [
+    {
+      "extension": "acme.notes",
+      "permission": "filesystem.read",
+      "action": "allowed",
+      "at": 1763900000100,
+      "scope": "project",
+      "project": "<trusted-project-id>",
+      "invocation": "<uuid>"
+    }
+  ]
+}
+```
 
-- `collapsesWhenSettled(plan, chosen)` in `packages/session-ui/src/timeline/task-panel-model.ts`
-  folds a settled plan unless the reader explicitly chose that plan's expansion.
-- `SessionTaskPanel` uses it on every snapshot apply, including the first load, and the now-redundant
-  `unfinished` signal was removed.
-- Verification wording is now protected by tests: incomplete verification reads `Needs verification`
-  with a warning tone, failed verification reads `Verification failed` with a danger tone, and a
-  report that has not loaded does not fabricate a warning.
+- A version 1 journal (`{ grants, audit }`) still decodes, so upgrading the app does not wipe an
+  existing application approval.
+- A damaged or malformed journal decodes to no grants. Damage can only deny.
+- The audit keeps the newest 512 entries. It records extension, permission, action, timestamp,
+  scope, trusted project id, invocation id and a non-secret denial reason.
+- `Capabilities.reconcile` drops project approvals recorded for another installation. It runs on
+  enable and install; the policy also refuses a project entry whose recorded installation differs
+  from the running one.
+- `Capabilities.forget` removes every approval on uninstall. `Capabilities.forgetProject` removes
+  one project's approvals from every extension and is available to the project-removal path.
 
-Evidence: 10 tests in `packages/session-ui/src/timeline/todo-collapse.test.ts`, all passing. The
-Electron plan suite was **not re-run** in this pass, so the browser-level assertion remains
-unconfirmed.
+## 4. Execution context
 
-### P0-01 Extension permission architecture — PARTIAL
+`packages/desktop/src/main/extension/execution-context.ts` defines an immutable context:
 
-Implemented in this pass:
+| Field | Trusted source |
+| --- | --- |
+| `extension.id`, `extension.version`, `extension.installation` | Installed manifest |
+| `project.id`, `project.root` | Backend `GET /api/project`, plus `GET /api/session/:id` when a session is named |
+| `sessionID` | The same backend session reply, verified to belong to the project |
+| `invocationID` | `crypto.randomUUID()` at the invocation boundary |
+| `declared` | Manifest permissions |
+| `granted` | Capability journal for the invocation's scope |
+| `origin` | `project` only when a confirmed project is present |
+| `signal` | The RPC caller's abort signal |
+| `issuedAt`, `expiresAt` | Host clock; 60-second invocation lifetime |
+| `verify(permission)` | Closure over the live journal, so a revocation refuses the next access |
 
-- `ExtensionGrant` / `ExtensionRevoke` RPCs, IPC handlers, renderer bridge methods, and the `grants`
-  set in the installed-extension payload.
-- An approval surface in the extensions settings page lists every declared capability of an installed
-  extension as `Approved` or `Not approved — this capability is denied`, with Approve and Revoke
-  actions. Built-ins are trusted by installation and show nothing to approve.
-- Grants and revocations persist in the existing journal and every decision is audited; the backend
-  still fails closed at activation and at each privileged accessor (`policy.decide`).
+No extension-supplied project id is accepted. The renderer asks the host to bind its window to a
+project; the host resolves that id through the server's own project list using the desktop's
+existing credential, then stores the confirmed id and root. Bindings are re-confirmed every 30
+seconds and cleared when the window closes or the project can no longer be confirmed.
 
-Still missing:
+Context propagation uses `AsyncLocalStorage`, not a global current-project variable. Concurrent
+invocations have independent stores, and an access outside an invocation sees no project at all.
+`Object.freeze` protects the context and its project.
 
-- **Project-scoped grants.** The extension host creates one app-scoped context per extension instance
-  and its privileged getters are read without a window or project in scope. A correct project scope
-  needs a window-scoped privileged context (or an equivalent per-call scope) before the check can
-  name a project; today's `allow(id, capability)` cannot. Implementing it with a "last window's
-  project" would be a cross-project authorization hole, so it was not done.
-- Capability enforcement for the new screenshot tools is through the existing Permission service, not
-  the GUI-extension capability policy; the two systems are unrelated.
+## 5. Authorization enforcement points
 
-Evidence: `packages/desktop/src/main/extension` 77 pass / 0 fail (7 files), unchanged by this pass;
-`bun run check` passes. No Electron scenario installed an extension or drove the approval UI.
+1. **Invocation admission** — `host.call` builds the context, validates cancellation and expiry,
+   and for a project-authorized invocation refuses unless every project capability the manifest
+   declares is currently granted for that exact project.
+2. **Privileged accessors** — `host.allow` answers from `policy.decide` with the invocation's
+   context, the running installation, enabled/installed state and the confirmed project.
+   Application-scoped access needs an application grant; project-scoped access needs a project
+   grant and a project-authorized invocation.
+3. **Activation** — an installed extension activates only when its declared permissions are all
+   classifiable and its application-scoped permissions are approved. Project permissions are not
+   required at activation; they are required per project invocation.
+4. **Grant/revoke RPC** — the host verifies the extension is installed, refuses undeclared or
+   unknown permissions, and resolves the project through the backend before writing. The stored
+   project id is the backend's id, not the request's.
+5. **Lifecycle** — disable is refused by `enabled: false`; uninstall forgets approvals; a newer
+   installation resets project approvals; a removed project stops resolving and is denied.
 
-## 3. What remains unimplemented
+## 6. UI
 
-| Requirement | Status | Reason |
-| --- | --- | --- |
-| P0-02 Electron application screenshot capture | **NOT IMPLEMENTED** | Agent tools run in the server sidecar; `webContents.capturePage()` lives in the desktop main process and no server→main capture channel exists. Adding one means a new authenticated loopback control channel with window-ownership validation, which this pass did not build. |
-| P0-03 Screenshot AI analysis | **NOT IMPLEMENTED** | `Generate` exposes text-only generation; a vision call needs a new media-capable generation entrypoint plus a model-capability check and a transmission approval. Not attempted rather than faked with heuristics. |
-| P0-05 File Activity / Task Replay / To-Do evidence | **NOT IMPLEMENTED** | No renderer surface consumes screenshot evidence as an image yet. |
-| Project-scoped extension grants | **BLOCKED on host context design** | See §2. |
-| P0-07 Core/server/browser regression closure | **NOT RUN** | No fresh full core, server or app suites were run in this pass; the prior pass's 13 server failures and incomplete core total still stand. |
-| P0-08 Real Electron verification | **NOT RUN** | The app was not launched in this pass. |
-| P0-09 Security negative suite | **PARTIAL** | Path confinement and non-PNG refusal are covered for `screenshot.compare`; the broader negative matrix was not executed. |
-| P0-10 macOS | **BLOCKED** | No macOS host. |
+`packages/app/src/runtime/extension/settings-page-dev.tsx` now shows, for each installed
+extension:
 
-## 4. Commands and results (this pass)
+- name and version;
+- declared capabilities with their scope label;
+- application approval, explicit denial or pending state;
+- project approval, explicit denial or pending state for the selected project;
+- the project this window is authorized for;
+- the backend-confirmed project list, used as the only choices for scoping;
+- approve, deny and revoke controls for the application; approve, deny and revoke for the selected
+  project;
+- existing enable/reload controls.
 
-| Command | Working dir | Result |
-| --- | --- | --- |
-| `bun run check` | worktree root | **exit 0**, 34/34 turbo tasks (24 cached), 30.1 s |
-| `bun test test/screenshot-compare.test.ts` | `packages/core` | **7 pass / 0 fail** |
-| `bun test test/screenshot-tool.test.ts` | `packages/core` | **3 pass / 0 fail** |
-| `bun test test/playwright.test.ts test/config/image.test.ts` | `packages/core` | **26 pass / 0 fail** |
-| `bun test --conditions=browser src` | `packages/session-ui` | **394 pass / 0 fail** |
-| `bun test src/main/extension` | `packages/desktop` | **77 pass / 0 fail** |
-| `bun typecheck` | `packages/core`, `packages/session-ui`, `packages/desktop`, `packages/gui-extensions` | all exit 0 |
+The page remains in the existing Settings → Extensions tab. No second permission screen was added.
 
-A first session-ui run without `--conditions=browser` failed one Solid client-only API test; the
-package's documented test script uses `--conditions=browser`, and with it the suite is green. That
-failure was an invocation error, not a product defect.
+## 7. Tests
 
-## 5. Git
+All commands were run from the package directory named in the table, on Windows 11.
 
-- Source and tests: commit `6cea363f41c34ed575e3a50383353b972538a67c` on
-  `feature/OB-screenshot-verification`, pushed and confirmed with `git ls-remote` as the branch tip.
-- The worktree's pre-existing `doc/audit/screenshots/.run.json` modification and two untracked audit
-  directories were left untouched and uncommitted.
-- No pull request was opened: the GitHub CLI is not installed on this host.
+| Command | Result |
+| --- | --- |
+| `bun test src/main/extension/capabilities.test.ts src/main/extension/policy.test.ts src/main/extension/execution-context.test.ts src/main/extension/projects.test.ts --timeout 30000` (`packages/desktop`) | **41 pass, 0 fail**, exit 0 |
+| `bun test src/main/extension --timeout 30000` (`packages/desktop`) | **103 pass, 0 fail**, exit 0 |
+| `bun test src/runtime/extension/ipc.test.ts --timeout 30000` (`packages/app`) | **4 pass, 0 fail**, exit 0 |
+| `bun typecheck` (`packages/desktop`) | 0 errors, exit 0 |
+| `bun typecheck` (`packages/gui-extensions`) | 0 errors, exit 0 |
+| `bun typecheck` (`packages/app`) | 0 errors, exit 0 |
+| `bun run lint` (repository root) | 0 errors, exit 0 |
+| `bun run check` (repository root) | 34/34 tasks successful, exit 0 |
+| `bun run build` (`packages/desktop`) | built successfully, exit 0 |
 
-## Second pass (2026-11-23)
+Covered security cases:
 
-The desktop bridge contract, the server-side authorization half and the `screenshot.capture` tool are
-implemented and verified at the unit boundary (9 tests, `bun run check` 34/34). The Electron host that
-would attach to the bridge and capture the application window is **not implemented**, so P0-02 remains
-open: the tool fails closed with `[desktop.unavailable]` and no application screenshot exists.
-P0-03 (vision analysis), project-scoped grants (D21), evidence surfaces and the real Electron matrix
-were not started in this pass. The branch is level with `main` (`feff63ad`) and the decision stays
-**NOT READY**.
+1. valid project grant — `capabilities.test.ts`, `policy.test.ts`
+2. missing project grant — `policy.test.ts`
+3. cross-project denial — `capabilities.test.ts`, `execution-context.test.ts`
+4. forged project id — `projects.test.ts` (unknown and traversal ids never resolve)
+5. undeclared capability — `policy.test.ts`, `execution-context.test.ts`
+6. revoked capability — `capabilities.test.ts`, `policy.test.ts`, `execution-context.test.ts`
+7. disabled extension — `policy.test.ts`
+8. uninstalled extension — `policy.test.ts`, `capabilities.test.ts`
+9. removed project — `policy.test.ts`, `projects.test.ts`
+10. extension update introducing capabilities — `capabilities.test.ts` (new permission stays pending; project approval resets on a new installation)
+11. concurrent project sessions — `execution-context.test.ts` (AsyncLocalStorage isolation)
+12. application restart — `capabilities.test.ts` round-trip with the persisted journal
+13. credential access denial — `credential.reference` is project-scoped and refused without a project grant
+14. browser automation authorization — `browser.automation` project grant/denial
+15. screenshot capture authorization — `screenshot.capture` project grant and installation reset
+16. filesystem access outside the project — policy refuses any project other than the confirmed grant
+17. shell execution without approval — `shell.execute` project grant/denial
+18. stale invocation context — `execution-context.test.ts` expiry
+19. cancellation — `execution-context.test.ts` aborted signal
+20. audit persistence — `capabilities.test.ts` serialize/load and bounded audit
+
+## 8. Electron E2E
+
+**Status: BLOCKED / NOT TESTED for the permission workflow.**
+
+A production Electron build was produced (`bun run build`), and the repository's real
+Electron/Playwright settings suite was launched twice against the built app. Both runs stopped at
+renderer startup: the app elected a background service reporting
+`0.0.0-phase-1-verification-202611131931` while the desktop staged its own CLI as
+`0.0.0-main-202611151406`, and the startup handshake timed out. The failure occurs before the app
+interface mounts, so no extension code ran. The startup-failure screenshot is preserved at
+`doc/fix/regression/evidence/electron-startup-blocked.png`; details and the log excerpt are in
+`R11-FINAL-ACCEPTANCE.md`.
+
+The permission workflow in section 10 of the task was not driven through Electron because the
+GUI-extension permission page is registered only in development builds
+(`packages/app/src/settings/shell.tsx`: `import.meta.env.DEV`), while the packaged E2E harness
+loads the production build. There is also no installed-extension fixture that loads a renderer
+bundle: `packages/desktop/src/main/extension/manager.ts` states that installed archives currently
+run their main entry only. Driving steps 1–18 through the UI therefore needs a development-mode
+Electron harness plus an installed test archive that exercises a project-scoped main invocation,
+which does not exist in this repository. This is recorded as an open defect, not a pass.
+
+## 9. Windows / macOS
+
+- **Windows 11:** focused tests, full extension suite, app IPC test, three package typechecks,
+  repository lint and check, production desktop build, and the Electron settings smoke above.
+- **macOS:** BLOCKED. No macOS host was available. No macOS result is claimed.
+
+## 10. Remaining gaps
+
+1. **Installed main code is not sandboxed (P0).** `module.ts` allows an installed bundle's
+   `imports.main` to name `electron` and Node builtins, and evaluates it inside the desktop main
+   process. A malicious archive can take a capability the person never approved by using those
+   modules directly, so the grant journal guards the extension SDK, not arbitrary installed code.
+   Fixing this needs process or worker isolation with a restricted loader (R11-P0-EXT-14).
+2. Electron permission workflow E2E (section 8) is BLOCKED at renderer startup by the stale
+   backend/CLI version mismatch; it is NOT TESTED.
+3. Project grants are exercised through the main-process boundary. Installed extensions cannot
+   load renderer bundles yet; when they can, the renderer host's file, browser, screenshot and
+   embed APIs must call the same `ExecutionContext.require` check. Built-ins remain trusted.
+4. The Settings project list is requested from the desktop's own server (`sidecar`). The RPC
+   already carries a server id, so another listed server can be supported without a schema change.
+5. macOS is unverified.
+6. The branch is pushed; no pull request was created because the `gh` CLI is not installed on this
+   host. The compare URL is recorded in the final acceptance document.
+
+## 11. Commit
+
+- Implementation: `79b56869cf9afb5dd4455758fbd1f23ad2563b8d`
+- Evidence documents: recorded in `R11-FINAL-ACCEPTANCE.md`.

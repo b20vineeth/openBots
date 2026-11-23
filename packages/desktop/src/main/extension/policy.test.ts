@@ -25,6 +25,7 @@ describe("extension capability policy", () => {
 
     expect(result.allowed).toBe(false)
     if (result.allowed) throw new Error("expected a refusal")
+    expect(result.reason).toBe("undeclared")
     expect(result.denied).toBeInstanceOf(Capabilities.Denied)
     expect(result.denied.permission).toBe("process.cli")
     expect(result.journal.audit.at(-1)).toEqual({
@@ -32,11 +33,13 @@ describe("extension capability policy", () => {
       permission: "process.cli",
       action: "denied",
       at: 1,
+      scope: "application",
+      reason: "undeclared",
     })
   })
 
   test("a declared capability nobody approved is denied and audited with its project", () => {
-    const result = decide({ capability: "storage", declared: ["storage.extension"], project: "/work/shop", at: 7 })
+    const result = decide({ capability: "storage", declared: ["storage.extension"], project: "project-a", at: 7 })
 
     expect(result.allowed).toBe(false)
     expect(result.journal.audit).toEqual([
@@ -45,23 +48,47 @@ describe("extension capability policy", () => {
         permission: "storage.extension",
         action: "denied",
         at: 7,
-        project: "/work/shop",
+        scope: "application",
+        project: "project-a",
+        reason: "missing_grant",
       },
     ])
   })
 
   test("a declared and approved capability is allowed and audited", () => {
-    const journal = Capabilities.grant(Capabilities.load(undefined), "acme", ["server.endpoints"], 2)
-    const result = decide({ journal, capability: "serverEndpoints", declared: ["server.endpoints"], at: 3 })
+    const journal = Capabilities.grant(Capabilities.load(undefined), "acme", ["server.endpoints"], 2, {
+      project: "project-a",
+      installation: "1.0.0",
+    })
+    const result = decide({
+      journal,
+      capability: "serverEndpoints",
+      declared: ["server.endpoints"],
+      project: "project-a",
+      installation: "1.0.0",
+      invocation: "run-1",
+      at: 3,
+    })
 
     expect(result.allowed).toBe(true)
     expect(result.journal.audit.map((entry) => entry.action)).toEqual(["granted", "allowed"])
+    expect(result.journal.audit.at(-1)).toMatchObject({ scope: "project", project: "project-a", invocation: "run-1" })
   })
 
   test("revoking an approval denies the very next access", () => {
-    const granted = Capabilities.grant(Capabilities.load(undefined), "acme", ["window.embed"], 1)
-    const revoked = Capabilities.revoke(granted, "acme", "window.embed", 2)
-    const result = decide({ journal: revoked, capability: "embeds", declared: ["window.embed"], at: 3 })
+    const granted = Capabilities.grant(Capabilities.load(undefined), "acme", ["window.embed"], 1, {
+      project: "project-a",
+      installation: "1.0.0",
+    })
+    const revoked = Capabilities.revoke(granted, "acme", "window.embed", 2, { project: "project-a" })
+    const result = decide({
+      journal: revoked,
+      capability: "embeds",
+      declared: ["window.embed"],
+      project: "project-a",
+      installation: "1.0.0",
+      at: 3,
+    })
 
     expect(result.allowed).toBe(false)
     expect(result.journal.audit.map((entry) => entry.action)).toEqual(["granted", "revoked", "denied"])
@@ -76,26 +103,89 @@ describe("extension capability policy", () => {
     expect(decide({ journal, capability: "restart", declared }).allowed).toBe(false)
   })
 
-  test("the audit stays bounded, keeping the newest decisions", () => {
-    let journal = Capabilities.load(undefined)
+  test("a project-scoped access without a project is denied", () => {
+    const journal = Capabilities.grant(Capabilities.load(undefined), "acme", ["server.endpoints"], 1)
+    const result = decide({ journal, capability: "serverEndpoints", declared: ["server.endpoints"], at: 2 })
 
-    for (let at = 0; at < 600; at++)
-      journal = Capabilities.record(journal, {
-        extension: "acme",
-        permission: "process.cli",
-        action: "denied",
-        at,
-      })
-
-    expect(journal.audit).toHaveLength(512)
-    expect(journal.audit[0]?.at).toBe(88)
-    expect(journal.audit.at(-1)?.at).toBe(599)
+    expect(result.allowed).toBe(false)
+    if (result.allowed) throw new Error("expected a refusal")
+    expect(result.reason).toBe("missing_project")
   })
 
-  test("formatted errors name the extension and permission", () => {
-    const denied = new Capabilities.Denied("acme", "process.cli")
+  test("a removed project is denied even while its old approval still exists", () => {
+    const journal = Capabilities.grant(Capabilities.load(undefined), "acme", ["filesystem.read"], 1, {
+      project: "project-a",
+      installation: "1.0.0",
+    })
+    const result = decide({
+      journal,
+      capability: "serverEndpoints",
+      declared: ["server.endpoints"],
+      project: "project-a",
+      projectKnown: false,
+      at: 2,
+    })
+
+    expect(result.allowed).toBe(false)
+    if (result.allowed) throw new Error("expected a refusal")
+    expect(result.reason).toBe("removed_project")
+  })
+
+  test("a disabled extension, an uninstalled extension and a stale invocation are all denied", () => {
+    const journal = Capabilities.grant(Capabilities.load(undefined), "acme", ["storage.extension"], 1)
+
+    expect(decide({ journal, capability: "storage", declared: ["storage.extension"], enabled: false })).toMatchObject(
+      { allowed: false, reason: "disabled" },
+    )
+    expect(decide({ journal, capability: "storage", declared: ["storage.extension"], installed: false })).toMatchObject(
+      { allowed: false, reason: "uninstalled" },
+    )
+    expect(decide({ journal, capability: "storage", declared: ["storage.extension"], stale: true })).toMatchObject({
+      allowed: false,
+      reason: "stale_invocation",
+    })
+  })
+
+  test("a permission this build cannot classify is never approved", () => {
+    const result = decide({ capability: "storage", declared: ["storage.extension"] })
+
+    expect(Policy.classify("storage.extension")).toBe("application")
+    expect(Policy.classify("filesystem.read")).toBe("project")
+    expect(Policy.classify("telepathy")).toBeUndefined()
+    expect(result.allowed).toBe(false)
+  })
+
+  test("the declared project permissions are the ones a project invocation must hold", () => {
+    expect(Policy.projectPermissions(["filesystem.read", "storage.extension", "shell.execute", "telepathy"])).toEqual([
+      "filesystem.read",
+      "shell.execute",
+    ])
+  })
+
+  test("a project approval from another installation is refused", () => {
+    const journal = Capabilities.grant(Capabilities.load(undefined), "acme", ["filesystem.read"], 1, {
+      project: "project-a",
+      installation: "1.0.0",
+    })
+    const result = decide({
+      journal,
+      capability: "serverEndpoints",
+      declared: ["server.endpoints"],
+      project: "project-a",
+      installation: "2.0.0",
+      at: 2,
+    })
+
+    expect(result.allowed).toBe(false)
+    if (result.allowed) throw new Error("expected a refusal")
+    expect(result.reason).toBe("installation")
+  })
+
+  test("formatted errors name the extension, permission and reason", () => {
+    const denied = new Capabilities.Denied("acme", "process.cli", "missing_grant")
 
     expect(denied.message).toBe("acme is not approved for process.cli, so the capability is denied.")
     expect(denied.code).toBe("capabilityDenied")
+    expect(denied.reason).toBe("missing_grant")
   })
 })

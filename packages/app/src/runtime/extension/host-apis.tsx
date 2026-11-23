@@ -345,6 +345,22 @@ export function createHostApis() {
       // After the interface's first render, so the waiting writes find its layout, in call order.
       queueMicrotask(flush)
 
+      // Main authorizes an extension invocation for the project this window is actually showing. The
+      // id is confirmed by the server there, so a route change can only narrow or clear the binding.
+      createEffect(() => {
+        const session = value.current()
+        const bridge = platform.extensions
+
+        if (!bridge?.bindProject) return
+        void bridge
+          .bindProject({
+            server: session?.server.id ?? "sidecar",
+            projectID: session?.project?.id ?? "",
+            ...(session === undefined ? {} : { sessionID: session.id }),
+          })
+          .catch(() => undefined)
+      })
+
       return () => {
         if (attached() === value) setAttached(undefined)
       }

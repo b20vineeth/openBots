@@ -62,15 +62,48 @@ export const extensionHandlers = ExtensionRpcs.toLayer(
       ExtensionSource: ({ id }) => manage((host) => host.source(id)),
       // Approving and withdrawing a declared capability is a person's decision, not a development tool:
       // withdrawal must stay available wherever an installed extension can be running.
-      ExtensionGrant: ({ id, permissions }) =>
+      ExtensionGrant: ({ id, permissions, server, project, decision }) =>
         Effect.tryPromise({
-          try: () => extensions.host().then((host) => host.grant(id, permissions)),
+          try: () =>
+            extensions.host().then((host) =>
+              host.grant(id, permissions, {
+                ...(server === undefined ? {} : { server }),
+                ...(project === undefined ? {} : { project }),
+                ...(decision === undefined ? {} : { decision }),
+              }),
+            ),
           catch: extensionFailure,
         }),
-      ExtensionRevoke: ({ id, permission }) =>
+      ExtensionRevoke: ({ id, permission, server, project }) =>
         Effect.tryPromise({
-          try: () => extensions.host().then((host) => host.revoke(id, permission)),
+          try: () =>
+            extensions.host().then((host) =>
+              host.revoke(id, permission, {
+                ...(server === undefined ? {} : { server }),
+                ...(project === undefined ? {} : { project }),
+              }),
+            ),
           catch: extensionFailure,
+        }),
+      ExtensionProjects: ({ server }) =>
+        Effect.promise(() => extensions.host().then((host) => host.projects(server))),
+      ExtensionBoundProject: (_payload, context) =>
+        Effect.sync(() => {
+          const project = extensions.loaded()?.bound(caller(context))
+
+          return project === undefined ? {} : { project };
+        }),
+      ExtensionBindProject: ({ server, projectID, sessionID }, context) =>
+        Effect.promise(async () => {
+          const project = await extensions.host().then((host) =>
+            host.bindProject(caller(context), {
+              server,
+              projectID,
+              ...(sessionID === undefined ? {} : { sessionID }),
+            }),
+          )
+
+          return project === undefined ? {} : { project };
         }),
     })
   }),
