@@ -1,0 +1,14 @@
+{
+  "testCaseID": "renders a destructive Git approval",
+  "executionID": "0f67a3110f3e8de587ab-6a1ff2dfb82548a93443",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T07:33:22.225Z",
+  "outcome": "passed",
+  "feature": "permission",
+  "testRunID": "20261123T073155Z-03ace4c",
+  "file": "doc/audit/screenshots/permission/20261123T073155Z-03ace4c/renders-a-destructive-git-approval--permission-git-pending.png",
+  "source": "window",
+  "step": "permission-git-pending",
+  "phase": "step"
+}

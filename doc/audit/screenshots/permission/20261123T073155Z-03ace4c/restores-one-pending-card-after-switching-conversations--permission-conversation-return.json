@@ -1,0 +1,14 @@
+{
+  "testCaseID": "restores one pending card after switching conversations",
+  "executionID": "0f67a3110f3e8de587ab-65bef2d5d1a14aba4fd7",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T07:33:47.233Z",
+  "outcome": "passed",
+  "feature": "permission",
+  "testRunID": "20261123T073155Z-03ace4c",
+  "file": "doc/audit/screenshots/permission/20261123T073155Z-03ace4c/restores-one-pending-card-after-switching-conversations--permission-conversation-return.png",
+  "source": "window",
+  "step": "permission-conversation-return",
+  "phase": "step"
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="1" assertions="3" failures="0" skipped="0" time="0.7886793">
+  <testsuite name="test\shell-cleanup.test.ts" file="test\shell-cleanup.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.7799547" hostname="">
+    <testsuite name="Shell cleanup" file="test\shell-cleanup.test.ts" line="27" tests="1" assertions="3" failures="0" skipped="0" time="0.017" hostname="">
+      <testcase name="removes expired output files across projects" classname="Shell cleanup" time="0.017119" file="test\shell-cleanup.test.ts" line="28" assertions="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>

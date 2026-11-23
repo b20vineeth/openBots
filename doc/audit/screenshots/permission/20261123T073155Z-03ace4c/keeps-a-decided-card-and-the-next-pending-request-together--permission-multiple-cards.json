@@ -1,0 +1,14 @@
+{
+  "testCaseID": "keeps a decided card and the next pending request together",
+  "executionID": "0f67a3110f3e8de587ab-950088dde89d20a6fb6e",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T07:33:34.224Z",
+  "outcome": "passed",
+  "feature": "permission",
+  "testRunID": "20261123T073155Z-03ace4c",
+  "file": "doc/audit/screenshots/permission/20261123T073155Z-03ace4c/keeps-a-decided-card-and-the-next-pending-request-together--permission-multiple-cards.png",
+  "source": "window",
+  "step": "permission-multiple-cards",
+  "phase": "step"
+}

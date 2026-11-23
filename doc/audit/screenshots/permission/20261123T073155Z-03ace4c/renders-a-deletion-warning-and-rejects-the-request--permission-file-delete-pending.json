@@ -1,0 +1,14 @@
+{
+  "testCaseID": "renders a deletion warning and rejects the request",
+  "executionID": "0f67a3110f3e8de587ab-ab86003323f89a184231",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T07:32:34.669Z",
+  "outcome": "passed",
+  "feature": "permission",
+  "testRunID": "20261123T073155Z-03ace4c",
+  "file": "doc/audit/screenshots/permission/20261123T073155Z-03ace4c/renders-a-deletion-warning-and-rejects-the-request--permission-file-delete-pending.png",
+  "source": "window",
+  "step": "permission-file-delete-pending",
+  "phase": "step"
+}

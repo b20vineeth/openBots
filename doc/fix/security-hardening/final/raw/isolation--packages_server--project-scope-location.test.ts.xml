@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="5" assertions="25" failures="0" skipped="0" time="7.3379778">
+  <testsuite name="test\project-scope-location.test.ts" file="test\project-scope-location.test.ts" tests="5" assertions="25" failures="0" skipped="0" time="7.3285877" hostname="">
+    <testcase name="a scoped credential keeps its own project&apos;s folders, including nested ones" classname="" time="1.976566" file="test\project-scope-location.test.ts" line="89" assertions="6" />
+    <testcase name="a scoped credential cannot address another project&apos;s directory on any location route" classname="" time="0.790815" file="test\project-scope-location.test.ts" line="110" assertions="8" />
+    <testcase name="a directory named by header is authorized exactly like one named by query" classname="" time="1.231815" file="test\project-scope-location.test.ts" line="141" assertions="4" />
+    <testcase name="a directory outside every project is not a location a scoped credential owns" classname="" time="0.784533" file="test\project-scope-location.test.ts" line="159" assertions="2" />
+    <testcase name="the owner and the open local server still reach every directory" classname="" time="1.529579" file="test\project-scope-location.test.ts" line="170" assertions="5" />
+  </testsuite>
+</testsuites>

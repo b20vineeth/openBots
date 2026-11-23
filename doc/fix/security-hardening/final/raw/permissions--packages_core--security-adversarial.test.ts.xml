@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="3" assertions="8" failures="0" skipped="0" time="0.9792002">
+  <testsuite name="test\security-adversarial.test.ts" file="test\security-adversarial.test.ts" tests="3" assertions="8" failures="0" skipped="0" time="0.9684615" hostname="">
+    <testsuite name="approval reuse" file="test\security-adversarial.test.ts" line="120" tests="2" assertions="5" failures="0" skipped="0" time="0.081" hostname="">
+      <testcase name="ST-05 refuses a second answer to an approval that was already answered" classname="approval reuse" time="0.060337" file="test\security-adversarial.test.ts" line="121" assertions="3" />
+      <testcase name="ST-05b refuses an approval whose operation changed while the prompt was open" classname="approval reuse" time="0.021582" file="test\security-adversarial.test.ts" line="137" assertions="2" />
+    </testsuite>
+    <testsuite name="approval revocation" file="test\security-adversarial.test.ts" line="158" tests="1" assertions="3" failures="0" skipped="0" time="0.028" hostname="">
+      <testcase name="ST-14 stops honouring a standing approval as soon as it is revoked" classname="approval revocation" time="0.028873" file="test\security-adversarial.test.ts" line="159" assertions="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>

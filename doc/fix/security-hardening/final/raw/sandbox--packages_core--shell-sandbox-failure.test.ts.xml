@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="5" assertions="8" failures="0" skipped="0" time="0.0226335">
+  <testsuite name="test\shell-sandbox-failure.test.ts" file="test\shell-sandbox-failure.test.ts" tests="5" assertions="8" failures="0" skipped="0" time="0.0127332" hostname="">
+    <testsuite name="launcher failure classification" file="test\shell-sandbox-failure.test.ts" line="4" tests="5" assertions="8" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="reports termination as a signal, not as an invalid response" classname="launcher failure classification" time="0.000055" file="test\shell-sandbox-failure.test.ts" line="5" assertions="2" />
+      <testcase name="keeps an unknown signal honest instead of guessing one" classname="launcher failure classification" time="0.000014" file="test\shell-sandbox-failure.test.ts" line="14" assertions="1" />
+      <testcase name="classifies an exit without a response as an invalid response" classname="launcher failure classification" time="0.000012" file="test\shell-sandbox-failure.test.ts" line="18" assertions="2" />
+      <testcase name="carries the launcher&apos;s stderr so the reason is actionable" classname="launcher failure classification" time="0.000011" file="test\shell-sandbox-failure.test.ts" line="23" assertions="2" />
+      <testcase name="does not fabricate a reason when there is no stderr" classname="launcher failure classification" time="0.000006" file="test\shell-sandbox-failure.test.ts" line="30" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

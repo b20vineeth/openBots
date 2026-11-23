@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="6" assertions="11" failures="0" skipped="0" time="0.0980326">
+  <testsuite name="test\sandbox-network.test.ts" file="test\sandbox-network.test.ts" tests="6" assertions="11" failures="0" skipped="0" time="0.0887166" hostname="">
+    <testsuite name="network admission" file="test\sandbox-network.test.ts" line="47" tests="6" assertions="11" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="defaults to deny-all and is admitted by the verified driver" classname="network admission" time="0.000068" file="test\sandbox-network.test.ts" line="48" assertions="1" />
+      <testcase name="refuses when the driver cannot deny network access" classname="network admission" time="0.000028" file="test\sandbox-network.test.ts" line="52" assertions="2" />
+      <testcase name="refuses an approved destination because no driver enforces destinations" classname="network admission" time="0.000016" file="test\sandbox-network.test.ts" line="59" assertions="2" />
+      <testcase name="refuses an approved-destination policy that names nothing" classname="network admission" time="0.000015" file="test\sandbox-network.test.ts" line="69" assertions="2" />
+      <testcase name="refuses an unavailable policy rather than reading it as deny-all" classname="network admission" time="0.000012" file="test\sandbox-network.test.ts" line="76" assertions="2" />
+      <testcase name="admits an approved destination only for a driver that reports destination support" classname="network admission" time="0.000023" file="test\sandbox-network.test.ts" line="83" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

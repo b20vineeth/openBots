@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="9" assertions="32" failures="0" skipped="0" time="1.1799658">
+  <testsuite name="test\tool-write.test.ts" file="test\tool-write.test.ts" tests="9" assertions="32" failures="0" skipped="0" time="1.1679568" hostname="">
+    <testsuite name="WriteTool" file="test\tool-write.test.ts" line="118" tests="9" assertions="32" failures="0" skipped="0" time="0.239" hostname="">
+      <testcase name="registers and creates a relative file through FileMutation once" classname="WriteTool" time="0.068293" file="test\tool-write.test.ts" line="119" assertions="6" />
+      <testcase name="formats the committed file" classname="WriteTool" time="0.038408" file="test\tool-write.test.ts" line="161" assertions="2" />
+      <testcase name="overwrites a relative existing file and reports that it wrote the file" classname="WriteTool" time="0.021497" file="test\tool-write.test.ts" line="181" assertions="6" />
+      <testcase name="preserves exactly one BOM when overwriting existing files" classname="WriteTool" time="0.024033" file="test\tool-write.test.ts" line="215" assertions="2" />
+      <testcase name="accepts an absolute file path inside the active Location" classname="WriteTool" time="0.018358" file="test\tool-write.test.ts" line="246" assertions="3" />
+      <testcase name="writes an external symlink target with only its in-location permission" classname="WriteTool" time="0.001526" file="test\tool-write.test.ts" line="267" assertions="0" />
+      <testcase name="approves an explicit external absolute path before edit" classname="WriteTool" time="0.024592" file="test\tool-write.test.ts" line="302" assertions="6" />
+      <testcase name="saves external directory approval for exactly the approved directory" classname="WriteTool" time="0.019471" file="test\tool-write.test.ts" line="345" assertions="1" />
+      <testcase name="does not write when external_directory or edit approval is denied" classname="WriteTool" time="0.026101" file="test\tool-write.test.ts" line="379" assertions="6" />
+    </testsuite>
+  </testsuite>
+</testsuites>

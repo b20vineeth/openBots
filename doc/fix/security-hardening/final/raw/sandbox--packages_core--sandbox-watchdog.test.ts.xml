@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="4" assertions="13" failures="0" skipped="0" time="37.1742944">
+  <testsuite name="test\sandbox-watchdog.test.ts" file="test\sandbox-watchdog.test.ts" tests="4" assertions="13" failures="0" skipped="0" time="37.1617365" hostname="">
+    <testsuite name="sandbox launcher watchdog" file="test\sandbox-watchdog.test.ts" line="43" tests="4" assertions="13" failures="0" skipped="0" time="37.145" hostname="">
+      <testcase name="settles a launcher that never answers instead of waiting for it" classname="sandbox launcher watchdog" time="3.76996" file="test\sandbox-watchdog.test.ts" line="47" assertions="5" />
+      <testcase name="does not fire while a real launcher is still working" classname="sandbox launcher watchdog" time="0.896324" file="test\sandbox-watchdog.test.ts" line="81" assertions="3" />
+      <testcase name="keeps watchdog state per execution" classname="sandbox launcher watchdog" time="3.945038" file="test\sandbox-watchdog.test.ts" line="116" assertions="2" />
+      <testcase name="does not let a settled execution&apos;s watchdog stop a later one" classname="sandbox launcher watchdog" time="28.535473" file="test\sandbox-watchdog.test.ts" line="156" assertions="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>

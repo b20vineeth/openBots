@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="7" assertions="23" failures="0" skipped="0" time="0.6005117">
+  <testsuite name="test\sandbox-profile-sweep.test.ts" file="test\sandbox-profile-sweep.test.ts" tests="7" assertions="23" failures="0" skipped="0" time="0.5886427" hostname="">
+    <testsuite name="stale AppContainer profile recovery" file="test\sandbox-profile-sweep.test.ts" line="42" tests="7" assertions="23" failures="0" skipped="0" time="0.569" hostname="">
+      <testcase name="recovers a launch whose host and launcher are both gone" classname="stale AppContainer profile recovery" time="0.151157" file="test\sandbox-profile-sweep.test.ts" line="44" assertions="4" />
+      <testcase name="keeps a record whose writer is still running" classname="stale AppContainer profile recovery" time="0.017003" file="test\sandbox-profile-sweep.test.ts" line="67" assertions="2" />
+      <testcase name="never recovers a profile under a live launcher, however old the record" classname="stale AppContainer profile recovery" time="0.07265" file="test\sandbox-profile-sweep.test.ts" line="88" assertions="2" />
+      <testcase name="keeps the record when recovery itself fails, so a later sweep can retry" classname="stale AppContainer profile recovery" time="0.039759" file="test\sandbox-profile-sweep.test.ts" line="113" assertions="4" />
+      <testcase name="gives one concurrent sweep the record instead of letting two recover it" classname="stale AppContainer profile recovery" time="0.134161" file="test\sandbox-profile-sweep.test.ts" line="139" assertions="3" />
+      <testcase name="refuses a record name that describes a path" classname="stale AppContainer profile recovery" time="0.015304" file="test\sandbox-profile-sweep.test.ts" line="167" assertions="6" />
+      <testcase name="skips a corrupt record instead of abandoning the sweep" classname="stale AppContainer profile recovery" time="0.141848" file="test\sandbox-profile-sweep.test.ts" line="188" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

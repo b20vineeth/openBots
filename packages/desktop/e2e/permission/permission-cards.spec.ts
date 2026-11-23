@@ -54,6 +54,17 @@ async function openCard(category: string) {
   return target
 }
 
+/**
+ * A card that was answered "Allow once" passes through `approved`, then `executing` while the
+ * approved command runs, then `completed`. Which of the three an assertion observes depends on how
+ * fast the command is, so this accepts any of them and still fails a card that is stuck on
+ * `pending` (never answered) or that reported `failed`/`denied`.
+ */
+async function expectAllowed(target: ReturnType<typeof card>) {
+  await expect(target).toHaveAttribute("data-state", /^(approved|executing|completed)$/, { timeout: 60_000 })
+  await expect(target).not.toHaveAttribute("data-state", "denied")
+}
+
 async function decide(target: ReturnType<typeof card>, decision: "once" | "always" | "reject") {
   const label = decision === "once" ? "Allow once" : decision === "always" ? "Always allow" : "Reject"
   const reply = page().waitForResponse(
@@ -97,8 +108,8 @@ test("renders a pending terminal approval in dark, light and narrow layouts, the
   await expect(target).toBeVisible()
 
   await decide(target, "once")
-  await expect(target).toHaveAttribute("data-state", "approved", { timeout: 60_000 })
-  await expect(target).toContainText("Approved")
+  await expectAllowed(target)
+  await expect(target).toContainText(/Approved|Processing/)
   await target.scrollIntoViewIfNeeded()
   await harness.capture("permission-terminal-approved")
 })
@@ -141,7 +152,7 @@ test("renders credential-file access without exposing the secret and approves it
   await harness.capture("permission-environment-pending")
 
   await decide(target, "once")
-  await expect(target).toHaveAttribute("data-state", "approved", { timeout: 60_000 })
+  await expectAllowed(target)
   await harness.capture("permission-environment-approved")
 })
 
@@ -170,7 +181,7 @@ test("keeps a decided card and the next pending request together", async () => {
 
   const terminal = await openCard("terminal")
   await decide(terminal, "once")
-  await expect(terminal).toHaveAttribute("data-state", "approved", { timeout: 60_000 })
+  await expectAllowed(terminal)
 
   const deletion = await openCard("file_delete")
   await expect(deletion).toContainText("Approval needed")
