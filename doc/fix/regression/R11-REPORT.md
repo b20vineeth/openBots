@@ -88,8 +88,8 @@ soak/stress, the Electron workflow matrix, crash with queued work.
 | Remaining P0 defects | 1 (D1) |
 | Remaining P1/P2 defects | 5 open P1, 3 classified P2/test |
 | Source changes | 2 files (`cli.ts`, `model.ts`) + 6 test files + reports |
-| Commit SHA | recorded on push of `fix/OB-r11-closure` |
-| PR status | opened/updated against `main` (see commit trailer) |
+| Commit SHA | `7751d457009ef503a93074037f234066167f6be1` (pushed; confirmed by `git ls-remote`) |
+| PR status | branch pushed to `origin/fix/OB-r11-closure`; **no PR created** — the GitHub CLI is not installed on the host. Open it at `https://github.com/b20vineeth/openBots/pull/new/fix/OB-r11-closure` |
 | Release readiness | **NOT READY** |
 
 ## 6. Reproducing this evidence
