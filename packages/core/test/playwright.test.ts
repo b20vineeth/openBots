@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import type { Driver, Handle, Snapshot } from "../src/playwright/driver.js"
+import type { Driver, Handle, ScreenshotInput, Snapshot } from "../src/playwright/driver.js"
 import { create } from "../src/playwright/manager.js"
 import { check, generate, parse, signature } from "../src/playwright/tests.js"
 
@@ -28,6 +28,7 @@ function fakeDriver(options: { slow?: boolean; available?: boolean; crash?: bool
   const closed: string[] = []
   const launched: string[] = []
   let page = "http://example.test/login"
+  const screenshots: ScreenshotInput[] = []
   const handle = (name: string): Handle => ({
     goto: (url) =>
       Effect.sync(() => {
@@ -51,7 +52,10 @@ function fakeDriver(options: { slow?: boolean; available?: boolean; crash?: bool
         ...snapshot,
         url: page,
       }),
-    screenshot: () => Effect.void,
+    screenshot: (input) =>
+      Effect.sync(() => {
+        screenshots.push(input)
+      }),
     startTrace: () => Effect.void,
     stopTrace: () => Effect.void,
     console: () => ["console error: boom"],
@@ -75,7 +79,7 @@ function fakeDriver(options: { slow?: boolean; available?: boolean; crash?: bool
         return handle(`connect-${launched.length}`)
       }),
   }
-  return { driver, closed, launched }
+  return { driver, closed, launched, screenshots }
 }
 
 type Settled<A, E> = { readonly value: A } | { readonly failure: E }
@@ -188,6 +192,57 @@ describe("browser session manager", () => {
       expect(result.value.evidence[0]?.path).toBe(path.join("/tmp/artifacts", `${session.id}-1.png`))
     } else {
       throw new Error("screenshot failed")
+    }
+  })
+
+  test("narrows a screenshot to an element or a region, keeping the full page as the default", async () => {
+    const fake = fakeDriver()
+    const manager = create({ driver: fake.driver })
+    const session = await ready(manager, { artifactsDir: "/tmp/artifacts" })
+
+    await settle(
+      manager.act(session.id, scope, {
+        action: "screenshot",
+        text: "element.png",
+        locator: { by: "role", value: "button", name: "Save" },
+      }),
+    )
+    // An element is captured through its own locator; full-page never applies to it.
+    expect(fake.screenshots.at(-1)).toEqual({
+      path: path.resolve("/tmp/artifacts", "element.png"),
+      locator: { by: "role", value: "button", name: "Save" },
+    })
+
+    await settle(
+      manager.act(session.id, scope, {
+        action: "screenshot",
+        text: "region.png",
+        region: { x: 10, y: 20, width: 300, height: 40 },
+      }),
+    )
+    expect(fake.screenshots.at(-1)?.clip).toEqual({ x: 10, y: 20, width: 300, height: 40 })
+
+    await settle(manager.act(session.id, scope, { action: "screenshot", text: "viewport.png", fullPage: false }))
+    expect(fake.screenshots.at(-1)?.fullPage).toBe(false)
+
+    await settle(manager.act(session.id, scope, { action: "screenshot", text: "page.png" }))
+    // No framing asked for: the driver decides, and its default is the whole page.
+    expect(fake.screenshots.at(-1)).toEqual({ path: path.resolve("/tmp/artifacts", "page.png") })
+  })
+
+  test("refuses a region that cannot describe a rectangle", async () => {
+    const manager = create({ driver: fakeDriver().driver })
+    const session = await ready(manager, { artifactsDir: "/tmp/artifacts" })
+
+    for (const region of [
+      { x: 0, y: 0, width: 0, height: 10 },
+      { x: -1, y: 0, width: 10, height: 10 },
+      { x: 0, y: 0, width: Number.NaN, height: 10 },
+      { x: 0, y: 0, width: 20_001, height: 10 },
+    ]) {
+      const result = await settle(manager.act(session.id, scope, { action: "screenshot", region }))
+
+      expect("failure" in result && result.failure.code).toBe("invalid")
     }
   })
 

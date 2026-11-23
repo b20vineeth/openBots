@@ -24,6 +24,18 @@ export interface Tab {
 }
 
 /**
+ * How one screenshot is framed: the whole page, the viewport, a region of it, or a single element.
+ * Exactly one framing wins: an element is captured through its own locator, a region through a clip,
+ * and otherwise the page is captured, full-page unless the caller asks for the viewport.
+ */
+export type ScreenshotInput = {
+  readonly path: string
+  readonly fullPage?: boolean
+  readonly clip?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+  readonly locator?: Playwright.Locator
+}
+
+/**
  * One live browser the manager owns.
  *
  * The manager never talks to Playwright directly: it dispatches to this handle, which is why the
@@ -45,7 +57,7 @@ export interface Handle {
   readonly scroll: (dy: number) => Effect.Effect<void, Error>
   readonly wait: (input: { locator?: Playwright.Locator; text?: string; timeoutMs: number }) => Effect.Effect<void, Error>
   readonly inspect: () => Effect.Effect<Snapshot, Error>
-  readonly screenshot: (path: string) => Effect.Effect<void, Error>
+  readonly screenshot: (input: ScreenshotInput) => Effect.Effect<void, Error>
   readonly startTrace: () => Effect.Effect<void, Error>
   readonly stopTrace: (path: string) => Effect.Effect<void, Error>
   readonly console: () => readonly string[]
@@ -105,6 +117,7 @@ interface LocatorLike {
   readonly fill: (value: string) => Promise<void>
   readonly pressSequentially: (value: string) => Promise<void>
   readonly setInputFiles: (paths: string | readonly string[]) => Promise<void>
+  readonly screenshot: (options: { path: string }) => Promise<unknown>
   readonly selectOption: (value: string) => Promise<unknown>
   readonly waitFor: (options?: { timeout?: number }) => Promise<void>
   readonly innerText: () => Promise<string>
@@ -130,7 +143,11 @@ interface PageLike {
   readonly url: () => string
   readonly keyboard: { readonly press: (key: string) => Promise<void> }
   readonly mouse: { readonly wheel: (dx: number, dy: number) => Promise<void> }
-  readonly screenshot: (options: { path: string; fullPage?: boolean }) => Promise<unknown>
+  readonly screenshot: (options: {
+    path: string
+    fullPage?: boolean
+    clip?: { x: number; y: number; width: number; height: number }
+  }) => Promise<unknown>
   readonly waitForLoadState: (state: string, options?: { timeout?: number }) => Promise<void>
   readonly waitForEvent: (event: "download") => Promise<DownloadLike>
   readonly isClosed: () => boolean
@@ -354,10 +371,18 @@ async function handle(context: ContextLike, ownsBrowser: boolean): Promise<Handl
         },
         catch: (error) => new Error(message(error)),
       }),
-    screenshot: (path) =>
+    screenshot: (input) =>
       Effect.tryPromise({
         try: async () => {
-          await current().screenshot({ path, fullPage: true })
+          if (input.locator !== undefined) {
+            await resolve(current(), input.locator).screenshot({ path: input.path })
+            return
+          }
+          if (input.clip !== undefined) {
+            await current().screenshot({ path: input.path, clip: input.clip })
+            return
+          }
+          await current().screenshot({ path: input.path, fullPage: input.fullPage ?? true })
         },
         catch: (error) => new Error(message(error)),
       }),

@@ -118,7 +118,10 @@ export function permissionStatus(
   if (entry.decision === "cancel") return "cancelled"
   if (entry.decision === "allow" || entry.decision === "always") {
     if (tool.status === "error" || tool.error) return "failed"
-    if (tool.status === "completed") return "completed"
+    // The card reports the decision that was made, not the tool's execution outcome: an approved
+    // action that has already run is still an approval, and only a failed run overrides it. That
+    // keeps `approved` observable instead of existing solely between the reply and completion.
+    if (tool.status === "completed") return "approved"
     return entry.pending ? "approved" : "executing"
   }
   // A request that left the pending list without this client answering it was answered elsewhere.
