@@ -1,8 +1,13 @@
 # WP-R11 P0 Closure and Screenshot Recovery — Report
 
 Branch `feature/OB-screenshot-verification`, worktree `.worktrees/OB-screenshot`.
-Base: `origin/main` @ `c47dd14c` (fast-forwarded with dependencies already installed, so no duplicate
-8 GB install).
+Base: `origin/main` @ `c47dd14c`. The branch is one commit ahead of that base and zero behind it, so no
+rebase was needed.
+
+| Pass | Commit | Scope |
+| --- | --- | --- |
+| Previous | `92a957e0` | Browser element/region/viewport capture, PNG dimensions, permission-card approved state |
+| This pass | `6cea363f` | Screenshot comparison, to-do collapse repair, extension capability approval surface |
 
 ## 1. Environment
 
@@ -11,82 +16,112 @@ Base: `origin/main` @ `c47dd14c` (fast-forwarded with dependencies already insta
 | Repository | `b20vineeth/openBots` |
 | Worktree / branch | `.worktrees/OB-screenshot` / `feature/OB-screenshot-verification` |
 | Base commit | `c47dd14c` (Merge PR #166) |
-| Free disk on `D:` | 260 GB (ENOSPC from the previous package is resolved) |
+| Host | Windows 11 Home 10.0.26300 x64 |
 | Runtime | Bun 1.4.4, Node 24.14.1 |
-| Host memory | 15.7 GB; fell to **1.6 GB free** during verification, which crashed the OXC linter and Bun typecheck in unrelated packages |
+| Image runtime | Photon (`@silvia-odwyer/photon-node` 0.3.4), already a `packages/core` dependency |
 
-## 2. Phase B — P0 regression closure
+No dependency was installed and no lockfile changed in this pass.
 
-| # | Item | Status | Evidence |
-| --- | --- | --- | --- |
-| B1 | Wire permission approval into the UI | **NOT IMPLEMENTED** | The host exposes `grant`/`revoke` and persists them, but the renderer has no installed-extension management screen to call them from. Building one is a new screen, not a wiring fix; out of this pass |
-| B2 | Project-scoped capability grants | **NOT IMPLEMENTED** | The extension host is created without any project identity, so a grant cannot be scoped to a project without a product decision plus plumbing from the desktop session store into `createHost` |
-| B3 | Grants, revocations and audit persist | **VERIFIED (existing + extended)** | `host.ts` loads the journal from the state store, writes on every change and flushes; `capabilities.ts` decodes damage to no grants, adds `allowed`/`denied`, an optional project and a 512-entry audit bound. 8 policy tests + 8 capability tests pass |
-| B4 | Permission-card status transitions | **PARTIALLY FIXED, E2E BLOCKED** | `permissionStatus` now returns `approved` when the approved tool completed, so the approval state is observable instead of existing only between reply and completion. Electron permission suite still fails: the card settles at `data-state="failed"` because the sandboxed `reg query HKCU\Environment` command actually fails on this host — correct product behaviour, not an approval defect |
-| B5 | Completed To-Do warning and expansion | **NOT FIXED** | Collapse intentionally applies only to plans *observed* unfinished; the `warning` tone is `Needs verification` when a verification report exists and is not `verified`. Both look intentional; the E2E expects auto-collapse after reload, which the code deliberately avoids. Needs a product decision, not a silent rewrite |
-| B6 | Investigate 13 server failures | **NOT DONE** | Recorded from the previous pass (ticket 403, Git provider/init, agents API, plugin API, permission report, HttpApi auth parity, session view). No new investigation this pass |
-| B7 | Fresh full core run | **NOT RUN** | A full run needs ~30 minutes and the host ran under 1.6 GB free memory mid-pass; the canonical check had to be retried after an OOM crash |
-| B8 | Optimise audit persistence | **NOT CHANGED** | The audit is already bounded at 512 entries; every decision is flushed so a crash cannot lose a denial. Batching it would trade security durability for write volume and needs a decision |
+## 2. What this pass implemented
 
-Regression tests added: the capability policy/capability suites already cover grants, revocation,
-undeclared denial, audit bounds and round trips. No new B4/B5 test was written because neither
-behaviour was changed beyond B4's status mapping.
+### P0-04 Screenshot comparison — IMPLEMENTED and unit-verified
 
-## 3. Phase C — Screenshot implementation
+- `packages/core/src/screenshot/compare.ts` decodes both PNGs through the Photon runtime this build
+  already ships for image normalization. No new dependency was added.
+- Per-channel tolerance (`0–255`), an allowed changed-pixel ratio (`0–1`), and excluded dynamic
+  regions (animations, clocks, live counters) are configurable per comparison.
+- Output: exact changed-pixel counts and ratio, bounding box, square clusters of changed tiles
+  (largest first), the excluded regions, a difference PNG (changed pixels red, unchanged pixels
+  dimmed), and a verdict of `identical`, `changed` or `dimensions_changed`.
+- A dimension change is compared pixel for pixel with each image's own row stride, so the new area is
+  reported as a difference instead of being cropped or shifting every row.
+- The tool (`screenshot.compare`) requires `screenshot.compare` permission, refuses a non-PNG and any
+  path outside the project before reading it, writes the difference image inside
+  `.openbots/screenshots`, and states that a visual difference is evidence, not a confirmed
+  regression.
+- The Photon loader was extracted to `packages/core/src/image/photon-loader.ts` and reused by
+  `image/photon.ts`, so the runtime guard exists once.
 
-Implemented in the existing Playwright tool (no new framework):
+Evidence: 7 tests in `packages/core/test/screenshot-compare.test.ts`, 3 in
+`packages/core/test/screenshot-tool.test.ts`, all passing. The traversal and non-PNG refusals are
+covered.
 
-- `playwright.screenshot` now accepts `locator`, `region {x,y,width,height}` and `fullPage`.
-- Element captures go through the element's own locator; region captures use a clip; otherwise the
-  page is captured, full-page by default and the viewport with `fullPage: false`.
-- Regions are validated (finite, non-negative, positive extent, ≤ 20,000 px per edge) and rejected as
-  `invalid` before any capture.
-- The written PNG's IHDR dimensions are read back and reported; an unreadable header never fails a
-  successful capture.
-- Artifact confinement is unchanged: paths still resolve inside the session artifacts directory and
-  `../../escape.png` is still refused.
+### P0-06 To-Do state regression — FIXED at the model layer
 
-Tests: `packages/core/test/playwright.test.ts` + `playwright-tool.test.ts` → **25 pass / 0 fail**,
-including 2 new tests (framing forwarded correctly; invalid regions refused).
+Root cause: `session-task-panel.tsx` collapsed a checklist only when the mounted panel had observed
+the plan *unfinished* first (`wasUnfinished.has(plan.id)`). A settled plan read after mount had never
+been watched settling, so it stayed expanded — exactly the `TODO-E2E-02` failure.
 
-Not implemented, with reasons:
+- `collapsesWhenSettled(plan, chosen)` in `packages/session-ui/src/timeline/task-panel-model.ts`
+  folds a settled plan unless the reader explicitly chose that plan's expansion.
+- `SessionTaskPanel` uses it on every snapshot apply, including the first load, and the now-redundant
+  `unfinished` signal was removed.
+- Verification wording is now protected by tests: incomplete verification reads `Needs verification`
+  with a warning tone, failed verification reads `Verification failed` with a danger tone, and a
+  report that has not loaded does not fabricate a warning.
 
-| Capability | Status | Reason |
+Evidence: 10 tests in `packages/session-ui/src/timeline/todo-collapse.test.ts`, all passing. The
+Electron plan suite was **not re-run** in this pass, so the browser-level assertion remains
+unconfirmed.
+
+### P0-01 Extension permission architecture — PARTIAL
+
+Implemented in this pass:
+
+- `ExtensionGrant` / `ExtensionRevoke` RPCs, IPC handlers, renderer bridge methods, and the `grants`
+  set in the installed-extension payload.
+- An approval surface in the extensions settings page lists every declared capability of an installed
+  extension as `Approved` or `Not approved — this capability is denied`, with Approve and Revoke
+  actions. Built-ins are trusted by installation and show nothing to approve.
+- Grants and revocations persist in the existing journal and every decision is audited; the backend
+  still fails closed at activation and at each privileged accessor (`policy.decide`).
+
+Still missing:
+
+- **Project-scoped grants.** The extension host creates one app-scoped context per extension instance
+  and its privileged getters are read without a window or project in scope. A correct project scope
+  needs a window-scoped privileged context (or an equivalent per-call scope) before the check can
+  name a project; today's `allow(id, capability)` cannot. Implementing it with a "last window's
+  project" would be a cross-project authorization hole, so it was not done.
+- Capability enforcement for the new screenshot tools is through the existing Permission service, not
+  the GUI-extension capability policy; the two systems are unrelated.
+
+Evidence: `packages/desktop/src/main/extension` 77 pass / 0 fail (7 files), unchanged by this pass;
+`bun run check` passes. No Electron scenario installed an extension or drove the approval UI.
+
+## 3. What remains unimplemented
+
+| Requirement | Status | Reason |
 | --- | --- | --- |
-| `screenshot_analyze` | **NOT IMPLEMENTED** | Tool results carry text or file content but no image part to a model; a dedicated analyzer would need a vision-model call path and an explicit transmission-approval flow |
-| `screenshot_compare` | **NOT IMPLEMENTED** | Needs PNG decoding; the repository has no image library, and adding one is a dependency decision |
-| Electron application window capture | **BLOCKED** | Agent tools execute in the server sidecar; `webContents.capturePage` lives in the desktop main process and no server→desktop capture channel exists |
-| Browser tab/popup capture | **PARTIAL** | Tab selection already exists (`select_tab`); captures target the selected page. Popup windows are not separately addressed |
-| File Activity / Task Replay / To-Do evidence | **NOT IMPLEMENTED** | These are renderer features over artifact records; the capture now produces evidence paths, but no UI consumes them as screenshots |
+| P0-02 Electron application screenshot capture | **NOT IMPLEMENTED** | Agent tools run in the server sidecar; `webContents.capturePage()` lives in the desktop main process and no server→main capture channel exists. Adding one means a new authenticated loopback control channel with window-ownership validation, which this pass did not build. |
+| P0-03 Screenshot AI analysis | **NOT IMPLEMENTED** | `Generate` exposes text-only generation; a vision call needs a new media-capable generation entrypoint plus a model-capability check and a transmission approval. Not attempted rather than faked with heuristics. |
+| P0-05 File Activity / Task Replay / To-Do evidence | **NOT IMPLEMENTED** | No renderer surface consumes screenshot evidence as an image yet. |
+| Project-scoped extension grants | **BLOCKED on host context design** | See §2. |
+| P0-07 Core/server/browser regression closure | **NOT RUN** | No fresh full core, server or app suites were run in this pass; the prior pass's 13 server failures and incomplete core total still stand. |
+| P0-08 Real Electron verification | **NOT RUN** | The app was not launched in this pass. |
+| P0-09 Security negative suite | **PARTIAL** | Path confinement and non-PNG refusal are covered for `screenshot.compare`; the broader negative matrix was not executed. |
+| P0-10 macOS | **BLOCKED** | No macOS host. |
 
-## 4. Phase D — Real verification run this pass
+## 4. Commands and results (this pass)
 
-| Command (from `packages/desktop`) | Result |
-| --- | --- |
-| `electron-vite build` | exit 0 |
-| `playwright test --config e2e/permission/playwright.config.ts` | **1 failed, 5 did not run** — card reached `failed` after the sandbox refused `reg query` |
-| `playwright test --config e2e/plan/playwright.config.ts` | **2 passed, 1 failed** — `TODO-E2E-02` expects auto-collapse (`data-open="false"`), product leaves a settled plan expanded with `Needs verification` |
+| Command | Working dir | Result |
+| --- | --- | --- |
+| `bun run check` | worktree root | **exit 0**, 34/34 turbo tasks (24 cached), 30.1 s |
+| `bun test test/screenshot-compare.test.ts` | `packages/core` | **7 pass / 0 fail** |
+| `bun test test/screenshot-tool.test.ts` | `packages/core` | **3 pass / 0 fail** |
+| `bun test test/playwright.test.ts test/config/image.test.ts` | `packages/core` | **26 pass / 0 fail** |
+| `bun test --conditions=browser src` | `packages/session-ui` | **394 pass / 0 fail** |
+| `bun test src/main/extension` | `packages/desktop` | **77 pass / 0 fail** |
+| `bun typecheck` | `packages/core`, `packages/session-ui`, `packages/desktop`, `packages/gui-extensions` | all exit 0 |
 
-Screenshots and traces were captured under `packages/desktop/e2e/*/artifacts/results/`.
+A first session-ui run without `--conditions=browser` failed one Solid client-only API test; the
+package's documented test script uses `--conditions=browser`, and with it the suite is green. That
+failure was an invocation error, not a product defect.
 
-## 5. Checks
+## 5. Git
 
-| Check | Result |
-| --- | --- |
-| `bun run check` (worktree root) | **exit 0, 34/34 tasks**, 1m6s |
-| `bun test test/playwright.test.ts test/playwright-tool.test.ts` (`packages/core`) | **25 pass / 0 fail** |
-| `bun test --conditions=browser --isolate ./test-browser` (`packages/app`) | **256 pass / 8 fail** — model-selection and Playwright-CI tests, unrelated to this change |
-| Full typecheck / lint | **environment-blocked**: with 1.6 GB free RAM, OXC panicked (`Insufficient memory to create fixed-size allocator pool`) and `astro check` crashed in `@openbots/www`; retried `bun run check` succeeded once memory recovered |
-
-## 6. Remaining defects and decisions needed
-
-1. A product decision on To-Do auto-collapse: collapse on load, or only on observed completion (current).
-2. A product decision on `Needs verification` as a warning on a fully completed plan.
-3. Extension approval UI and project-scoped grants need an owner decision on scope.
-4. The sandbox refusing `reg query` on this host makes the permission E2E unable to reach an approved+successful state.
-5. macOS: **NOT TESTED**; no macOS host.
-
-## 7. Git
-
-Changes are committed on `feature/OB-screenshot-verification` and pushed; no pull request was opened
-(`gh` is not installed) and `main` was not touched.
+- Source and tests: commit `6cea363f41c34ed575e3a50383353b972538a67c` on
+  `feature/OB-screenshot-verification`, pushed and confirmed with `git ls-remote` as the branch tip.
+- The worktree's pre-existing `doc/audit/screenshots/.run.json` modification and two untracked audit
+  directories were left untouched and uncommitted.
+- No pull request was opened: the GitHub CLI is not installed on this host.

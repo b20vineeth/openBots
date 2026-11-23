@@ -1,192 +1,112 @@
 # WP-R11 Final Acceptance — Evidence-Backed Decision
 
-**Decision: BLOCKED — NOT READY FOR WP-13.**
-Mandatory verification cannot complete (no macOS host, no soak window), and confirmed defects remain
-(two real-Electron UI-state mismatches, no approval UI, project-scoped grants unimplemented).
-Every number below was produced in this pass, on this host, from the candidate named here.
+**Decision: NOT READY.** The pass closed three items with code and tests (screenshot comparison, the
+to-do collapse regression, and an extension capability approval surface), but mandatory acceptance
+gates remain failed or unexecuted: Electron application capture, screenshot AI analysis, evidence
+surfaces, project-scoped grants, the full core/server/browser suites, real Electron verification,
+the security negative matrix and macOS. WP-13 must not start.
 
-## 1. Repository and candidate
+Every result below was produced in this pass on this host from the candidate named here.
+
+## 1. Candidate
 
 | Item | Value |
 | --- | --- |
 | Repository | `b20vineeth/openBots` |
-| `origin/main` at verification | `6810d83012dd5ed8a38dc45279c9ff1ccf51c1d7` (Merge PR #165), fetched fresh |
-| Integration candidate | branch `fix/OB-r11-closure` in `.worktrees/OB-r11-closure` |
-| Candidate base | `origin/main` @ `6810d830` |
-| Candidate commits | `7751d457` (P0 repairs + reports), `53f267cc` (report status), `47217338` (capability enforcement, E2E fixture repair, this report) |
-| Push | `origin/fix/OB-r11-closure` at `47217338`, confirmed with `git ls-remote` |
-| PR | **none** — the GitHub CLI is not installed on this host; open one at `https://github.com/b20vineeth/openBots/pull/new/fix/OB-r11-closure` |
-| Merged? | **No.** `git merge-base --is-ancestor origin/fix/OB-r11-closure origin/main` → false |
-| Unrelated changes in the source checkout | none; source checkout still on `fix/OB-project-folder-icons` with its pre-existing untracked files |
-| Host | Windows 11 Home 10.0.26300 x64, 15.72 GB |
-| Runtime | Bun 1.4.4, Node 24.14.1, Electron 44.9.1 |
+| `origin/main` at start | `c47dd14c` (Merge PR #166), fetched fresh |
+| Branch / worktree | `feature/OB-screenshot-verification` / `.worktrees/OB-screenshot` |
+| Base relationship | 1 ahead, 0 behind `origin/main`; no rebase needed |
+| Previous commit | `92a957e0` (browser framing, PNG dimensions, permission-card state) |
+| This pass | `6cea363f41c34ed575e3a50383353b972538a67c` |
+| Push | `origin/feature/OB-screenshot-verification` at `6cea363f`, confirmed with `git ls-remote` |
+| PR | **none** — `gh` is not installed; open one at `https://github.com/b20vineeth/openBots/compare/main...feature/OB-screenshot-verification` |
+| Host | Windows 11 Home 10.0.26300 x64 |
+| Runtime | Bun 1.4.4, Node 24.14.1 |
 
-**Main is not verified.** The P0 repairs required for acceptance exist only on the candidate branch.
-Acceptance therefore applies to `fix/OB-r11-closure` on top of `6810d830`, and WP-13 must start from a
-merge of that branch, not from `main` as it stands.
+## 2. Required acceptance table
 
-Merged PRs on `main`: #160 (lifecycle P0), #161 (extension SDK), #162 (code intelligence), #163 (P0
-verification), #164 (R11 regression docs), #165 (R13 release docs). Nothing outstanding that carries
-WP-R07/08/10/11 code: the feature branches are ancestors of `main`. The only branch ahead of `main`
-that matters to this gate is the candidate itself.
-
-## 2. What this pass changed
-
-The previous R11 pass left one P0 open: capability enforcement was implemented but unimported. This
-pass closed it at the backend, and repaired two stale Electron fixtures.
-
-- `packages/desktop/src/main/extension/policy.ts` (new) — maps each privileged host accessor to a
-  manifest permission and returns an audited decision.
-- `packages/desktop/src/main/extension/host.ts` — activation now requires every declared permission
-  to be approved; `storage`/`stores`, `cli`, `serverEndpoints`, `embeds` and `lifecycle.restart`
-  enforce at access; `grant`/`revoke` persist and audit. Built-ins remain trusted by installation.
-- `packages/desktop/src/main/extension/capabilities.ts` — `allowed`/`denied` audit actions, optional
-  project field, bounded audit (512 entries).
-- `packages/desktop/src/main/extension/policy.test.ts` (new) — 8 backend tests.
-- `packages/desktop/e2e/execution/execution.spec.ts`, `e2e/tabs/tabs.spec.ts` — create their project
-  with a real source folder, the product's precondition for a new chat. No assertion was relaxed.
-- `doc/fix/regression/*` — reports and tracker updated with this pass's evidence.
-
-## 3. P0 acceptance matrix
-
-| Gate | Required | Result | Evidence |
+| Gate | Required | Result | Basis |
 | --- | --- | --- | --- |
-| A | WP-R07 Stop/Hold/Resume/Edit/Cancel/Revert/Undo | **PARTIAL** | hold + selective revert/undo unit suites pass (1 + 2), queue E2E suite not run this pass, prompt editing unexercised, checkpoint resume not driven |
-| B | WP-R08 SDK, enforcement, lifecycle | **PARTIAL — enforcement now real** | 77 desktop extension tests pass incl. 8 new policy tests; activation gate + five accessors enforced; no E2E installs an extension; no approval UI |
-| C | WP-R10 code intelligence, Java, SQL, agent tools | **PARTIAL** | 26 index/callers/references tests pass; no JDT language server, no SQL analysis tool found, no log/stack RCA |
-| D | Core and server suites | **FAIL** | core: 7,535/165 baseline, clean run incomplete at 57 (host restart); server: **151 pass / 13 fail** |
-| E | Security sandbox and project authorization | **PARTIAL** | filesystem-scope + security 51 pass; capability escalation now denied in backend tests; 12 negative cases only partly exercised (see §6) |
-| F | Real Electron workflows | **PARTIAL — 27 scenarios pass** | lifecycle 2, execution 6, tabs 10, file-activity 5, script-recovery 2; permission 1 fail, plan 2 pass/1 fail |
-| G | Windows and macOS | **WINDOWS PARTIAL / macOS BLOCKED** | Windows artifacts above; no macOS host |
-| H | Crash recovery, stress, performance | **PARTIAL / NOT TESTED** | crash teardown + normal quit pass in real Electron; soak not run |
-| I | CI and release candidate integrity | **PARTIAL** | `bun run check` 34/34 exit 0; PR and CI not run (no PR: `gh` absent; no push of this pass yet) |
+| WP-R07 | Stop/Hold/Resume/Edit/Cancel/Revert/Undo | **PARTIAL (unchanged)** | Prior pass: hold + selective revert/undo suites pass; queue E2E, prompt editing and checkpoint resume not driven this pass |
+| WP-R08 | SDK, capability enforcement, lifecycle | **PARTIAL — approval surface added** | Activation gate and five accessors enforced; new grant/revoke IPC and settings surface; project-scoped grants still absent; 77 desktop extension tests pass |
+| WP-R10 | Code intelligence, Java, SQL, agent tools | **PARTIAL (unchanged)** | Prior pass: 26 index/caller/reference tests pass; no JDT server, no SQL analysis tool, no log/stack RCA |
+| WP-R11 | P0 closure | **PARTIAL** | Screenshot comparison and to-do collapse closed with tests; Electron capture, AI analysis and evidence surfaces missing |
+| Core tests | Complete suite, zero unexplained failures | **NOT RUN this pass** | Prior baseline 7,535 pass / 165 fail and one incomplete clean run. Focused suites this pass: 10 screenshot, 3 tool, 26 playwright/image — all pass |
+| Server tests | Complete suite | **NOT RUN this pass** | Prior pass: 151 pass / 13 fail; unchanged |
+| Electron E2E | Real application workflows | **NOT RUN this pass** | Prior pass: lifecycle 2, execution 6, tabs 10, file-activity 5, script-recovery 2 pass; permission and plan suites have one failure each; not re-run after `6cea363f` |
+| Security | Negative matrix | **PARTIAL** | Path traversal and non-PNG refusal covered for screenshot comparison; unauthorized window/browser capture, revoked capability execution, credential and prompt-injection cases not executed |
+| Windows | Real Windows 11 host | **PARTIAL** | Typechecks and unit suites run on Windows 11; Electron was not launched; high-DPI capture, popup capture and restart not verified |
+| macOS | Real macOS host | **BLOCKED** | No macOS host attached |
+| Crash recovery | Kill/restart with queued work | **PARTIAL (prior pass)** | Idle-session teardown and clean quit verified previously; queued-work recovery not driven |
+| Stress testing | Soak, concurrent conversations, churn | **NOT TESTED** | No soak window; no iteration counts to report because none ran |
 
-## 4. Commands and results (this pass)
+## 3. Implemented in this pass
 
-| Command | Working dir | Result |
+1. **Screenshot comparison** — `screenshot.compare` with tolerance, allowed ratio, excluded dynamic
+   regions, changed-region clustering, a difference PNG inside the project, and path confinement.
+   10 passing tests.
+2. **To-Do collapse regression** — a settled plan folds on load unless the reader chose its state;
+   `Needs verification` and `Verification failed` are protected by tests. 10 passing tests.
+3. **Extension capability approval surface** — `ExtensionGrant`/`ExtensionRevoke` RPCs, IPC handlers,
+   renderer bridge methods, the granted set in the installed payload, and an approve/revoke surface in
+   the extensions settings page with i18n keys.
+
+## 4. Not implemented, and why
+
+| Item | Status | Reason |
 | --- | --- | --- |
-| `bun run check` | candidate root | **exit 0**, 34/34 turbo tasks |
-| `bun test src/main/extension` | `packages/desktop` | **77 pass / 0 fail** (69 existing + 8 policy) |
-| `bun test` | `packages/server` | **151 pass / 13 fail**, 170 tests / 50 files, 172.10 s, exit 1 |
-| `electron-vite build` + Playwright | `packages/desktop` | build exit 0 |
-| `playwright test e2e/lifecycle` | `packages/desktop` | **2 passed** (27.7 s) — after the enforcement change |
-| `playwright test e2e/execution` | `packages/desktop` | **6 passed** (59.8 s) after fixture repair; first run failed on the project-folder dialog |
-| `playwright test e2e/tabs` | `packages/desktop` | **10 passed** (30.2 s) after fixture repair |
-| `playwright test e2e/file-activity` | `packages/desktop` | **5 passed** (25.1 s) |
-| `playwright test e2e/script-recovery` | `packages/desktop` | **2 passed** (1.2 m) |
-| `playwright test e2e/permission` | `packages/desktop` | **1 failed**, 5 did not run (serial stop) |
-| `playwright test e2e/plan` | `packages/desktop` | **2 passed / 1 failed**, 7 did not run |
+| Electron application screenshot | NOT IMPLEMENTED | No server→desktop capture channel; `capturePage()` is main-process only |
+| Screenshot AI analysis | NOT IMPLEMENTED | `Generate` is text-only; a vision entrypoint and transmission approval do not exist |
+| File Activity / Task Replay / To-Do evidence | NOT IMPLEMENTED | No renderer surface reads screenshot artifacts |
+| Project-scoped extension grants | BLOCKED | Privileged getters run without a window or project in scope; a per-window scope is required first |
+| Browser popup capture evidence | PARTIAL | Popups are selectable tabs; no dedicated capture scenario was run |
 
-Runs are serial and a failure stops the remainder, so "did not run" is a consequence of the first
-failure, not a separate result. Logs: `.r11-evidence/e2e-suite.log`, `e2e-rerun.log`,
-`server-final.log`, `check3.log` (working evidence, not committed).
+## 5. Checks actually run
 
-## 5. Remaining failures
+| Command | Directory | Result |
+| --- | --- | --- |
+| `bun run check` | worktree root | exit 0, 34/34 tasks |
+| `bun test test/screenshot-compare.test.ts` | `packages/core` | 7 pass / 0 fail |
+| `bun test test/screenshot-tool.test.ts` | `packages/core` | 3 pass / 0 fail |
+| `bun test test/playwright.test.ts test/config/image.test.ts` | `packages/core` | 26 pass / 0 fail |
+| `bun test --conditions=browser src` | `packages/session-ui` | 394 pass / 0 fail |
+| `bun test src/main/extension` | `packages/desktop` | 77 pass / 0 fail |
+| `bun typecheck` | core, session-ui, desktop, gui-extensions | all exit 0 |
 
-### Server (13)
-Single-use ticket returns 403; Git provider selection/501; agents API create/update/delete; Git init in a
-markerless project and location refresh; same-directory session isolation selector; plugin API lifecycle;
-project permission decisions report; LocationNotFound recovery; pending-request routing; CLI catalogs
-without credentials; HttpApi Basic auth parity; session view error. These are the D14 cluster, reduced
-from 18 by the free-model fix; each is a real endpoint/contract mismatch, not a skip.
-
-### Core
-No clean full total exists: the only clean run was terminated by an infrastructure restart at 57
-recorded failures. Focused post-fix suites are green (see §4); the 8 remaining `session-runner`
-failures are pre-existing (present in the baseline extract) and belong to runner interruption
-semantics, not to this work package.
-
-### Real Electron (2)
-1. **Permission card never reports `data-state="approved"`** — it goes `executing` → `completed`, while
-   its accessible label reads "Terminal execution — Approved". The approval is applied, the transitional
-   state is not observable. Product/test disagreement about state vocabulary.
-2. **Completed to-do checklist does not collapse** — the panel stays `data-open="true"` with
-   `data-complete="true"` and `data-state="warning"`. Either the collapse-on-settle behaviour regressed,
-   or the warning state is correct and the scenario's assumption is stale. A warning on a complete
-   checklist is itself suspicious.
-
-Neither is data loss or a security boundary. Both are confirmed as observed application behaviour
-(screenshots in `e2e/*/artifacts/results/...`), recorded as D22/D23, and block a "READY" claim because
-Gate F requires the workflows to pass.
+Not run: full `packages/core` suite, full `packages/server` suite, `packages/app` browser suite,
+Electron Playwright suites, `bun run verify:local`, packaged installer checks, macOS suites, soak.
 
 ## 6. Security verification
 
-| Negative case | Result | Basis |
-| --- | --- | --- |
-| Unauthorized workspace access | **PASS (scoped)** | `filesystem-scope` + security suites, 51 pass |
-| Removed-project execution | **NOT TESTED** this pass | no scenario driven |
-| Project boundary violations | **PASS (scoped)** | same 51 tests; refusal carries a reason and a driver |
-| Credential exposure | **NOT TESTED** this pass | — |
-| Secret redaction | **NOT TESTED** this pass | — |
-| Extension capability escalation | **ENFORCED, backend-tested** | undeclared denied even when granted; unapproved blocks activation; revocation immediate; 8 policy tests |
-| Unauthorized network access | **NOT TESTED** this pass | — |
-| Subprocess restrictions | **PARTIAL** | launcher + AppContainer ACL exercised by lifecycle E2E; no negative subprocess scenario |
-| Script modification after approval | **NOT TESTED** this pass | — |
-| Unsafe file rollback | **PASS (scoped)** | selective revert/undo suites, 2 pass |
-| Prompt injection | **NOT TESTED** this pass | — |
-| Browser session isolation | **NOT TESTED** this pass | browser E2E not run |
+| Negative case | Result |
+| --- | --- |
+| Screenshot path traversal | **PASS** — refused before reading (`screenshot-tool.test.ts`) |
+| Non-PNG screenshot input | **PASS** — refused |
+| Undeclared extension capability | **PASS (backend)** — prior policy tests; unchanged |
+| Revoked capability execution | **PASS (backend unit)** — next access denied; not driven through the UI |
+| Unauthorized project access | **PASS (prior suites, scoped)** |
+| Unauthorized window capture | **NOT TESTED** — no channel exists to test |
+| Browser session capture without approval | **NOT TESTED** |
+| Credential exposure / secret leakage | **NOT TESTED** |
+| Screenshot transmission without approval | **NOT TESTED** — transmission is not implemented |
+| Prompt injection at tool boundaries | **NOT TESTED** |
 
-Enforcement for capabilities is in the main process, not the UI: the refusal is thrown by the host
-before an accessor yields a value, and it is journaled. Scope limits are stated in D21 (grants are app
-scoped) and D20 (no approval screen).
+No P0 security failure was observed in the areas exercised, but large parts of the matrix were not
+executed. That is not a pass.
 
-## 7. Electron evidence
+## 7. Evidence and limitations
 
-Screenshots and traces were captured by the suites under `packages/desktop/e2e/<suite>/artifacts/`
-(`exec-b-tool-activity`, `todo-10-inline-checklist`, tab and permission captures, failure PNGs). They
-are artifacts of the run, **not** visually reviewed by me in this pass; only their assertions were.
+- No Electron run, no screenshots and no logs were captured in this pass; nothing here is visual
+  evidence.
+- The comparison artifact is a real PNG written under `.openbots/screenshots` by the tool test, not a
+  hand-made fixture.
+- The to-do collapse is proven at the model level only; the Electron plan suite must be re-run to
+  confirm `TODO-E2E-02` at the browser boundary.
+- The extension approval surface typechecks and shares the existing backend policy; no scenario
+  installed an extension or clicked Approve in a running application.
 
-## 8. Windows verification
+## 8. Status
 
-Real Windows host, real Electron, real backend: startup and project creation (execution/tabs
-harnesses), streaming answers, tool activity, plans, file activity, script recovery, crash teardown
-(2.3 s) and clean quit (982 ms), AppContainer ACL grant on the Electron dist. Sandbox launcher built and
-packaged by CI/packaging config (`test.yml`, `electron-builder.config.ts`), classified dev-setup only.
-
-## 9. macOS verification
-
-**BLOCKED.** No macOS host is attached to this environment. Startup, window controls, provider/model
-selector, workspace permissions, browser automation, agent execution, process cleanup and restart are
-all unverified on macOS. Nothing here may be read as macOS evidence.
-
-## 10. Crash recovery and stress
-
-Crash recovery: verified for an idle session — a killed Electron process tears down in 2.3 s and the app
-restarts cleanly. Crash with queued work, checkpoint resume after a mid-run kill, and queue restoration
-were **not** driven.
-
-Stress and soak: **NOT TESTED.** The 1,550-iteration / 8-hour soak, repeated create/cancel, queue
-stop/resume loops, concurrent conversations, extension lifecycle churn, browser tab cleanup and
-large-repository indexing with memory/CPU monitoring were not executed in this pass. No iteration
-counts or durations can be reported because none ran.
-
-## 11. Release candidate integrity
-
-- Mandatory P0 fixes present in the candidate: yes, including the newly wired capability enforcement.
-- Required tests pass: **no** — server 13, core incomplete, 2 Electron scenarios.
-- Unresolved security defects: none proven in the exercised areas; large parts of the matrix untested.
-- Known data-loss defects: none observed.
-- CI workflows: **not executed for this candidate** (no PR, `gh` unavailable). `bun run check` passes.
-- Branding: no rebrand regression found in the exercised flows; server tests still show rebrand-path
-  drift (`x-opencode-directory`, `/opencode` suffix), which is a correctness issue, not branding.
-- Runtime dependencies: launcher built in this worktree and provisioned by CI/packaging; ripgrep is a
-  host/CI dependency, absent here by default.
-- User files: no unauthorized writes; E2E uses temp profiles and artifact directories.
-- Marketplace: untouched.
-- Traceability: all changes are committed on the candidate branch; `main` is unchanged.
-
-## 12. Remaining defects
-
-D10 auto-OAuth pending; D11 watchdog race; D12 ModelsDev remote-catalog tests; D13 session identity and
-shell timeouts; D14 13 server failures; **D20 no capability approval UI**; **D21 grants not
-project-scoped**; **D22 permission card state**; **D23 to-do collapse**. D1 is fixed at the backend.
-
-## 13. Status
-
-**BLOCKED.** Two mandatory gates cannot be completed in this environment (macOS, soak), and the
-candidate is not otherwise ready: Gate F has two confirmed failures, Gate D has 13 server failures and
-no clean core total, and Gate B still lacks an approval surface. WP-13 must not start.
-
-*Not checked by me: macOS behaviour of any kind, packaged installer installation, the 14-workflow
-Electron matrix beyond the suites listed, and the soak. Screenshots were captured by tests but not
-visually reviewed.*
+**NOT READY.** Three items improved and verified at the unit boundary; the mandatory gates for
+Electron capture, AI analysis, evidence integration, project-scoped grants, full regression suites and
+real Electron verification are still failed or unexecuted. macOS remains BLOCKED.
