@@ -69,12 +69,23 @@ type McpGroups<LocationId extends HttpApiMiddleware.AnyId, LocationService> = Re
 >
 
 type SessionGroups<
+  SessionAccessId extends HttpApiMiddleware.AnyId,
+  SessionAccessService,
   SessionLocationId extends HttpApiMiddleware.AnyId,
   SessionLocationService,
   FormLocationId extends HttpApiMiddleware.AnyId,
   FormLocationService,
 > =
-  | ReturnType<typeof makeSessionGroup<SessionLocationId, SessionLocationService, FormLocationId, FormLocationService>>
+  | ReturnType<
+      typeof makeSessionGroup<
+        SessionAccessId,
+        SessionAccessService,
+        SessionLocationId,
+        SessionLocationService,
+        FormLocationId,
+        FormLocationService
+      >
+    >
   | typeof MessageGroup
 
 type FormGroups<LocationId extends HttpApiMiddleware.AnyId, LocationService> = ReturnType<
@@ -97,6 +108,8 @@ type ApiGroups<
   LocationService,
   FormLocationId extends HttpApiMiddleware.AnyId,
   FormLocationService,
+  SessionAccessId extends HttpApiMiddleware.AnyId,
+  SessionAccessService,
   SessionLocationId extends HttpApiMiddleware.AnyId,
   SessionLocationService,
   Event extends HttpApiGroup.Constraint,
@@ -120,7 +133,14 @@ type ApiGroups<
   | McpGroups<LocationId, LocationService>
   | FormGroups<LocationId, LocationService>
   | ReturnType<typeof makeRequirementGroup<LocationId, LocationService>>
-  | SessionGroups<SessionLocationId, SessionLocationService, FormLocationId, FormLocationService>
+  | SessionGroups<
+      SessionAccessId,
+      SessionAccessService,
+      SessionLocationId,
+      SessionLocationService,
+      FormLocationId,
+      FormLocationService
+    >
   | MixedMiddlewareGroups<LocationId, LocationService, SessionLocationId, SessionLocationService>
   | Event
 
@@ -131,6 +151,8 @@ export type Api<
   LocationService,
   FormLocationId extends HttpApiMiddleware.AnyId,
   FormLocationService,
+  SessionAccessId extends HttpApiMiddleware.AnyId,
+  SessionAccessService,
   SessionLocationId extends HttpApiMiddleware.AnyId,
   SessionLocationService,
   Event extends HttpApiGroup.Constraint,
@@ -143,6 +165,8 @@ export type Api<
         LocationService,
         FormLocationId,
         FormLocationService,
+        SessionAccessId,
+        SessionAccessService,
         SessionLocationId,
         SessionLocationService,
         Event
@@ -160,18 +184,23 @@ const makeApiFromGroup = <
   LocationService,
   FormLocationId extends HttpApiMiddleware.AnyId,
   FormLocationService,
+  SessionAccessId extends HttpApiMiddleware.AnyId,
+  SessionAccessService,
   SessionLocationId extends HttpApiMiddleware.AnyId,
   SessionLocationService,
 >(
   eventGroup: Group,
   locationMiddleware: Context.Key<LocationId, LocationService>,
   formLocationMiddleware: Context.Key<FormLocationId, FormLocationService>,
-  sessionLocationMiddleware: Context.Key<SessionLocationId, SessionLocationService>,
+  sessionLocationMiddleware: Context.Key<SessionAccessId, SessionAccessService>,
+  sessionInstanceMiddleware: Context.Key<SessionLocationId, SessionLocationService>,
 ): Api<
   LocationId,
   LocationService,
   FormLocationId,
   FormLocationService,
+  SessionAccessId,
+  SessionAccessService,
   SessionLocationId,
   SessionLocationService,
   Group
@@ -181,7 +210,7 @@ const makeApiFromGroup = <
     .add(makeLocationGroup(locationMiddleware))
     .add(AgentGroup.middleware(locationMiddleware))
     .add(PluginGroup.middleware(locationMiddleware))
-    .add(makeSessionGroup(sessionLocationMiddleware, formLocationMiddleware))
+    .add(makeSessionGroup(sessionLocationMiddleware, sessionInstanceMiddleware, formLocationMiddleware))
     .add(MessageGroup)
     .add(ModelGroup.middleware(locationMiddleware))
     .add(GenerateGroup)
@@ -196,7 +225,7 @@ const makeApiFromGroup = <
     .add(CliGroup)
     .add(ProjectGroup.middleware(locationMiddleware))
     .add(makeFormGroup(locationMiddleware))
-    .add(makePermissionGroup(locationMiddleware, sessionLocationMiddleware))
+    .add(makePermissionGroup(locationMiddleware, sessionInstanceMiddleware))
     .add(FileSystemGroup.middleware(locationMiddleware))
     .add(CommandGroup.middleware(locationMiddleware))
     .add(SkillGroup.middleware(locationMiddleware))
@@ -231,18 +260,23 @@ export const makeApi = <
   LocationService,
   FormLocationId extends HttpApiMiddleware.AnyId,
   FormLocationService,
+  SessionAccessId extends HttpApiMiddleware.AnyId,
+  SessionAccessService,
   SessionLocationId extends HttpApiMiddleware.AnyId,
   SessionLocationService,
 >(options: {
   readonly definitions: Definitions
   readonly locationMiddleware: Context.Key<LocationId, LocationService>
   readonly formLocationMiddleware: Context.Key<FormLocationId, FormLocationService>
-  readonly sessionLocationMiddleware: Context.Key<SessionLocationId, SessionLocationService>
+  readonly sessionLocationMiddleware: Context.Key<SessionAccessId, SessionAccessService>
+  readonly sessionInstanceMiddleware: Context.Key<SessionLocationId, SessionLocationService>
 }): Api<
   LocationId,
   LocationService,
   FormLocationId,
   FormLocationService,
+  SessionAccessId,
+  SessionAccessService,
   SessionLocationId,
   SessionLocationService,
   EventGroupFor<Definitions>
@@ -252,6 +286,7 @@ export const makeApi = <
     options.locationMiddleware,
     options.formLocationMiddleware,
     options.sessionLocationMiddleware,
+    options.sessionInstanceMiddleware,
   )
 
 export const makeDefaultApi = <
@@ -259,17 +294,22 @@ export const makeDefaultApi = <
   LocationService,
   FormLocationId extends HttpApiMiddleware.AnyId,
   FormLocationService,
+  SessionAccessId extends HttpApiMiddleware.AnyId,
+  SessionAccessService,
   SessionLocationId extends HttpApiMiddleware.AnyId,
   SessionLocationService,
 >(options: {
   readonly locationMiddleware: Context.Key<LocationId, LocationService>
   readonly formLocationMiddleware: Context.Key<FormLocationId, FormLocationService>
-  readonly sessionLocationMiddleware: Context.Key<SessionLocationId, SessionLocationService>
+  readonly sessionLocationMiddleware: Context.Key<SessionAccessId, SessionAccessService>
+  readonly sessionInstanceMiddleware: Context.Key<SessionLocationId, SessionLocationService>
 }): Api<
   LocationId,
   LocationService,
   FormLocationId,
   FormLocationService,
+  SessionAccessId,
+  SessionAccessService,
   SessionLocationId,
   SessionLocationService,
   typeof EventGroup
@@ -279,4 +319,5 @@ export const makeDefaultApi = <
     options.locationMiddleware,
     options.formLocationMiddleware,
     options.sessionLocationMiddleware,
+    options.sessionInstanceMiddleware,
   )
