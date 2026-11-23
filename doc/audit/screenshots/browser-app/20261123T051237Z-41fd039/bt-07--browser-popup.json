@@ -1,0 +1,15 @@
+{
+  "testCaseID": "BT-07",
+  "executionID": "6dcbcda632d818ada191-0ef1801128baef97f6c1",
+  "commit": "41fd0396d01c5ced534b596821e8dc6cae3aff48",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T05:12:46.408Z",
+  "outcome": "passed",
+  "feature": "browser-app",
+  "testRunID": "20261123T051237Z-41fd039",
+  "file": "doc/audit/screenshots/browser-app/20261123T051237Z-41fd039/bt-07--browser-popup.png",
+  "source": "window",
+  "step": "browser-popup",
+  "phase": "step",
+  "note": "a popup the page opened, adopted by the application"
+}
