@@ -24,6 +24,8 @@ export const ExtensionErrorCode = Schema.Literals([
   "reserved",
   "invalidArchive",
   "invalidManifest",
+  "incompatiblePlatform",
+  "incompatibleVersion",
   "invalidPath",
   "invalidModule",
   "tooLarge",
@@ -79,6 +81,8 @@ export const ExtensionInstalled = Schema.Struct({
   enabled: Schema.Boolean,
   revision: Schema.optionalKey(Schema.String),
   error: Schema.optionalKey(Schema.String),
+  /** What the extension declared it needs; the host decides whether each is granted. */
+  permissions: Schema.optionalKey(Schema.Array(Schema.String)),
 })
 
 export type ExtensionInstalled = typeof ExtensionInstalled.Type

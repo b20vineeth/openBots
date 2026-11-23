@@ -7,6 +7,8 @@ import { extension } from "../storage/schema"
 import { readEnableState } from "./enable-state"
 import { createManager } from "./manager"
 
+const host = { platform: "windows", version: "2.0.20" } as const
+
 test.each([
   { name: "no setting", rows: [], expected: true },
   { name: "an old disabled setting", rows: [{ id: "older", enabled: false }], expected: false },
@@ -29,7 +31,7 @@ test.each([
 ])("both hosts resolve $name from real database rows, and a new setting wins", (input) => {
   const database = openDatabase(":memory:")
   const definition = { id: "current", legacy: ["previous", "older"] }
-  const manager = createManager(database.db, () => false, [definition])
+  const manager = createManager(database.db, () => false, [definition], host)
   input.rows.forEach((row) => database.db.insert(extension).values(row).run())
 
   expect(manager.enabled(definition.id)).toBe(input.expected)
@@ -48,7 +50,7 @@ test.each([
 
 test.each([details, context])("$id preserves disabled state from its shipping legacy declaration", (definition) => {
   const database = openDatabase(":memory:")
-  const manager = createManager(database.db, () => false, [definition])
+  const manager = createManager(database.db, () => false, [definition], host)
   database.db.insert(extension).values({ id: definition.legacy[0], enabled: false }).run()
 
   expect(manager.enabled(definition.id)).toBe(false)
