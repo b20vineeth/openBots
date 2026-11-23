@@ -1,0 +1,9 @@
+{
+  "runID": "20261123T184831Z-c47dd14",
+  "startedAt": "2026-11-23T18:48:31.854Z",
+  "commit": "c47dd14c62452370dfadc5109b3ece30a46ff29f",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "permission",
+  "directory": "doc/audit/screenshots/permission/20261123T184831Z-c47dd14"
+}
