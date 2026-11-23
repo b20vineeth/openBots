@@ -62,6 +62,11 @@ export function createExtensionBridge(): Bridge {
     release: (id) => send("ExtensionEmbedRelease", { id }),
     capture: (id) => invoke("ExtensionCapture", { id }).then((data) => data ?? undefined),
     runMenubarItem: (id) => send("ExtensionMenubarItem", { id }),
+    bindProject: (input) =>
+      invoke("ExtensionBindProject", input)
+        .then((result) => result.project)
+        .catch(() => undefined),
+    boundProject: () => invoke("ExtensionBoundProject").then((result) => result.project),
     configure: (servers) => send("ExtensionConfigure", { servers }),
     manager: {
       initial: window.electron.extensions,
@@ -73,8 +78,13 @@ export function createExtensionBridge(): Bridge {
         manage(invoke("ExtensionInstall", { source: Predicate.isString(source) ? source : new Uint8Array(source) })),
       remove: (id) => manage(invoke("ExtensionRemove", { id })),
       source: (id) => manage(invoke("ExtensionSource", { id })),
-      grant: (id, permissions) => manage(invoke("ExtensionGrant", { id, permissions })).then(() => undefined),
-      revoke: (id, permission) => manage(invoke("ExtensionRevoke", { id, permission })).then(() => undefined),
+      grant: (id, permissions, scope) =>
+        manage(invoke("ExtensionGrant", { id, permissions, ...scope })).then(() => undefined),
+      deny: (id, permissions, scope) =>
+        manage(invoke("ExtensionGrant", { id, permissions, decision: "deny", ...scope })).then(() => undefined),
+      revoke: (id, permission, scope) =>
+        manage(invoke("ExtensionRevoke", { id, permission, ...scope })).then(() => undefined),
+      projects: (server) => invoke("ExtensionProjects", { server }),
       asset: (id, path) =>
         `oc://extensions/${encodeURIComponent(id)}/${path.split("/").map(encodeURIComponent).join("/")}`,
     },

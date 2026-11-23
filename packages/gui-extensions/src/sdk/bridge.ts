@@ -89,6 +89,8 @@ export interface Installed {
   readonly name: string
   /** Its version; the app's version for built-ins. */
   readonly version: string
+  /** The installed version project approvals are bound to. */
+  readonly installation?: string
   /** Ships with the app. */
   readonly builtin: boolean
   /** The user has it enabled. */
@@ -101,6 +103,30 @@ export interface Installed {
   readonly permissions?: readonly string[]
   /** The declared permissions a person has approved at application level. */
   readonly grants?: readonly string[]
+  /** Application-level permissions a person explicitly refused. */
+  readonly denials?: readonly string[]
+  /** Approved permissions by trusted project id. */
+  readonly projectGrants?: Readonly<Record<string, readonly string[]>>
+  /** Explicitly refused permissions by trusted project id. */
+  readonly projectDenials?: Readonly<Record<string, readonly string[]>>
+}
+
+/** A project a server's backend confirms. Approval UI offers these; an unknown id is refused. */
+export interface ProjectChoice {
+  /** The backend's project id. */
+  readonly id: string
+  /** The project root the backend reported. */
+  readonly root: string
+  /** The project's display name, when it has one. */
+  readonly name?: string
+}
+
+/** How an approval is scoped. */
+export interface GrantScope {
+  /** The backend server whose project list confirms `project`; the desktop's own by default. */
+  readonly server?: string
+  /** A confirmed project id. Omit it for an application-level approval. */
+  readonly project?: string
 }
 
 /**
@@ -163,6 +189,14 @@ export interface BridgeMenubarItem {
   readonly after?: string
   /** The item is enabled now. */
   readonly enabled: boolean
+}
+
+/** A project the backend confirmed and a window is authorized for. */
+export interface BoundProject {
+  /** The backend's project id. */
+  readonly id: string
+  /** The project root the backend reported. */
+  readonly root: string
 }
 
 /** What the desktop preload exposes to the renderer host; undefined on the web. */
@@ -234,6 +268,22 @@ export interface Bridge {
    */
   runMenubarItem(id: string): void
   /**
+   * Binds this window to a project the backend confirms. Privileged main invocations are then
+   * authorized for that project alone; an unknown project clears the binding.
+   *
+   * @param input - The server, the project id and, when one is routed, the session id.
+   */
+  bindProject(input: {
+    /** A listed server id. */
+    readonly server: string
+    /** The project id the renderer believes is routed. */
+    readonly projectID: string
+    /** The routed session id, when one is open. */
+    readonly sessionID?: string
+  }): Promise<BoundProject | undefined>
+  /** The project this window is currently authorized for, if any. */
+  boundProject(): Promise<BoundProject | undefined>
+  /**
    * Tells main the current server endpoints so `ServerEndpoints.get(id)` can resolve them.
    *
    * @param servers - The window's servers.
@@ -279,20 +329,38 @@ export interface Bridge {
      */
     reload(id: string): Promise<void>
     /**
-     * Approves declared capabilities at application level. An approval is additive and effective at
-     * once; an extension never receives a capability its manifest did not declare.
+     * Approves declared capabilities for the application or one confirmed project. An approval is
+     * additive and effective at once; an extension never receives a capability its manifest did not
+     * declare. A project approval covers that project only and never another.
      *
      * @param id - The extension's id.
      * @param permissions - The declared permissions to approve.
+     * @param scope - The application, or one confirmed project.
      */
-    grant(id: string, permissions: readonly string[]): Promise<void>
+    grant(id: string, permissions: readonly string[], scope?: GrantScope): Promise<void>
+    /**
+     * Explicitly refuses declared capabilities for the application or one confirmed project. A refusal
+     * outranks an older approval and is audited.
+     *
+     * @param id - The extension's id.
+     * @param permissions - The declared permissions to refuse.
+     * @param scope - The application, or one confirmed project.
+     */
+    deny(id: string, permissions: readonly string[], scope?: GrantScope): Promise<void>
     /**
      * Withdraws one approved capability. The next privileged access is denied immediately.
      *
      * @param id - The extension's id.
      * @param permission - The declared permission to withdraw.
+     * @param scope - The application, or one confirmed project.
      */
-    revoke(id: string, permission: string): Promise<void>
+    revoke(id: string, permission: string, scope?: GrantScope): Promise<void>
+    /**
+     * The projects a server's backend confirms, for scoping an approval.
+     *
+     * @param server - A listed server id; the desktop's own is `sidecar`.
+     */
+    projects(server: string): Promise<readonly ProjectChoice[]>
     /**
      * Installs an archive.
      *

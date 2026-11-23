@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { app, BrowserWindow } from "electron"
 import { builtins } from "@openbots/gui-extensions/main"
 import type { BridgeLayout, BridgeMenubarItem } from "@openbots/gui-extensions/sdk/bridge"
@@ -59,7 +60,9 @@ import { getStore } from "../storage/store"
 import { createStorage, namespace } from "./storage"
 import { createEmbeds } from "./embeds"
 import { Capabilities } from "./capabilities"
+import { ExecutionContext } from "./execution-context"
 import * as Policy from "./policy"
+import { Projects } from "./projects"
 
 export type ExtensionHost = ReturnType<typeof createHost>
 
@@ -273,22 +276,135 @@ export function createHost(input: {
     input.state.flush()
   }
 
-  const declared = (id: string) => manager.installed().find((item) => item.id === id)?.manifest?.permissions ?? []
+  const installedManifest = (id: string) => manager.installed().find((item) => item.id === id)?.manifest
+  const declared = (id: string) => installedManifest(id)?.permissions ?? []
+  const installationOf = (id: string) => installedManifest(id)?.version ?? ""
   const builtin = (id: string) => local.some((definition) => definition.id === id)
+
+  // A server's project list is the only authority on which projects exist and where they live. The
+  // desktop already holds that server's credential, so the resolver never needs anything from a
+  // renderer beyond the id it wants confirmed.
+  const resolvers = new Map<string, Projects.Resolver>()
+  const resolverFor = (id: string) => {
+    const existing = resolvers.get(id)
+
+    if (existing) return existing
+    const resolver = Projects.createResolver(() => {
+      const endpoint = server(id)
+
+      return endpoint ? { url: endpoint.url, headers: endpoint.headers } : undefined
+    })
+
+    resolvers.set(id, resolver)
+
+    return resolver
+  }
+
+  /** The project a window's renderer last asked to be authorized for, after the backend confirmed it. */
+  type Binding = {
+    readonly server: string
+    readonly project: ExecutionContext.Project
+    readonly sessionID?: string
+    readonly validatedAt: number
+  }
+  const bindings = new Map<number, Binding>()
+
+  const resolveProject = async (serverID: string, projectID: string) => {
+    const resolved = await resolverFor(serverID).resolve({ projectID })
+
+    // A server that cannot confirm the project means no grant and no invocation for it.
+    if (!resolved) throw new ExtensionError("projectNotFound")
+
+    return resolved.id
+  }
+
+  /** Re-confirms a binding after a short window, so a removed project stops authorizing invocations. */
+  const bindingFor = async (window: number) => {
+    const binding = bindings.get(window)
+
+    if (!binding) return undefined
+    if (Date.now() - binding.validatedAt < 30_000) return binding
+    const resolved = await resolverFor(binding.server).resolve({
+      projectID: binding.project.id,
+      sessionID: binding.sessionID,
+    })
+
+    if (!resolved) {
+      bindings.delete(window)
+
+      return undefined
+    }
+
+    const next: Binding = { ...binding, project: { id: resolved.id, root: resolved.root }, validatedAt: Date.now() }
+    bindings.set(window, next)
+
+    return next
+  }
+
+  /**
+   * Builds the authorization one invocation runs under. The manifest, the journal and the confirmed
+   * project are read here, never from extension code, and the journal reader stays live so a
+   * revocation refuses the invocation's next sensitive access.
+   */
+  const authorize = async (id: string, caller: Caller) => {
+    const binding = await bindingFor(caller.window)
+    const project = binding?.project
+    const scope = project?.id
+
+    return ExecutionContext.create({
+      extension: { id, version: installationOf(id), installation: installationOf(id) },
+      ...(project === undefined ? {} : { project }),
+      ...(binding?.sessionID === undefined ? {} : { sessionID: binding.sessionID }),
+      invocationID: randomUUID(),
+      declared: declared(id),
+      granted: Capabilities.granted(journal, id, scope),
+      signal: caller.signal,
+      verify: (permission) => Capabilities.granted(journal, id, scope).includes(permission),
+    })
+  }
+
+  const stale = (context: ExecutionContext.Context) => {
+    try {
+      ExecutionContext.validate(context)
+
+      return false
+    } catch {
+      return true
+    }
+  }
+
+  /** Refuses an approval for a permission the manifest did not declare or this build cannot classify. */
+  const refuseUnknown = (id: string, permissions: readonly string[]) => {
+    const declared = installedManifest(id)?.permissions ?? []
+    const unknown = permissions.find(
+      (permission) => !declared.includes(permission) || Policy.classify(permission) === undefined,
+    )
+
+    if (unknown !== undefined) throw new ExtensionError("undeclared", { message: unknown })
+  }
 
   /**
    * Enforces one privileged access and journals the decision. Built-ins ship inside the app, so
    * installing them is the approval; an installed extension must declare the permission and hold a
-   * grant for it. Denial throws {@link Capabilities.Denied} before the accessor yields anything.
+   * grant in the access's scope. A project-scoped access also needs the invocation's confirmed
+   * project. Denial throws {@link Capabilities.Denied} before the accessor yields anything.
    */
   const allow = (id: string, capability: Policy.Capability) => {
+    const context = ExecutionContext.current()
+    const scope = Policy.required[capability].scope
     const result = Policy.decide({
       journal,
       extension: id,
       declared: declared(id),
       capability,
       at: Date.now(),
+      installation: installationOf(id),
+      ...(scope === "project" && context?.project !== undefined ? { project: context.project.id } : {}),
+      ...(context === undefined ? {} : { invocation: context.invocationID }),
+      ...(context === undefined ? {} : { stale: stale(context) }),
       trusted: builtin(id),
+      enabled: manager.enabled(id),
+      installed: known(id) || builtin(id),
     })
 
     persist(result.journal)
@@ -360,17 +476,35 @@ export function createHost(input: {
       createContext(id, loaded, instance)
 
   const createContext = (id: string, loaded: Loaded, instance: Instance): ReturnType<Revision> => {
-    // Nothing a person has not approved may run: an installed extension activates only when every
-    // permission its manifest declares is granted. The refusal names the first pending capability.
+    // Nothing a person has not approved may run. An unknown capability is refused outright: nobody
+    // decided what it reaches. Activation needs the application-scoped approvals; a project-scoped
+    // capability is checked again for the exact project each invocation is authorized for.
     if (!builtin(id)) {
-      const missing = Capabilities.pending(journal, id, declared(id))
+      const unknown = declared(id).find((permission) => Policy.classify(permission) === undefined)
+
+      if (unknown !== undefined) throw new Capabilities.Denied(id, unknown, "unknown_permission")
+
+      const missing = Capabilities.pending(
+        journal,
+        id,
+        declared(id).filter((permission) => Policy.classify(permission) === "application"),
+      )
 
       for (const permission of missing)
-        persist(Capabilities.record(journal, { extension: id, permission, action: "denied", at: Date.now() }))
+        persist(
+          Capabilities.record(journal, {
+            extension: id,
+            permission,
+            action: "denied",
+            at: Date.now(),
+            scope: "application",
+            reason: "missing_grant",
+          }),
+        )
 
       const first = missing[0]
 
-      if (first !== undefined) throw new Capabilities.Denied(id, first)
+      if (first !== undefined) throw new Capabilities.Denied(id, first, "missing_grant")
     }
 
     const signal = instance.scope.signal
@@ -607,10 +741,24 @@ export function createHost(input: {
       id: item.id,
       name: item.manifest?.name ?? item.id,
       version: item.manifest?.version ?? "",
+      installation: item.manifest?.version ?? "",
       builtin: false,
       enabled: item.enabled,
       permissions: [...item.permissions],
       grants: [...Capabilities.granted(journal, item.id)],
+      denials: [...Capabilities.denied(journal, item.id)],
+      projectGrants: Object.fromEntries(
+        Capabilities.projects(journal, item.id).map((project) => [
+          project,
+          [...Capabilities.granted(journal, item.id, project)],
+        ]),
+      ),
+      projectDenials: Object.fromEntries(
+        Capabilities.projects(journal, item.id).map((project) => [
+          project,
+          [...Capabilities.denied(journal, item.id, project)],
+        ]),
+      ),
       ...revision(item.revision),
       ...failure(item.manifest ? lifecycle.failure(item.id) : "invalidManifest"),
     })),
@@ -631,6 +779,7 @@ export function createHost(input: {
     win.once("closed", () => {
       embeds.releaseWindow(window)
       forget()
+      bindings.delete(window)
       input.servers.delete(window)
       closed.forEach((listener) => listener(win))
     })
@@ -712,10 +861,40 @@ export function createHost(input: {
       // Withdrawn while the input decoded: the disposed instance is not called.
       if (ipcs.get(request.ipc) !== provider) throw new ExtensionError("unavailable")
 
-      const output = await method(value, {
-        window: caller.window,
-        signal: AbortSignal.any([caller.signal, provider.signal]),
-      })
+      const context = await authorize(provider.extension, caller)
+      ExecutionContext.validate(context)
+
+      // A project-authorized invocation may reach the project only with every project capability its
+      // manifest declares. Approving one capability for one project never opens another.
+      if (!builtin(provider.extension) && context.project !== undefined) {
+        const missing = Policy.projectPermissions(context.declared).filter(
+          (permission) => !context.verify(permission),
+        )
+
+        if (missing.length > 0) {
+          const permission = missing[0]!
+          persist(
+            Capabilities.record(journal, {
+              extension: provider.extension,
+              permission,
+              action: "denied",
+              at: Date.now(),
+              scope: "project",
+              project: context.project.id,
+              invocation: context.invocationID,
+              reason: "missing_grant",
+            }),
+          )
+          throw new Capabilities.Denied(provider.extension, permission, "missing_grant", context.project.id)
+        }
+      }
+
+      const output = await ExecutionContext.run(context, () =>
+        method(value, {
+          window: caller.window,
+          signal: AbortSignal.any([caller.signal, provider.signal]),
+        }),
+      )
 
       if (!spec.output) return undefined
 
@@ -735,25 +914,71 @@ export function createHost(input: {
       entry.item.run(BrowserWindow.fromId(window) ?? undefined)
     },
     list: installed,
-    /** A person's approval of an installed extension's declared permissions. */
-    grant(id: string, permissions: readonly string[]) {
+    /** The projects a server's backend confirms, so a person can scope an approval to one of them. */
+    projects: (serverID: string) => resolverFor(serverID).list(),
+    /**
+     * A person's approval of an installed extension's declared permissions, for the application or one
+     * backend-confirmed project. The project id that is stored is the backend's, never the request's.
+     */
+    async grant(
+      id: string,
+      permissions: readonly string[],
+      options: { readonly project?: string; readonly server?: string; readonly decision?: "grant" | "deny" } = {},
+    ) {
       if (!known(id)) throw new ExtensionError("notFound")
-      persist(Capabilities.grant(journal, id, permissions, Date.now()))
+      refuseUnknown(id, permissions)
+      const project = options.project === undefined ? undefined : await resolveProject(options.server ?? "sidecar", options.project)
+      const target = project === undefined ? {} : { project }
+      const installation = installationOf(id)
+      const at = Date.now()
+
+      persist(
+        options.decision === "deny"
+          ? Capabilities.deny(journal, id, permissions, at, { ...target, installation })
+          : Capabilities.grant(journal, id, permissions, at, { ...target, installation }),
+      )
       changed()
 
       return installed()
     },
     /** Withdraws one approval; the next privileged access is denied immediately. */
-    revoke(id: string, permission: string) {
+    async revoke(id: string, permission: string, options: { readonly project?: string; readonly server?: string } = {}) {
       if (!known(id)) throw new ExtensionError("notFound")
-      persist(Capabilities.revoke(journal, id, permission, Date.now()))
+      const project = options.project === undefined ? undefined : await resolveProject(options.server ?? "sidecar", options.project)
+
+      persist(Capabilities.revoke(journal, id, permission, Date.now(), project === undefined ? {} : { project }))
       changed()
 
       return installed()
     },
+    /** The project a window is currently authorized for, for the permission UI to show. */
+    bound: (window: number) => bindings.get(window)?.project,
+    /** Binds a window to a project the backend confirms, which authorizes its invocations for it. */
+    async bindProject(
+      window: number,
+      input: { readonly server: string; readonly projectID: string; readonly sessionID?: string },
+    ) {
+      const resolved = await resolverFor(input.server).resolve(input)
+
+      if (!resolved) {
+        bindings.delete(window)
+
+        return undefined
+      }
+
+      bindings.set(window, {
+        server: input.server,
+        project: { id: resolved.id, root: resolved.root },
+        ...(input.sessionID === undefined ? {} : { sessionID: input.sessionID }),
+        validatedAt: Date.now(),
+      })
+
+      return { id: resolved.id, root: resolved.root }
+    },
     async enable(id: string) {
       if (!known(id)) throw new ExtensionError("notFound")
       manager.setEnabled(id, true)
+      persist(Capabilities.reconcile(journal, id, installationOf(id), Date.now()))
       changed()
       await lifecycle.activate(id)
     },
@@ -774,6 +999,8 @@ export function createHost(input: {
     },
     async install(source: Uint8Array | string) {
       const manifest = await manager.install(source)
+      // A new installation never inherits the previous build's project approvals.
+      persist(Capabilities.reconcile(journal, manifest.id, manifest.version, Date.now()))
       lifecycle.forget(manifest.id)
       await lifecycle.deactivate(manifest.id)
       changed()
@@ -787,6 +1014,7 @@ export function createHost(input: {
       await lifecycle.deactivate(id, () => {
         manager.remove(id)
         input.state.clear(namespace(id))
+        persist(Capabilities.forget(journal, id, Date.now()))
         lifecycle.forget(id)
       })
       changed()

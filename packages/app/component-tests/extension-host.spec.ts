@@ -930,6 +930,8 @@ story("startup enable state does not wait for the manager, and live updates beat
       release() {},
       capture: async () => undefined,
       runMenubarItem() {},
+      bindProject: async () => undefined,
+      boundProject: async () => undefined,
       configure() {},
       manager: {
         initial: initial.promise,
@@ -941,7 +943,9 @@ story("startup enable state does not wait for the manager, and live updates beat
         remove: async () => {},
         source: async () => "",
         grant: async () => {},
+        deny: async () => {},
         revoke: async () => {},
+        projects: async () => [],
         asset: () => "",
       },
     }

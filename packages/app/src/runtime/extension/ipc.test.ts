@@ -91,6 +91,8 @@ function fakeBridge() {
     release: () => {},
     capture: async () => undefined,
     runMenubarItem: () => {},
+    bindProject: async () => undefined,
+    boundProject: async () => undefined,
     configure: () => {},
     manager: {
       list: async () => [],
@@ -101,7 +103,9 @@ function fakeBridge() {
       remove: async () => {},
       source: async () => "",
       grant: async () => {},
+      deny: async () => {},
       revoke: async () => {},
+      projects: async () => [],
       asset: () => "",
     },
   }
