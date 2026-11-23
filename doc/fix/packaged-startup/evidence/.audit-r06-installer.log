@@ -1,0 +1,17 @@
+
+Running 1 test using 1 worker
+
+installer: installed to C:\Users\Vineeth\AppData\Local\Programs\@openbotsdesktop\OpenBots Editor Dev.exe (37.6s)
+installer: installer-launched instance and its backend stopped (45.1s)
+installer: first launch reached its interface with its own backend (59.3s)
+installer: after close: 1 backend(s) still running (90.4s)
+installer: first launch cleaned up (91s)
+installer: upgrade install finished (109.1s)
+installer: upgraded launch reached its interface (121.7s)
+installer: after upgraded close: 1 backend(s) still running (152.8s)
+installer: uninstaller started (154.5s)
+installer: uninstalled with nothing left running (161.2s)
+  ok 1 e2e\browser\installer.spec.ts:67:3 › the installer › installs, launches, upgrades and uninstalls without leaving anything behind (2.7m)
+
+  1 passed (2.7m)
+INSTALLER_EXIT=0

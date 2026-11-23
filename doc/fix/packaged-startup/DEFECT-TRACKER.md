@@ -41,3 +41,28 @@ continues the numbering for packaged startup.
 | Unit tests | `registration-file.test.ts` 6 pass / 0 fail |
 | Typecheck | `packages/desktop` clean (2,864 files) |
 | Not run | installer E2E, packaged smoke suite, 20× repetition, security suites, `bun run check`, macOS |
+
+## PKG series — WP-R06 (base `origin/main@34b21a54`, host Windows only)
+
+Closed = reproduced and now passing; Open = confirmed, not fixed; Blocked = cannot be exercised on this host;
+Not reproduced = the reported failure did not recur in this run.
+
+| ID | Issue | Status after WP-R06 | Evidence |
+| --- | --- | --- | --- |
+| PKG-01 | Duplicate backend startup | **Closed for this build** — one backend per launch; registration is looked up by the channel-derived filename | `background-service.ts:44-53`, packaged E2E |
+| PKG-02 | Incorrect registration channel parsing | **Closed** — case preserved, release channels share `service.json`, branch channels sanitized (`fix-OB-packaged-startup`), unit-tested | `registration-file.ts`, `registration-file.test.ts` |
+| PKG-03 | Missing packaged CLI executable | **Closed** — `resources/openbots-cli.exe` 263,373,312 B + version file; packaged scenarios pass | `ARTIFACT-MANIFEST.md` |
+| PKG-04 | Application shutdown instability | **Open** — `app.close()` hangs 240 s in the close/relaunch scenario | `PROFILE-ISOLATION.md` §4 |
+| PKG-05 | Playwright application close hanging | **Open** — same hang; installed-layout run closes fine, so it is path-specific | `WINDOWS-INSTALLER-REPORT.md` §2 |
+| PKG-06 | Application profile isolation | **Partial** — per-profile registration written, machine file untouched; backend does not survive quit from `win-unpacked` | `PROFILE-ISOLATION.md` §1-3 |
+| PKG-07 | Installer end-to-end verification incomplete | **Closed for Windows** — install → launch → upgrade → uninstall passed (2.7 min) | `WINDOWS-INSTALLER-REPORT.md` |
+| PKG-08 | NSIS installer intermittent failure | **Not reproduced** — one build, exit 0; not evidence of a fix | `evidence/.audit-r06-package.log` |
+| PKG-09 | Bun dependency linker incompatibility | **Open (toolchain)** — `bun run build` cannot find hoisted `electron-vite`; direct invocation documented | `REPORT.md` §1 |
+| PKG-10 | Missing packaged runtime dependencies | **Closed for Windows** — CLI, version, sandbox launcher + manifest, `conpty.node`, asar all present and size-checked | `afterPack` verifications, artifact manifest |
+| PKG-11 | Upgrade and migration verification | **Blocked** — installer performs an in-place upgrade, but no data-preservation matrix was run | `UPGRADE-VERIFICATION.md` |
+| PKG-12 | User data preservation | **Blocked** — depends on PKG-11 | same |
+| PKG-13 | Packaged sandbox enforcement | **Partial** — launcher packaged and manifested; no runtime enforcement run, SAC path untested | `PACKAGED-SECURITY.md` |
+| PKG-14 | macOS packaging verification | **Blocked** — no host | `MACOS-PACKAGING-REPORT.md` |
+| PKG-15 | Application branding inconsistencies | **Open** — `ai.openbot.desktop.*` vs `ai.openbots.desktop.*`, prod `com.openbots.editor`, duplicate `openbots` scheme with no `bots://`, install dir `%LOCALAPPDATA%\Programs\@openbotsdesktop` | `RELEASE-BLOCKERS.md` §2 |
+| PKG-16 | Release artifact reproducibility | **Partial** — one successful build with recorded checksum; the local CLI binary is not a CI artifact | `ARTIFACT-MANIFEST.md` §4 |
+| PKG-17 | CI packaging verification blocked | **Blocked** — billing/execution restriction | `REPORT.md` §6 |

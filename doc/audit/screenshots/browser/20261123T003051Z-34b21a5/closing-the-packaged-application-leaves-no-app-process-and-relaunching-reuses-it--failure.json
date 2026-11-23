@@ -1,0 +1,15 @@
+{
+  "testCaseID": "closing the packaged application leaves no app process and relaunching reuses its service",
+  "executionID": "799fbeebfe2b1a80fa58-cf0f8101a184a4d4a262",
+  "commit": "34b21a5488233b4b9fe08d623621205a67ff3f1a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T00:36:29.488Z",
+  "outcome": "failed",
+  "feature": "browser",
+  "testRunID": "20261123T003051Z-34b21a5",
+  "file": "doc/audit/screenshots/browser/20261123T003051Z-34b21a5/closing-the-packaged-application-leaves-no-app-process-and-relaunching-reuses-it--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Test timeout of 240000ms exceeded."
+}

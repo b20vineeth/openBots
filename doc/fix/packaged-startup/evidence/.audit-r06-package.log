@@ -1,0 +1,26 @@
+  • electron-builder  version=26.15.7 os=10.0.26300
+  • loaded configuration  file=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup\packages\desktop\electron-builder.config.ts
+  • description is missed in the package.json  appPackageFile=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup\packages\desktop\package.json
+  • packageManager not detected by file, falling back to environment detection  resolvedPackageManager=npm detected=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup\packages\desktop
+  • detected workspace root for project using packageManager field  pm=bun config=bun@1.4.4 resolved=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup projectDir=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup\packages\desktop
+  • executing @electron/rebuild  electronVersion=44.9.1 arch=x64 buildFromSource=false workspaceRoot=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup projectDir=./ appDir=./
+  • installing native dependencies  arch=x64
+  • completed installing native dependencies
+  • packaging       platform=win32 arch=x64 electron=44.9.1 appOutDir=dist\win-unpacked
+  • downloaded      label=electron progress=100%
+  • downloaded electron zip extracted successfully  output=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup\packages\desktop\dist\win-unpacked
+  • searching for node modules  pm=bun searchDir=D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup\packages\desktop
+  • note: bun does not support any CLI for dependency tree extraction, utilizing file traversal collector instead
+  • using manual traversal of node_modules to build dependency tree
+  • missing optional dependencies  dependencies=["@lydell/node-pty-darwin-arm64@1.2.0-beta.12","@lydell/node-pty-darwin-x64@1.2.0-beta.12","@lydell/node-pty-linux-arm64@1.2.0-beta.12","@lydell/node-pty-linux-x64@1.2.0-beta.12","@lydell/node-pty-win32-arm64@1.2.0-beta.12"]
+  • updating asar integrity executable resource  executablePath=dist\win-unpacked\OpenBots Editor Dev.exe
+  • signing with signtool.exe  path=dist\win-unpacked\resources\openbots-cli.exe
+  • signing with signtool.exe  path=dist\win-unpacked\OpenBots Editor Dev.exe
+  • signing with signtool.exe  path=dist\win-unpacked\openbots-sandbox.exe
+  • signing with signtool.exe  path=dist\win-unpacked\resources\app.asar.unpacked\node_modules\@lydell\node-pty-win32-x64\prebuilds\win32-x64\conpty\OpenConsole.exe
+  • building        target=nsis file=dist\openbots-desktop-win-x64.exe archs=x64 oneClick=true perMachine=false
+  • signing with signtool.exe  path=dist\win-unpacked\resources\elevate.exe
+  • signing with signtool.exe  path=dist\openbots-desktop-win-x64.__uninstaller.exe
+  • signing with signtool.exe  path=dist\openbots-desktop-win-x64.exe
+  • building block map  blockMapFile=dist\openbots-desktop-win-x64.exe.blockmap
+PKG_EXIT=0

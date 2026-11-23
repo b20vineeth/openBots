@@ -1,0 +1,15 @@
+{
+  "testCaseID": "the backend the application starts stays in its own profile and can be stopped",
+  "executionID": "799fbeebfe2b1a80fa58-f7360c48d1b777fd9720",
+  "commit": "34b21a5488233b4b9fe08d623621205a67ff3f1a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T00:40:30.560Z",
+  "outcome": "failed",
+  "feature": "browser",
+  "testRunID": "20261123T003051Z-34b21a5",
+  "file": "doc/audit/screenshots/browser/20261123T003051Z-34b21a5/the-backend-the-application-starts-stays-in-its-own-profile-and-can-be-stopped--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Test timeout of 240000ms exceeded."
+}

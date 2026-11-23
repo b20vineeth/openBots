@@ -269,3 +269,73 @@ behaviour was verified by hand — they must be made to run before this package 
 Recommended order for the rest of WP-F04: make Playwright's quit path measurable (or replace the
 relaunch assertion with the process/registration checks used above), run the opt-in installer E2E, then
 the smoke suite, then the 20× repetition series on an idle host.
+
+---
+
+# WP-R06 — packaged application, installer and release verification
+
+Base `origin/main@34b21a54`, branch `fix/OB-packaged-startup`, worktree `.worktrees/OB-packaged-startup`, host Windows
+10.0.26300 x64 (Bun 1.4.4, Electron 44, electron-builder 26.15.7). `6bdf2ea1` was already contained in `main`, so the
+branch was fast-forwarded to `main` before this pass. **No product code changed**: this pass built, installed and
+exercised the packaged application and recorded what is proven.
+
+## 1. Build
+
+| Step | Command | Exit | Duration |
+| --- | --- | --- | --- |
+| Prebuild (icons, metainfo, CLI staging) | `bun run prebuild` | 0 | ~3 s |
+| Bundle | `node ../../node_modules/electron-vite/bin/electron-vite.js build` | 0 | 15.4 s renderer |
+| Package | `node ../../node_modules/electron-builder/out/cli/cli.js --win --config electron-builder.config.ts` | 0 | ~4 min |
+
+`bun run build` itself fails on this worktree because `electron-vite` is hoisted to the root `node_modules` (PKG-09); the
+direct invocation is the working equivalent. Artifacts: `dist/openbots-desktop-win-x64.exe` (263,649,233 B, SHA-256
+`83a82759…4752a5`), `dist/win-unpacked/` with `resources/openbots-cli.exe` (263,373,312 B), `openbots-cli.version`
+(`0.0.0-fix-OB-packaged-startup-202611221839`), `openbots-sandbox.exe` (39,424 B) + manifest.
+
+## 2. Packaged end-to-end
+
+| Run | Command | Exit | Result |
+| --- | --- | --- | --- |
+| Packaged browser suite | `bun ../../node_modules/@playwright/test/cli.js test --config e2e/browser/playwright.config.ts --grep "packaged\|installer"` | 1 | **3 passed, 2 failed, 1 skipped** (9.6 min) |
+| Installer (opt-in) | `openbots_E2E_INSTALLER=1 … --grep "installer"` | 0 | **1 passed** (2.7 min) |
+
+Passing packaged scenarios: backend start to interactive shell (53.9 s), hardened renderer preferences, embedded browser
+and extensions host inside the asar.
+
+Failing packaged scenarios, both reproduced:
+
+1. `closing the packaged application leaves no app process and relaunching reuses its service` — `app.close()` never
+   completed, 240 s timeout.
+2. `the backend the application starts stays in its own profile and can be stopped` — after quit, the profile's
+   registration file no longer exists.
+
+The installer run installs (37.6 s), launches with its own backend (59.3 s), closes leaving **1 backend running** (90.4 s),
+upgrades (109.1 s), launches the upgraded app (121.7 s), and uninstalls with nothing left running (161.2 s). The contrast
+with failure 2 is the lead: from the installed layout the service survives close, from `dist/win-unpacked` under
+`packaged.spec.ts` it does not.
+
+## 3. Reconciliation of the previous packaged result
+
+The WP-R05 record reported six packaged failures, all `openbots-cli.exe` ENOENT, because no packaged build existed in the
+browser worktree. With the CLI staged and the installer built, those six reduce to **2 failures, 1 skip, 3 passes** for
+the packaged group, and the skip is the installer test's opt-in flag — which passes when set. The defect is therefore not
+"missing packaged CLI" any more; it is the two lifecycle failures above.
+
+## 4. Documents in this pass
+
+`PACKAGING-ARCHITECTURE.md`, `WINDOWS-INSTALLER-REPORT.md`, `MACOS-PACKAGING-REPORT.md`, `LINUX-PACKAGING-REPORT.md`,
+`STARTUP-PERFORMANCE.md`, `UPGRADE-VERIFICATION.md`, `PROFILE-ISOLATION.md`, `PACKAGED-SECURITY.md`,
+`PRODUCTION-SMOKE-TESTS.md`, `STRESS-TEST-REPORT.md`, `ARTIFACT-MANIFEST.md`, `RELEASE-BLOCKERS.md`, `READINESS.md`, the
+PKG table below, and raw logs in `evidence/.audit-r06-*.log`.
+
+## 5. Verdict
+
+**BLOCKED.** Windows packaging and installation are proven end to end; shutdown and backend reuse are not, and everything
+downstream of them (warm start, upgrade data preservation, the packaged feature matrix, stress repetitions) is unverified.
+The artifact is unsigned and macOS/Linux have no host. Not release-ready.
+
+## 6. CI
+
+`.github/workflows/check.yml` and `test.yml` are the PR gates; packaging/release workflows keep their own triggers. The
+previously reported CI billing restriction still prevents hosted packaging jobs on this repository, so every result above
+is a local verification, not a CI verification. No workflow was modified or disabled.

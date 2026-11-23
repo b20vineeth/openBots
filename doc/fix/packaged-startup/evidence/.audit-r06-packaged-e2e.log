@@ -1,0 +1,57 @@
+
+Running 6 tests using 1 worker
+
+  -  1 e2e\browser\installer.spec.ts:67:3 › the installer › installs, launches, upgrades and uninstalls without leaving anything behind
+
+PACKAGED RESOURCES
+startup, no tabs: 0.51 GB working set across 4 processes
+
+  ok 2 e2e\browser\packaged.spec.ts:122:1 › the packaged application starts its backend and reaches its own interface (53.9s)
+  ok 3 e2e\browser\packaged.spec.ts:163:1 › the window the packaged build shows keeps the hardened preferences (21.2s)
+  ok 4 e2e\browser\packaged.spec.ts:182:1 › the packaged build carries the embedded browser and its extensions host (21.6s)
+  x  5 e2e\browser\packaged.spec.ts:194:1 › closing the packaged application leaves no app process and relaunching reuses its service (4.0m)
+  x  6 e2e\browser\packaged.spec.ts:228:1 › the backend the application starts stays in its own profile and can be stopped (4.0m)
+
+
+  1) e2e\browser\packaged.spec.ts:194:1 › closing the packaged application leaves no app process and relaunching reuses its service 
+
+    [31mTest timeout of 240000ms exceeded.[39m
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\packaged-closing-the-packa-506ae-aunching-reuses-its-service\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\packaged-closing-the-packa-506ae-aunching-reuses-its-service\error-context.md
+
+  2) e2e\browser\packaged.spec.ts:228:1 › the backend the application starts stays in its own profile and can be stopped 
+
+    [31mTest timeout of 240000ms exceeded.[39m
+
+    Error: the profile's backend registration survived the quit
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      251 |   await app.close()
+      252 |   await expect.poll(() => running(path.basename(exe)), { timeout: 30_000 }).toBe(0)
+    > 253 |   expect(existsSync(registration), "the profile's backend registration survived the quit").toBe(true)
+          |                                                                                            ^
+      254 |
+      255 |   execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+      256 |   await expect.poll(() => alive(started.pid), { timeout: 60_000 }).toBe(false)
+        at D:\app\proj\openbots-dev\.worktrees\OB-packaged-startup\packages\desktop\e2e\browser\packaged.spec.ts:253:92
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\packaged-the-backend-the-a-f3565--profile-and-can-be-stopped\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\packaged-the-backend-the-a-f3565--profile-and-can-be-stopped\error-context.md
+
+  2 failed
+    e2e\browser\packaged.spec.ts:194:1 › closing the packaged application leaves no app process and relaunching reuses its service 
+    e2e\browser\packaged.spec.ts:228:1 › the backend the application starts stays in its own profile and can be stopped 
+  1 skipped
+  3 passed (9.6m)
+PKGE2E_EXIT=1
