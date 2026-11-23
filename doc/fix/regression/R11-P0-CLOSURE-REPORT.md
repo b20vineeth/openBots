@@ -235,13 +235,13 @@ which does not exist in this repository. This is recorded as an open defect, not
    Fixing this needs process or worker isolation with a restricted loader (R11-P0-EXT-14).
 2. Electron permission workflow E2E (section 8) is BLOCKED at renderer startup by the stale
    backend/CLI version mismatch; it is NOT TESTED.
-2. Project grants are exercised through the main-process boundary. Installed extensions cannot
+3. Project grants are exercised through the main-process boundary. Installed extensions cannot
    load renderer bundles yet; when they can, the renderer host's file, browser, screenshot and
    embed APIs must call the same `ExecutionContext.require` check. Built-ins remain trusted.
-3. The Settings project list is requested from the desktop's own server (`sidecar`). The RPC
+4. The Settings project list is requested from the desktop's own server (`sidecar`). The RPC
    already carries a server id, so another listed server can be supported without a schema change.
-4. macOS is unverified.
-5. The branch is pushed; no pull request was created because the `gh` CLI is not installed on this
+5. macOS is unverified.
+6. The branch is pushed; no pull request was created because the `gh` CLI is not installed on this
    host. The compare URL is recorded in the final acceptance document.
 
 ## 11. Commit
