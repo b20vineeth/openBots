@@ -93,6 +93,11 @@ export interface Interface {
    * total — or undefined when the Session no longer exists.
    */
   readonly countResume: (sessionID: Session.ID) => Effect.Effect<number | undefined>
+  /**
+   * Whether the conversation's queue is durably held. Every dispatch path asks this
+   * instead of trusting a renderer's pause flag.
+   */
+  readonly queueHeld: (sessionID: Session.ID) => Effect.Effect<boolean>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/SessionStore") {}
@@ -288,6 +293,15 @@ const layer = Layer.effect(
           .get()
           .pipe(Effect.orDie)
         return row?.attempts
+      }),
+      queueHeld: Effect.fn("SessionStore.queueHeld")(function* (sessionID) {
+        const row = yield* db
+          .select({ held: SessionTable.queue_held })
+          .from(SessionTable)
+          .where(eq(SessionTable.id, sessionID))
+          .get()
+          .pipe(Effect.orDie)
+        return row?.held ?? false
       }),
     })
   }),

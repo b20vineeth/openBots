@@ -266,6 +266,14 @@ export const layer = (options?: Options) =>
                   })
                   return
                 }
+                // A conversation a person stopped stays stopped across a restart. Recovery used to
+                // resume every suspended Session unconditionally; the durable hold is the answer.
+                if (yield* store.queueHeld(sessionID)) {
+                  yield* Effect.logInfo("Kept a held conversation paused across restart").pipe(
+                    Effect.annotateLogs({ sessionID }),
+                  )
+                  return
+                }
                 if (!(yield* prepareResume(sessionID))) return
                 yield* execution.resume(sessionID).pipe(Effect.ignore, Effect.forkIn(scope))
               }),

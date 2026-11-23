@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "2a4a5862-7ff5-4184-bc96-a37ac8be9859",
-  "prevIds": ["f9aad689-537b-4222-bb84-aa5247aa270f"],
+  "id": "efd1c30a-7282-4703-bbdf-8a7a1df22e6e",
+  "prevIds": ["2a4a5862-7ff5-4184-bc96-a37ac8be9859"],
   "ddl": [
     {
       "name": "project_approval",
@@ -3249,6 +3249,16 @@
       "default": "0",
       "generated": null,
       "name": "resume_attempts",
+      "entityType": "columns",
+      "table": "session_v2"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "name": "queue_held",
       "entityType": "columns",
       "table": "session_v2"
     },

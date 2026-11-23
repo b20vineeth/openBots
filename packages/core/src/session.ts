@@ -259,6 +259,13 @@ export interface Interface {
   readonly background: (sessionID: SessionSchema.ID) => Effect.Effect<void, NotFoundError>
   readonly resume: (sessionID: SessionSchema.ID) => Effect.Effect<void, NotFoundError | SessionRunner.RunError>
   readonly interrupt: (sessionID: SessionSchema.ID, options?: { readonly resume?: boolean }) => Effect.Effect<boolean>
+  /**
+   * Holds or releases the conversation's queue.
+   *
+   * The hold is a durable event, so it survives a restart and every dispatch path can enforce it
+   * server-side. Repeating the same state publishes no new fact.
+   */
+  readonly hold: (sessionID: SessionSchema.ID, held: boolean) => Effect.Effect<void, NotFoundError>
   readonly synthetic: (
     input: Parameters<Session.Handle["synthetic"]>[0] & { sessionID: SessionSchema.ID },
   ) => ReturnType<Session.Handle["synthetic"]>
@@ -553,6 +560,11 @@ const layer = Layer.effect(
       resume: (sessionID) => sessions.forSession(sessionID).resume(),
       synthetic: (input) => sessions.forSession(input.sessionID).synthetic(input),
       interrupt: (sessionID, options) => sessions.forSession(sessionID).interrupt(options),
+      hold: Effect.fn("Session.hold")(function* (sessionID, held) {
+        if (!(yield* store.get(sessionID))) return yield* new NotFoundError({ sessionID })
+        if ((yield* store.queueHeld(sessionID)) === held) return
+        yield* bus.publish(SessionEvent.QueueHeld, { sessionID, held })
+      }),
       revert: {
         stage: (input) => sessions.forSession(input.sessionID).revert.stage(input),
         clear: (sessionID) => sessions.forSession(sessionID).revert.clear(),

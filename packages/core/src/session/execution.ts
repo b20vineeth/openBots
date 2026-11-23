@@ -178,6 +178,15 @@ export const layer = Layer.effect(
       const session = yield* store.get(sessionID)
       if (!session) return yield* Effect.die(new Error(`Session not found: ${sessionID}`))
       if (!(yield* projectStillRegistered(session))) return
+      // A held conversation accepts no queued work. The gate sits at every drain because a step
+      // boundary is exactly where the next queued item would be promoted, and it reads the durable
+      // hold rather than any in-memory flag.
+      if (yield* store.queueHeld(sessionID)) {
+        yield* Effect.logInfo("Skipped Session execution while the queue is held").pipe(
+          Effect.annotateLogs({ sessionID }),
+        )
+        return
+      }
       const result = yield* SessionRunner.Service.use((runner) =>
         runner.drain({ sessionID, force, continuation, promotable }),
       ).pipe(
@@ -265,6 +274,8 @@ export const layer = Layer.effect(
     const wake = (sessionID: SessionSchema.ID, promotable: Promotable = "input") =>
       Effect.gen(function* () {
         const session = yield* store.get(sessionID)
+        // Queued requests stay durable while held; they are simply not dispatched.
+        if (yield* store.queueHeld(sessionID)) return
         const advisory = coordinator.wake(sessionID, promotable)
         if (!governed(session)) return yield* advisory
         yield* concurrency.enqueue(yield* admission(session), advisory)

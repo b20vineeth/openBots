@@ -347,6 +347,28 @@ export const makeSessionGroup = <
         ),
     )
     .add(
+      HttpApiEndpoint.post("session.queue", "/api/session/:sessionID/queue", {
+        params: { sessionID: Session.ID },
+        payload: Schema.Struct({
+          held: Schema.Boolean.annotate({
+            description:
+              "Hold the conversation queue so no queued request dispatches, or release it. The hold is durable, so it survives a restart, and repeating the current state is a no-op.",
+          }),
+        }),
+        success: HttpApiSchema.NoContent,
+        error: [SessionNotFoundError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.queue",
+            summary: "Hold or release the conversation queue",
+            description:
+              "Persists a conversation-level queue hold. While held, no queued request dispatches and recovery does not resume the conversation.",
+          }),
+        ),
+    )
+    .add(
       HttpApiEndpoint.post("session.move", "/api/session/:sessionID/move", {
         params: { sessionID: Session.ID },
         payload: Schema.Struct({ ...Location.PublicRef.fields, delivery: SessionInbox.Delivery.pipe(Schema.optional) }),

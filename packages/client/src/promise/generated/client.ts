@@ -69,6 +69,8 @@ import type {
   SessionSwitchModelOutput,
   SessionUpdateInput,
   SessionUpdateOutput,
+  SessionQueueInput,
+  SessionQueueOutput,
   SessionMoveInput,
   SessionMoveOutput,
   SessionPromptInput,
@@ -1116,6 +1118,18 @@ export function make(options: ClientOptions) {
               archived: input["archived"],
               projectV2ID: input["projectV2ID"],
             },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 404],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      queue: (input: SessionQueueInput, requestOptions?: RequestOptions) =>
+        request<SessionQueueOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/queue`,
+            body: { held: input["held"] },
             successStatus: 204,
             declaredStatuses: [400, 401, 404],
             empty: true,
