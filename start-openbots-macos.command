@@ -28,7 +28,15 @@ BUN=$(find_executable "$(command -v bun 2>/dev/null || true)" "$HOME/.bun/bin/bu
 # locations but never source shell configuration files.
 node_candidates() {
   printf '%s\n' "$(command -v node 2>/dev/null || true)"
-  printf '%s\n' /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.volta/bin/node" "$HOME/.local/share/fnm/aliases/default/bin/node"
+  # Homebrew installs a versioned formula under `opt/` without linking it as `node`, so a machine
+  # that only has `node@22` would otherwise look like it has no Node at all.
+  printf '%s\n' \
+    /opt/homebrew/opt/node@22/bin/node \
+    /usr/local/opt/node@22/bin/node \
+    /opt/homebrew/bin/node \
+    /usr/local/bin/node \
+    "$HOME/.volta/bin/node" \
+    "$HOME/.local/share/fnm/aliases/default/bin/node"
   printf '%s\n' "$HOME"/.nvm/versions/node/*/bin/node
   printf '%s\n' "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node
 }

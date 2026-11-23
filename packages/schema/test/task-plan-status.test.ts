@@ -24,10 +24,12 @@ const allowed: Readonly<Record<TaskPlan.Status, readonly TaskPlan.Status[]>> = {
   running: ["completed", "failed", "cancelled", "paused", "waiting_for_approval", "interrupted"],
   paused: ["ready", "waiting", "running", "waiting_for_approval", "cancelled", "interrupted"],
   completed: [],
-  failed: [],
+  // A person's retry is the one move out of settled work: the scheduler reopens the task as
+  // `ready` with a fresh attempt number, so the previous attempt's outcome is never reused.
+  failed: ["ready"],
   cancelled: [],
   skipped: [],
-  interrupted: [],
+  interrupted: ["ready"],
 }
 
 const statuses = Object.keys(allowed) as TaskPlan.Status[]
@@ -49,9 +51,18 @@ describe("TaskPlan unified status model", () => {
     for (const status of statuses) expect(TaskPlan.canTransition(status, status)).toBe(true)
   })
 
-  test("settled work never moves again", () => {
+  test("only an explicit retry reopens settled work", () => {
+    // Every automatic move out of a settled status is refused, so a late or duplicated
+    // completion can never revive work. `failed` and `interrupted` are the two statuses an
+    // accepted retry control may reopen, and it always returns them to `ready`.
     for (const settled of TaskPlan.Terminal) {
-      for (const status of statuses) expect(TaskPlan.canTransition(settled, status)).toBe(status === settled)
+      const reopened = settled === "failed" || settled === "interrupted" ? ["ready"] : []
+      for (const status of statuses)
+        expect([settled, status, TaskPlan.canTransition(settled, status)]).toEqual([
+          settled,
+          status,
+          status === settled || reopened.includes(status),
+        ])
     }
   })
 

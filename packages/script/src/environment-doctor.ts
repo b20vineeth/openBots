@@ -37,6 +37,9 @@ export type Check = {
   remediation: string
 }
 
+/** Absolute install root length above which Bun's Windows linker runs out of path headroom. */
+const INSTALL_PATH_BUDGET = 230
+
 export type Requirements = {
   /** Node range from the root `engines.node`, e.g. `>=22.12.0`. */
   node: string
@@ -441,6 +444,25 @@ export async function runDoctor(input: {
     reason: lockfile ? "the lockfile is the single dependency definition" : "bun.lock is missing",
     remediation: "Run `bun install --frozen-lockfile`; do not change the lockfile to work around a linker failure.",
   })
+
+  // Bun's copy-file linker creates a temporary name beside each destination, so a dependency whose
+  // vendored path already approaches MAX_PATH cannot be linked: the install installs every other
+  // package and reports only "Failed to install 1 package". Measured on Windows: an install root of
+  // 227 characters succeeds and one of 247 fails, so the budget keeps a wide margin below 260.
+  if (platform === "win32") {
+    const length = path.resolve(input.root).length
+    checks.push({
+      id: "install-path-length",
+      category: "dependencies",
+      requirement: "Install root path length",
+      detected: `${length} characters`,
+      expected: `<= ${INSTALL_PATH_BUDGET} characters on Windows`,
+      status: length <= INSTALL_PATH_BUDGET ? "pass" : "warn",
+      reason:
+        "a deeply nested worktree pushes vendored dependency paths past MAX_PATH, which fails only that one package",
+      remediation: `Move this worktree to a shorter path, then rerun \`bun install --frozen-lockfile\`.`,
+    })
+  }
 
   const consistency = probes.command("bun", ["install", "--frozen-lockfile", "--dry-run"])
   checks.push({

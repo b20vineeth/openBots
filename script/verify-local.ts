@@ -411,7 +411,7 @@ const steps: Step[] = [
     stage: 6,
     group: "integration",
     title: "Managed ripgrep and ordered search",
-    source: "test.yml / search",
+    source: "test.yml / search-platforms",
     plan: () => [
       {
         file: "bun",
@@ -637,7 +637,7 @@ const steps: Step[] = [
   },
 ]
 
-// The workflow's `search` job is not one of the twelve stages, so its step reports inside the integration
+// The workflow's `search-platforms` job is not one of the twelve stages, so its step reports inside the integration
 // stage; the existing search coverage is preserved without inventing a thirteenth stage.
 const selected = steps.filter((step) => groups.includes(step.group))
 

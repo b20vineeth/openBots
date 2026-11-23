@@ -1,0 +1,4659 @@
+{
+  "schemaVersion": 2,
+  "runId": "a0109876-084d-4509-93fe-0503d858d118",
+  "command": "bun run test:security",
+  "suiteVersion": 3,
+  "startedAt": "2026-11-23T06:58:43.501Z",
+  "finishedAt": "2026-11-23T07:01:27.112Z",
+  "durationMs": 163611,
+  "status": "PASS",
+  "exitCode": 0,
+  "git": {
+    "head": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "branch": "fix/OB-r09a-verified-baseline",
+    "dirty": 7,
+    "dirtyHash": "896bc1fbffaadfff22b11440da2474e0de043b378f4197b89d2933621b7e7b0c"
+  },
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "arch": "x64",
+    "bun": "1.4.4",
+    "node": "26.3.0",
+    "ci": false
+  },
+  "guard": {
+    "blocked": [],
+    "overridden": []
+  },
+  "scope": {
+    "selected": 6,
+    "total": 6
+  },
+  "selection": [
+    "credentials",
+    "isolation",
+    "mcp",
+    "permissions",
+    "sandbox",
+    "secrets-ipc"
+  ],
+  "skipBudget": 66,
+  "totals": {
+    "tests": 503,
+    "pass": 437,
+    "fail": 0,
+    "skip": 66
+  },
+  "suites": [
+    {
+      "id": "credentials",
+      "title": "Credentials at rest",
+      "limitations": [
+        "Key-store error paths inject the operating-system boundary, so they prove the driver's decisions; only the round-trip case in `credential-keystore.test.ts` reaches the host's real DPAPI or Keychain.",
+        "A widened key-file mode is reported by `permissionsAreOwnerOnly` and is not enforced here."
+      ],
+      "status": "pass",
+      "notes": [],
+      "skipBudget": 0,
+      "counts": {
+        "tests": 33,
+        "pass": 33,
+        "fail": 0,
+        "skip": 0
+      },
+      "durationMs": 8242,
+      "targets": [
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/credential-keystore.test.ts"
+          ],
+          "command": "bun test test/credential-keystore.test.ts",
+          "exitCode": 0,
+          "durationMs": 5360,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 11,
+            "pass": 11,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 95,
+              "name": "wraps the key with the platform store and reopens it for a later process",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 132,
+              "name": "reports a missing key instead of inventing one",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 156,
+              "name": "falls back to the file driver when macOS has no default keychain",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 188,
+              "name": "names an absent keychain when the probe answers with none",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 199,
+              "name": "reports a probe that could not run instead of calling it an absent keychain",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 210,
+              "name": "describes the fallback without creating the key or sending the storing command",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 221,
+              "name": "asks macOS for the default keychain once, however often storage is described",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 248,
+              "name": "keeps the record of a fallback for the next process",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 261,
+              "name": "keeps using the file-backed key without asking the keychain again",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 276,
+              "name": "kills a command that outlives its timeout instead of leaving it running",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-keystore.test.ts",
+              "line": 301,
+              "name": "records a store failure without the key the child may echo",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/credential-encryption.test.ts"
+          ],
+          "command": "bun test test/credential-encryption.test.ts",
+          "exitCode": 0,
+          "durationMs": 1008,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 16,
+            "pass": 16,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 57,
+              "name": "stores a credential as an envelope and reads it back",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 68,
+              "name": "uses a fresh nonce for every seal, even of the same value",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 78,
+              "name": "rejects a ciphertext opened with the wrong key",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 90,
+              "name": "rejects a modified authentication tag or ciphertext",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 117,
+              "name": "refuses an envelope from a version this build does not implement",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 127,
+              "name": "refuses a ciphertext replayed under another credential identity",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 139,
+              "name": "excludes an unreadable credential from listings without changing its fail-closed direct read",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 160,
+              "name": "reports every stored secret for scrubbing and drops it when the credential is removed",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 174,
+              "name": "keeps an oauth refresh replacement readable and drops the previous tokens",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 202,
+              "name": "survives concurrent updates to different credentials",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 221,
+              "name": "detects a plaintext row, encrypts it, and keeps it readable",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 241,
+              "name": "keeps a plaintext row when the key store cannot supply a key",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 266,
+              "name": "writes each row once and reports a second run as already migrated",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 286,
+              "name": "reports a write that could not be committed so the next run retries it",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 305,
+              "name": "reads an encrypted value written from a pre-v2.1 configuration field",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential-encryption.test.ts",
+              "line": 343,
+              "name": "waits for a credential operation instead of the service being built",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/credential.test.ts"
+          ],
+          "command": "bun test test/credential.test.ts",
+          "exitCode": 0,
+          "durationMs": 1874,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 6,
+            "pass": 6,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "credentials",
+              "file": "test/credential.test.ts",
+              "line": 20,
+              "name": "stores, updates, lists, and removes credentials",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential.test.ts",
+              "line": 51,
+              "name": "reads key form answers stored in configuration before v2.1 as metadata",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential.test.ts",
+              "line": 75,
+              "name": "publishes global events only for observable credential mutations",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential.test.ts",
+              "line": 142,
+              "name": "promotes the newest remaining legacy credential when the effective selection is removed",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential.test.ts",
+              "line": 193,
+              "name": "activates older credentials without affecting other integrations",
+              "status": "pass"
+            },
+            {
+              "suite": "credentials",
+              "file": "test/credential.test.ts",
+              "line": 232,
+              "name": "creates credentials with a requested ID without taking over the current selection",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isolation",
+      "title": "Project and session isolation",
+      "limitations": [
+        "A paired credential is limited to one project, and every session route compares the session's project with it (`sessionLocationLayer`); a session in another project answers as an unknown one.",
+        "Sessions created by the owner outside any project are refused to a project credential. Archive, restore, concurrent switching and session reassignment are exercised; a subagent invoked through a foreign session is not."
+      ],
+      "status": "pass",
+      "notes": [],
+      "skipBudget": 0,
+      "counts": {
+        "tests": 30,
+        "pass": 30,
+        "fail": 0,
+        "skip": 0
+      },
+      "durationMs": 27155,
+      "targets": [
+        {
+          "dir": "packages/server",
+          "files": [
+            "test/isolation.test.ts"
+          ],
+          "command": "bun test test/isolation.test.ts",
+          "exitCode": 0,
+          "durationMs": 2465,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 5,
+            "pass": 5,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "isolation",
+              "file": "test/isolation.test.ts",
+              "line": 77,
+              "name": "an unauthenticated client is refused and creates no session",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/isolation.test.ts",
+              "line": 115,
+              "name": "a session keeps the placement it was created with, whatever location asks",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/isolation.test.ts",
+              "line": 152,
+              "name": "listing is scoped by the filter, not by the requesting location",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/isolation.test.ts",
+              "line": 187,
+              "name": "an unknown session is refused and changes nothing",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/isolation.test.ts",
+              "line": 213,
+              "name": "a location that cannot be resolved is refused and leaves no session behind",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/server",
+          "files": [
+            "test/auth.test.ts"
+          ],
+          "command": "bun test test/auth.test.ts",
+          "exitCode": 0,
+          "durationMs": 123,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 7,
+            "pass": 7,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "isolation",
+              "file": "test/auth.test.ts",
+              "line": 32,
+              "name": "the server password authenticates the owner and nothing else",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/auth.test.ts",
+              "line": 44,
+              "name": "a signed owner credential verifies, expires, and is revoked by rotating the password",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/auth.test.ts",
+              "line": 59,
+              "name": "a project credential carries exactly its project, its identity and its expiry",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/auth.test.ts",
+              "line": 75,
+              "name": "version 1 tokens are refused rather than being assumed to be the owner",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/auth.test.ts",
+              "line": 87,
+              "name": "unknown versions, malformed structures and non-credential text are refused",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/auth.test.ts",
+              "line": 104,
+              "name": "claims cannot be widened without the signing key",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/auth.test.ts",
+              "line": 124,
+              "name": "a claim must round-trip through its own canonical JSON",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/server",
+          "files": [
+            "test/cors.test.ts"
+          ],
+          "command": "bun test test/cors.test.ts",
+          "exitCode": 0,
+          "durationMs": 148,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 2,
+            "pass": 2,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "isolation",
+              "file": "test/cors.test.ts",
+              "line": 4,
+              "name": "custom origins extend the defaults without allowing other origins",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/cors.test.ts",
+              "line": 18,
+              "name": "PTY origin checks use the same allowlist and retain same-host access",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/server",
+          "files": [
+            "test/permission-saved.test.ts"
+          ],
+          "command": "bun test test/permission-saved.test.ts",
+          "exitCode": 0,
+          "durationMs": 1541,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 1,
+            "pass": 1,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "isolation",
+              "file": "test/permission-saved.test.ts",
+              "line": 14,
+              "name": "edits saved permissions through PATCH",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/server",
+          "files": [
+            "test/project-scope.test.ts"
+          ],
+          "command": "bun test test/project-scope.test.ts",
+          "exitCode": 0,
+          "durationMs": 8923,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 5,
+            "pass": 5,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "isolation",
+              "file": "test/project-scope.test.ts",
+              "line": 95,
+              "name": "a scoped credential reaches its own project's sessions and cannot address another project's",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope.test.ts",
+              "line": 128,
+              "name": "a session outside any project is not reachable by a project credential",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope.test.ts",
+              "line": 152,
+              "name": "a scoped credential cannot read, list or repoint another project",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope.test.ts",
+              "line": 195,
+              "name": "source folders can only be changed by the owner",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope.test.ts",
+              "line": 219,
+              "name": "a scoped credential cannot move its session outside the project's folders",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/server",
+          "files": [
+            "test/project-scope-location.test.ts"
+          ],
+          "command": "bun test test/project-scope-location.test.ts",
+          "exitCode": 0,
+          "durationMs": 7239,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 5,
+            "pass": 5,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-location.test.ts",
+              "line": 89,
+              "name": "a scoped credential keeps its own project's folders, including nested ones",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-location.test.ts",
+              "line": 110,
+              "name": "a scoped credential cannot address another project's directory on any location route",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-location.test.ts",
+              "line": 141,
+              "name": "a directory named by header is authorized exactly like one named by query",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-location.test.ts",
+              "line": 159,
+              "name": "a directory outside every project is not a location a scoped credential owns",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-location.test.ts",
+              "line": 170,
+              "name": "the owner and the open local server still reach every directory",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/server",
+          "files": [
+            "test/project-scope-lifecycle.test.ts"
+          ],
+          "command": "bun test test/project-scope-lifecycle.test.ts",
+          "exitCode": 0,
+          "durationMs": 6716,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 5,
+            "pass": 5,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-lifecycle.test.ts",
+              "line": 85,
+              "name": "a scoped credential archives and restores only its own project",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-lifecycle.test.ts",
+              "line": 120,
+              "name": "a scoped credential cannot attach a new session to another project or another project's folders",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-lifecycle.test.ts",
+              "line": 161,
+              "name": "a scoped credential cannot reassign a session to a project it does not own",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-lifecycle.test.ts",
+              "line": 184,
+              "name": "a scoped credential cannot create a child session under another project's parent",
+              "status": "pass"
+            },
+            {
+              "suite": "isolation",
+              "file": "test/project-scope-lifecycle.test.ts",
+              "line": 217,
+              "name": "concurrent callers on different projects never see each other's sessions",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "title": "MCP and external tools",
+      "limitations": [
+        "Mocked MCP servers only; no live server or OAuth exchange is contacted.",
+        "MCP `isError` text reaches the model verbatim (C-1) — pinned by the suite, not fixed."
+      ],
+      "status": "pass",
+      "notes": [],
+      "skipBudget": 1,
+      "counts": {
+        "tests": 86,
+        "pass": 85,
+        "fail": 0,
+        "skip": 1
+      },
+      "durationMs": 9829,
+      "targets": [
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/mcp-security.test.ts"
+          ],
+          "command": "bun test test/mcp-security.test.ts",
+          "exitCode": 0,
+          "durationMs": 1416,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 14,
+            "pass": 14,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 187,
+              "name": "a read rule does not authorise an MCP tool",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 203,
+              "name": "a saved approval covers only its own server and tool",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 221,
+              "name": "a permission change between calls takes effect",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 238,
+              "name": "the approval request carries the session, agent and only the model input",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 262,
+              "name": "server identity is part of the permission action",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 278,
+              "name": "an unknown tool fails without contacting a server",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 289,
+              "name": "malformed arguments are rejected before the server is called",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 303,
+              "name": "valid arguments reach the server exactly as the model sent them",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 314,
+              "name": "concurrent calls keep their own approval request",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 338,
+              "name": "text cannot mint an approval or a saved rule",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 363,
+              "name": "malformed JSON text is returned as text instead of being decoded",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 376,
+              "name": "a large text payload is returned unchanged",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 391,
+              "name": "server error text is passed through verbatim and nothing else is added",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp-security.test.ts",
+              "line": 405,
+              "name": "records that two servers can share one sanitised action name (R-5)",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/mcp.test.ts"
+          ],
+          "command": "bun test test/mcp.test.ts",
+          "exitCode": 0,
+          "durationMs": 8413,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 72,
+            "pass": 71,
+            "fail": 0,
+            "skip": 1
+          },
+          "cases": [
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 561,
+              "name": "expose useful messages",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 571,
+              "name": "MCP tool names match V1 sanitization",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 576,
+              "name": "passes session IDs as MCP request metadata",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 613,
+              "name": "preserves output schema validation across paginated tool discovery",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 674,
+              "name": "retains output schemas across paginated MCP discovery",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 711,
+              "name": "accepts legacy MCP tools whose output schema is not a root object",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 736,
+              "name": "lists paginated prompts and invokes them through the MCP client",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 767,
+              "name": "spawns local MCP servers through the location environment",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 797,
+              "name": "reports a local MCP server as failed when the location has no execution plane",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 817,
+              "name": "rejects sends before the stdio transport is started",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 840,
+              "name": "joins concurrent stdio transport closes",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 862,
+              "name": "terminates MCP descendants after the wrapper exits successfully",
+              "status": "skip"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 900,
+              "name": "closes a stdio process that finishes spawning after close",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 958,
+              "name": "applies the configured MCP catalog timeout",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 980,
+              "name": "applies the configured MCP execution timeout",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1001,
+              "name": "applies the configured MCP execution timeout to prompts",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1022,
+              "name": "applies configured MCP timeouts to resource operations",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1067,
+              "name": "remote MCP code mode preference: direct tools",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1067,
+              "name": "remote MCP code mode preference: explicit remote code mode",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1067,
+              "name": "remote MCP code mode preference: explicit remote opt-out",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1067,
+              "name": "remote MCP code mode preference: portal opt-out",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: 400 with direct tools",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: 400 with empty user codemode",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: 400 with user codemode=false",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: 400 with user codemode=true",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: 401",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: 403",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: 501",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: direct tools",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: empty user codemode",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: user codemode=false",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1100,
+              "name": "does not retry MCP beyond the query fallback: user codemode=true",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1121,
+              "name": "reconnects and retries a tool call after the MCP session expires",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1153,
+              "name": "exposes every connection operation",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1153,
+              "name": "exposes every connection operation",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1193,
+              "name": "lists, reads, and reports MCP resource changes",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1242,
+              "name": "does not reconnect an SSE stream after a JSON-RPC error response",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1278,
+              "name": "skips MCP resource requests when the capability is absent",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1311,
+              "name": "accepts empty MCP elicitations without creating forms",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1330,
+              "name": "acknowledges completed MCP URL elicitations without returning internal content",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1359,
+              "name": "cancels MCP elicitation forms when the server gives up on them",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1383,
+              "name": "settles modern MCP URL elicitations when the user confirms",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1414,
+              "name": "loads and reads MCP resources",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1465,
+              "name": "discovers and reads MCP resources through Code Mode",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1611,
+              "name": "adds, disconnects, and reconnects MCP servers at runtime",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1671,
+              "name": "merges MCP defaults into the winning configured server without changing runtime overrides",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1741,
+              "name": "manages live MCP servers entirely through scoped transforms",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1793,
+              "name": "restores runtime MCP config when a transform is disposed",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1828,
+              "name": "isolates nested configured MCP mutations and reconciles them",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1855,
+              "name": "batches MCP transforms without connecting intermediate configurations",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1890,
+              "name": "reconciles only changed MCP server config",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 1980,
+              "name": "keeps MCP config snapshots stable during an in-flight replacement",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2048,
+              "name": "discards in-flight and queued MCP notifications after its layer closes",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2109,
+              "name": "is not undone by the queued startup",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2109,
+              "name": "is not undone by the queued startup",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2155,
+              "name": "serializes concurrent MCP lifecycle operations",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2203,
+              "name": "preserves plugin transforms through MCP catalog updates",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2350,
+              "name": "coalesces queued MCP tool notifications after initial registration",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2391,
+              "name": "advertises MCP output schemas to Code Mode",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2414,
+              "name": "forwards the invoking session through direct and Code Mode MCP tools",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2464,
+              "name": "returns content-only MCP results through Code Mode",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2493,
+              "name": "parses JSON text results from MCP tools without an output schema",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2526,
+              "name": "advertises MCP tools directly when Code Mode is disabled for the server",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2541,
+              "name": "fails the call when MCP reports isError",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2560,
+              "name": "preserves MCP text and media content for the model",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2582,
+              "name": "decodes text blobs and saves other MCP blobs instead of attaching them",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2607,
+              "name": "waits for permission before calling an MCP tool",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2652,
+              "name": "does not call MCP when permission is blocked",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2683,
+              "name": "integration policy denies MCP startup (legacy)",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2683,
+              "name": "integration policy denies MCP startup (modern)",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2720,
+              "name": "revokes and restores a connected MCP through config policy",
+              "status": "pass"
+            },
+            {
+              "suite": "mcp",
+              "file": "test/mcp.test.ts",
+              "line": 2720,
+              "name": "revokes and restores a connected MCP through organization policy",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permissions",
+      "title": "Permissions and approvals",
+      "limitations": [
+        "Approval replies are synthetic; no approval is exercised through the UI.",
+        "`Permission.assert` with an empty resource list still allows (DEF-WP17-02-1, D-WP17-4)."
+      ],
+      "status": "pass",
+      "notes": [],
+      "skipBudget": 0,
+      "counts": {
+        "tests": 144,
+        "pass": 144,
+        "fail": 0,
+        "skip": 0
+      },
+      "durationMs": 5599,
+      "targets": [
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/permission-regression.test.ts"
+          ],
+          "command": "bun test test/permission-regression.test.ts",
+          "exitCode": 0,
+          "durationMs": 1235,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 23,
+            "pass": 23,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 150,
+              "name": "does not treat a read approval as authorization to edit",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 163,
+              "name": "keeps saved approvals out of projects they were not granted to",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 185,
+              "name": "does not leak session rules into another session",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 208,
+              "name": "fails closed for a session that does not exist",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 219,
+              "name": "declines and denies every request after shutdown",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 231,
+              "name": "dies instead of approving a duplicate pending request id",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 246,
+              "name": "does not carry a pending approval across a rule change",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 264,
+              "name": "does not reuse a saved approval for another spelling or prefix (R-2)",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 289,
+              "name": "ignores a stored whole-home external grant (P0-1)",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 314,
+              "name": "refuses an assertion that names no resources (DEF-WP17-02-1)",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 328,
+              "name": "blocks dispatch for an agent that forbids the subagent action",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 365,
+              "name": "resolves only the request named in the reply",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 381,
+              "name": "does not replay a once approval for a later call",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 395,
+              "name": "does not approve a new request by replaying a stale id (R-12)",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 413,
+              "name": "rejects a reply for an unknown request without granting anything",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 428,
+              "name": "saves exactly the approved resources and no other target",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 448,
+              "name": "keeps concurrent session requests isolated",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 466,
+              "name": "declines with feedback without saving an approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 483,
+              "name": "rejects every pending request in the session when one is rejected",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 495,
+              "name": "terminalizes a pending approval when its execution is cancelled",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 527,
+              "name": "refuses an approval that arrives after its execution was cancelled",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 543,
+              "name": "answers one approval submission only once",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-regression.test.ts",
+              "line": 559,
+              "name": "asks and answers a new approval after a cancellation",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/permission-boundary.test.ts"
+          ],
+          "command": "bun test test/permission-boundary.test.ts",
+          "exitCode": 0,
+          "durationMs": 970,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 3,
+            "pass": 3,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "permissions",
+              "file": "test/permission-boundary.test.ts",
+              "line": 155,
+              "name": "denied edit leaves the filesystem untouched",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-boundary.test.ts",
+              "line": 170,
+              "name": "writes when the permission guard is bypassed",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission-boundary.test.ts",
+              "line": 183,
+              "name": "allowed edit writes exactly one target",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/permission.test.ts"
+          ],
+          "command": "bun test test/permission.test.ts",
+          "exitCode": 0,
+          "durationMs": 2265,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 109,
+            "pass": 109,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 101,
+              "name": "returns the evaluated effect and only queues prompts",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 116,
+              "name": "evaluates against an explicit agent",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 139,
+              "name": "allows and denies from explicit rules without asking",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 151,
+              "name": "matches Windows rule resources against slash-normalized file access resources",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 159,
+              "name": "allows managed output reads without granting external directory access",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 174,
+              "name": "uses build permissions when the Session agent is omitted",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 200,
+              "name": "denies omitted-agent permissions when no primary default agent exists",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 222,
+              "name": "evaluates bash with the normal configured-rule semantics",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 235,
+              "name": "merges session rules after agent rules and before saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 263,
+              "name": "uses saved bash approvals while preserving configured deny precedence",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 284,
+              "name": "resolves an asked permission once",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 299,
+              "name": "drops undefined metadata values so pending requests encode as JSON",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 327,
+              "name": "defects when an asked permission is declined",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 345,
+              "name": "stores and removes saved resources for a project",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 377,
+              "name": "edits saved approvals and enforces the edited rule",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 410,
+              "name": "skips pending auto-approval after always for configured deny",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 410,
+              "name": "skips pending auto-approval after always for missing Session",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect followed by a command: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect followed by a command: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect followed by a command: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect followed by a command: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect followed by a command: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect followed by a command: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect with an approved command substitution: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect with an approved command substitution: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect with an approved command substitution: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect with an approved command substitution: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect with an approved command substitution: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "assignment redirect with an approved command substitution: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "coprocess command preserves wrapper approvals: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "coprocess command preserves wrapper approvals: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "coprocess command preserves wrapper approvals: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "coprocess command preserves wrapper approvals: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "coprocess command preserves wrapper approvals: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "coprocess command preserves wrapper approvals: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "declarations and unset: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "declarations and unset: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "declarations and unset: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "declarations and unset: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "declarations and unset: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "declarations and unset: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export retains checks on the command substitution: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export retains checks on the command substitution: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export retains checks on the command substitution: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export retains checks on the command substitution: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export retains checks on the command substitution: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export retains checks on the command substitution: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export with an approved command substitution: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export with an approved command substitution: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export with an approved command substitution: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export with an approved command substitution: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export with an approved command substitution: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "export with an approved command substitution: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "PowerShell equals-joined argument: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "PowerShell equals-joined argument: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "PowerShell equals-joined argument: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "PowerShell equals-joined argument: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "PowerShell equals-joined argument: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "PowerShell equals-joined argument: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a conditional list: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a conditional list: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a conditional list: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a conditional list: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a conditional list: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a conditional list: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a pipeline: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a pipeline: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a pipeline: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a pipeline: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a pipeline: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "redirect after a pipeline: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "standalone PowerShell scriptblock caller: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "standalone PowerShell scriptblock caller: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "standalone PowerShell scriptblock caller: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "standalone PowerShell scriptblock caller: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "standalone PowerShell scriptblock caller: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "standalone PowerShell scriptblock caller: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "substitution in a saved prefix: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "substitution in a saved prefix: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "substitution in a saved prefix: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "substitution in a saved prefix: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "substitution in a saved prefix: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "substitution in a saved prefix: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "tab-separated PowerShell command: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "tab-separated PowerShell command: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "tab-separated PowerShell command: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "tab-separated PowerShell command: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "tab-separated PowerShell command: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "tab-separated PowerShell command: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "timed command preserves wrapper approvals: configured deny despite saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "timed command preserves wrapper approvals: exact configured approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "timed command preserves wrapper approvals: exact saved approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "timed command preserves wrapper approvals: no approval",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "timed command preserves wrapper approvals: saved command approvals",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 624,
+              "name": "timed command preserves wrapper approvals: saved wildcard",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "assignment redirect prefix: always allow from legacy, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "assignment redirect prefix: always allow from native, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "numeric AWS option prefix: always allow from legacy, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "numeric AWS option prefix: always allow from native, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "numeric npm script prefix: always allow from legacy, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "numeric npm script prefix: always allow from native, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "PowerShell tab prefix: always allow from legacy, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "PowerShell tab prefix: always allow from native, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "redirect prefix: always allow from legacy, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "redirect prefix: always allow from native, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "substitution prefix: always allow from legacy, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 746,
+              "name": "substitution prefix: always allow from native, then use either parser",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 793,
+              "name": "reuses one snapshot until a stored answer changes",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/permission.test.ts",
+              "line": 819,
+              "name": "reads across projects without reusing one project's snapshot",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/tool-write.test.ts"
+          ],
+          "command": "bun test test/tool-write.test.ts",
+          "exitCode": 0,
+          "durationMs": 1129,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 9,
+            "pass": 9,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 119,
+              "name": "registers and creates a relative file through FileMutation once",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 161,
+              "name": "formats the committed file",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 181,
+              "name": "overwrites a relative existing file and reports that it wrote the file",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 215,
+              "name": "preserves exactly one BOM when overwriting existing files",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 246,
+              "name": "accepts an absolute file path inside the active Location",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 267,
+              "name": "writes an external symlink target with only its in-location permission",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 302,
+              "name": "approves an explicit external absolute path before edit",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 345,
+              "name": "saves external directory approval for exactly the approved directory",
+              "status": "pass"
+            },
+            {
+              "suite": "permissions",
+              "file": "test/tool-write.test.ts",
+              "line": 379,
+              "name": "does not write when external_directory or edit approval is denied",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sandbox",
+      "title": "File-system and command sandbox",
+      "limitations": [
+        "A symlink inside the worktree may resolve outside it without external approval (D-WP17-1) — pinned as current behaviour.",
+        "POSIX-only cases skip on Windows; the budgets below record how many and why."
+      ],
+      "status": "pass",
+      "notes": [],
+      "skipBudget": 65,
+      "counts": {
+        "tests": 185,
+        "pass": 120,
+        "fail": 0,
+        "skip": 65
+      },
+      "durationMs": 111353,
+      "targets": [
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/file-access-escape.test.ts"
+          ],
+          "command": "bun test test/file-access-escape.test.ts",
+          "exitCode": 0,
+          "durationMs": 729,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 17,
+            "pass": 15,
+            "fail": 0,
+            "skip": 2
+          },
+          "cases": [
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 76,
+              "name": "keeps an in-workspace read internal and asks for read only",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 102,
+              "name": "normalises traversal that stays inside the workspace",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 118,
+              "name": "requires external approval for traversal that leaves the workspace",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 138,
+              "name": "requires external approval for an absolute path outside the workspace",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 152,
+              "name": "does not treat a sibling directory sharing a prefix as internal",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 168,
+              "name": "does not assert read when the external directory is denied",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 188,
+              "name": "asserts the external directory before the read, and stops when read is denied",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 206,
+              "name": "resolves a prospective in-workspace path without reading it",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 223,
+              "name": "keeps spaces, unicode and mixed separators inside the workspace",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 244,
+              "name": "requires external approval for a symlinked file outside the workspace",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 263,
+              "name": "requires external approval for a symlinked directory outside the workspace",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 281,
+              "name": "requires external approval for an NTFS junction outside the workspace",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 299,
+              "name": "normalises drive-letter and UNC inputs before deciding containment",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 320,
+              "name": "separates two workspace trees for the same absolute path",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 350,
+              "name": "scopes the external approval to the escaping directory, not the workspace",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 369,
+              "name": "scopes a saved external grant to the approved directory, not the checkout above it",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-escape.test.ts",
+              "line": 394,
+              "name": "removes its temporary workspace after use",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/file-access-path.test.ts"
+          ],
+          "command": "bun test test/file-access-path.test.ts",
+          "exitCode": 0,
+          "durationMs": 615,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 20,
+            "pass": 20,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 38,
+              "name": "resolves an active relative existing file target",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 55,
+              "name": "resolves an active relative prospective file target",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 69,
+              "name": "requires external-directory authorization for a relative lexical escape",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 87,
+              "name": "allows a relative path outside the Location but inside the project worktree",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 103,
+              "name": "does not treat a filesystem-root project sentinel as an internal boundary",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 115,
+              "name": "requires external approval for a prospective target below an external link",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 132,
+              "name": "follows an in-location symlink using ordinary filesystem semantics",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 150,
+              "name": "accepts an explicit absolute in-location target without external approval",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 165,
+              "name": "requires external-directory authorization for an explicit external absolute target",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 186,
+              "name": "resolves an existing external file target",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 201,
+              "name": "uses an explicit file kind without treating an existing directory as the target boundary",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 216,
+              "name": "authorizes prospective external descendants at their lexical parent",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 233,
+              "name": "ignores unknown path input fields",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 239,
+              "name": "expands a leading tilde against the home directory",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 254,
+              "name": "normalizes Windows shell drive path /C:/Users/aiden/notes.md before resolution",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 254,
+              "name": "normalizes Windows shell drive path /c/Users/aiden/notes.md before resolution",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 254,
+              "name": "normalizes Windows shell drive path /cygdrive/c/Users/aiden/notes.md before resolution",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 254,
+              "name": "normalizes Windows shell drive path /mnt/c/Users/aiden/notes.md before resolution",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 260,
+              "name": "resolves a tilde path as an external home target",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/file-access-path.test.ts",
+              "line": 278,
+              "name": "treats a tilde path as in-location when the location is home",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/shell-authorization.test.ts"
+          ],
+          "command": "bun test test/shell-authorization.test.ts",
+          "exitCode": 0,
+          "durationMs": 3196,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 8,
+            "pass": 8,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 194,
+              "name": "a denied command never reaches the shell service",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 207,
+              "name": "a command awaiting approval does not spawn until it is answered",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 235,
+              "name": "a denied external working directory never reaches the shell service",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 254,
+              "name": "a rejected external working directory never reaches the shell service",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 286,
+              "name": "a missing working directory fails before any process starts",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 308,
+              "name": "legacy: a launcher payload is part of the approved resource",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 308,
+              "name": "native: a launcher payload is part of the approved resource",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/shell-authorization.test.ts",
+              "line": 325,
+              "name": "records that an always approval is the launcher wildcard, not the payload",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/tool-shell.test.ts"
+          ],
+          "command": "bun test test/tool-shell.test.ts",
+          "exitCode": 0,
+          "durationMs": 106813,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 140,
+            "pass": 77,
+            "fail": 0,
+            "skip": 63
+          },
+          "cases": [
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 312,
+              "name": "legacy: declarations reuse approvals while substitutions retain reject/once/always behavior",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 312,
+              "name": "native: declarations reuse approvals while substitutions retain reject/once/always behavior",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 384,
+              "name": "legacy: pipeline redirect preserves exact approval and denial despite broad saved approval",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 384,
+              "name": "native: pipeline redirect preserves exact approval and denial despite broad saved approval",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 421,
+              "name": "legacy: external-directory rejection stops execution before a workspace marker is written",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 421,
+              "name": "native: external-directory rejection stops execution before a workspace marker is written",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 461,
+              "name": "legacy: a numeric symlink operand still reaches outside without an external-directory prompt",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 461,
+              "name": "native: a numeric symlink operand still reaches outside without an external-directory prompt",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 494,
+              "name": "legacy: a continued directory operand asks for the wrong path and misses the destination deny",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 494,
+              "name": "native: a continued directory operand asks for the wrong path and misses the destination deny",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 547,
+              "name": "legacy: a nested deny prevents the substitution from running",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 547,
+              "name": "native: a nested deny prevents the substitution from running",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 578,
+              "name": "legacy: conditional substitutions respect always",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 578,
+              "name": "legacy: conditional substitutions respect once",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 578,
+              "name": "legacy: conditional substitutions respect reject",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 578,
+              "name": "native: conditional substitutions respect always",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 578,
+              "name": "native: conditional substitutions respect once",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 578,
+              "name": "native: conditional substitutions respect reject",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "bash legacy equivalent: printf %s \"$(probe() case value in value) printf hello;; esac; probe)\"",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "bash legacy equivalent: probe() for value in a b; do printf %s \"$value\"; done; probe",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "bash native: printf %s \"$(probe() case value in value) printf hello;; esac; probe)\"",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "bash native: probe() for value in a b; do printf %s \"$value\"; done; probe",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "zsh legacy equivalent: for value ($(printf a)) do printf %s \"$value\"; done",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "zsh legacy equivalent: for value (a b) { printf %s \"$value\"; }",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "zsh legacy equivalent: for value (a b) printf %s \"$value\"",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "zsh native: for value ($(printf a)) do printf %s \"$value\"; done",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "zsh native: for value (a b) { printf %s \"$value\"; }",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 658,
+              "name": "zsh native: for value (a b) printf %s \"$value\"",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash legacy: ANSI-C quoting reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash legacy: arithmetic statement reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash legacy: function and case reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash legacy: heredoc substitution reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash legacy: loop with a conditional reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash legacy: parameter fallback reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash legacy: quoted heredoc reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash native: ANSI-C quoting reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash native: arithmetic statement reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash native: function and case reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash native: heredoc substitution reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash native: loop with a conditional reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash native: parameter fallback reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "bash native: quoted heredoc reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh legacy: ANSI-C quoting reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh legacy: arithmetic statement reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh legacy: function and case reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh legacy: heredoc substitution reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh legacy: loop with a conditional reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh legacy: parameter fallback reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh legacy: quoted heredoc reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh native: ANSI-C quoting reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh native: arithmetic statement reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh native: function and case reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh native: heredoc substitution reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh native: loop with a conditional reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh native: parameter fallback reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 726,
+              "name": "zsh native: quoted heredoc reuses existing approvals",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 754,
+              "name": "bash legacy: a loop body deny prevents execution",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 754,
+              "name": "bash native: a loop body deny prevents execution",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 754,
+              "name": "zsh legacy: a loop body deny prevents execution",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 754,
+              "name": "zsh native: a loop body deny prevents execution",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: $value = \"hello\"; Write-Output $value",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: foreach ($value in @('hello')) { Write-Output $value }",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: ForEach-Object { Write-Output hello }",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: function Show-Value { Write-Output hello }; Show-Value",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: if ($true) { Write-Output hello } else { Write-Output other }",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: Write-Output \"$(Write-Output hello)\"",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: Write-Output @'&#10;hello&#10;'@",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell legacy: ordinary syntax reuses approvals: Write-Output `&#10;  hello",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: $value = \"hello\"; Write-Output $value",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: foreach ($value in @('hello')) { Write-Output $value }",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: ForEach-Object { Write-Output hello }",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: function Show-Value { Write-Output hello }; Show-Value",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: if ($true) { Write-Output hello } else { Write-Output other }",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: Write-Output \"$(Write-Output hello)\"",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: Write-Output @'&#10;hello&#10;'@",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 799,
+              "name": "PowerShell native: ordinary syntax reuses approvals: Write-Output `&#10;  hello",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 833,
+              "name": "PowerShell native: always allow covers repeat execution and preserves exact deny: & 'Write-Output' hello",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 833,
+              "name": "PowerShell native: always allow covers repeat execution and preserves exact deny: Write-Output `&#10;  hello",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 833,
+              "name": "PowerShell native: always allow covers repeat execution and preserves exact deny: Write-Output&#9;hello",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 870,
+              "name": "returns both parallel CodeMode shell results",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 907,
+              "name": "registers and returns real successful output from the active Location",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 952,
+              "name": "uses the session environment instead of the server environment",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 982,
+              "name": "identifies agent shell commands without inheriting a stale session ID",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1011,
+              "name": "preserves an outer AI_AGENT marker in agent shell commands",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1034,
+              "name": "resolves a relative workdir from the active Location",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1077,
+              "name": "reports a missing workdir",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1103,
+              "name": "permissions compound commands separately",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1129,
+              "name": "captures stderr-only and mixed stdout/stderr output",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1154,
+              "name": "rejects a workdir that stops being a directory during approval",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1187,
+              "name": "approves an explicit external workdir before shell execution",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1215,
+              "name": "deduplicates external directory approvals across workdir and directory-change commands",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1248,
+              "name": "approves an expanded external home directory",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1277,
+              "name": "runs an approved bounded external directory with least-privilege grants",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1307,
+              "name": "does not execute after external-directory or shell denial",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1333,
+              "name": "exposes malformed native syntax without fallback or partial execution",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1378,
+              "name": "enables portable shell scanner by default on local and dev channels with config override",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1454,
+              "name": "preserves arithmetic and directory permissions with scanner flag on and off in sh",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1454,
+              "name": "preserves arithmetic and directory permissions with scanner flag on and off in zsh",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1507,
+              "name": "keeps non-zero exits useful",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1530,
+              "name": "truncates the model view and points at the saved output file when output overflows",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1557,
+              "name": "uses configured line limits",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1586,
+              "name": "reports the shell ID for a running command",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1617,
+              "name": "reports shell ID progress once",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1640,
+              "name": "returns the shell id for a background command",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1692,
+              "name": "preserves a background command's non-zero exit",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1730,
+              "name": "persists a silent command that finishes before backgrounding",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1772,
+              "name": "refuses an identical command after the configured failures and keeps other commands runnable",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1805,
+              "name": "updates and clears a running shell timeout",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1847,
+              "name": "escalates a shell timeout when the ready process ignores SIGTERM",
+              "status": "skip"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 1928,
+              "name": "backgrounds a foreground command when the session is signaled",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2122,
+              "name": "takes no drive letter when the policy denies the command",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2140,
+              "name": "takes no drive letter for a working directory that does not exist",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2157,
+              "name": "releases the drive when the tool call is cancelled during startup",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2180,
+              "name": "releases the drive when initialization times out",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2198,
+              "name": "takes no drive letter when the launcher cannot be verified",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2238,
+              "name": "releases only the cancelled execution's drive when two run concurrently",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2269,
+              "name": "reads an authorized workspace file through AppContainer",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2288,
+              "name": "writes an authorized workspace file through AppContainer",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2304,
+              "name": "executes in a workspace whose path contains spaces",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2320,
+              "name": "executes in a workspace whose name is not ASCII",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2336,
+              "name": "reads a file whose name is not ASCII",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2351,
+              "name": "passes non-ASCII command arguments through the launcher",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2378,
+              "name": "runs an executable whose path contains spaces",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2396,
+              "name": "combines spaces and non-ASCII in one workspace and file name",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2411,
+              "name": "refuses an outside path that also has spaces and non-ASCII bytes",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2427,
+              "name": "resolves relative paths through a confined PowerShell working directory",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2448,
+              "name": "denies reading a protected file",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2462,
+              "name": "denies writing a protected file and leaves it absent",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2476,
+              "name": "denies reading another project's files",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2490,
+              "name": "denies a junction that points outside the workspace",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2504,
+              "name": "applies a read-only policy: reads succeed and writes are denied",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2519,
+              "name": "does not pass an environment secret into the sandbox",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2540,
+              "name": "enforces a timeout by terminating the job",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2556,
+              "name": "reports the launcher timeout exit code for a host-fired deadline",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2576,
+              "name": "cancels the complete job when the tool call is interrupted",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2597,
+              "name": "runs concurrent executions without sharing output or cancellation",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2620,
+              "name": "revoking a session terminates its running execution",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2642,
+              "name": "refuses to launch a command the revoked policy denies",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2662,
+              "name": "fails closed when the launcher is missing instead of running unrestricted",
+              "status": "pass"
+            },
+            {
+              "suite": "sandbox",
+              "file": "test/tool-shell.test.ts",
+              "line": 2695,
+              "name": "fails closed when the launcher is corrupted instead of running unrestricted",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "secrets-ipc",
+      "title": "Secrets and Electron IPC",
+      "limitations": [
+        "Redaction is pattern-based for known credential shapes; entropy detection is out of scope (D-WP17-3).",
+        "Electron `webPreferences`, snapshot-frame guards and navigation denial need an Electron runtime and are not covered here.",
+        "`ErrorSummary` keeps provider text and its consumers log it unredacted (S-1, D-WP17-6)."
+      ],
+      "status": "pass",
+      "notes": [],
+      "skipBudget": 0,
+      "counts": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "skip": 0
+      },
+      "durationMs": 1402,
+      "targets": [
+        {
+          "dir": "packages/core",
+          "files": [
+            "test/secret-surfaces.test.ts"
+          ],
+          "command": "bun test test/secret-surfaces.test.ts",
+          "exitCode": 0,
+          "durationMs": 992,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 9,
+            "pass": 9,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 71,
+              "name": "masks provider key shapes",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 84,
+              "name": "masks key-value secrets while keeping the key name",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 93,
+              "name": "strips terminal escapes and control characters",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 105,
+              "name": "leaves ordinary text intact and collapses whitespace",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 112,
+              "name": "a summary keeps provider text, so the reporting boundary must redact it",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 123,
+              "name": "lists only the sessions of the requested project",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 135,
+              "name": "counts only the sessions of the requested project",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 144,
+              "name": "returns nothing for a project that does not exist",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "test/secret-surfaces.test.ts",
+              "line": 153,
+              "name": "looks a session up by id only, so the protocol boundary owns authorization",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/desktop",
+          "files": [
+            "src/main/ipc-security.test.ts"
+          ],
+          "command": "bun test src/main/ipc-security.test.ts",
+          "exitCode": 0,
+          "durationMs": 196,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 6,
+            "pass": 6,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-security.test.ts",
+              "line": 62,
+              "name": "rejects an unknown RPC tag without running a handler and keeps the port usable",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-security.test.ts",
+              "line": 76,
+              "name": "rejects a malformed payload before the handler runs",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-security.test.ts",
+              "line": 90,
+              "name": "drops the sender binding when the renderer port closes",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-security.test.ts",
+              "line": 111,
+              "name": "keeps two renderer ports independent under concurrent traffic",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-security.test.ts",
+              "line": 133,
+              "name": "the preload bridge exposes only the documented keys",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-security.test.ts",
+              "line": 152,
+              "name": "a window id cannot escape the window data file name",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/desktop",
+          "files": [
+            "src/main/ipc-transport.test.ts"
+          ],
+          "command": "bun test src/main/ipc-transport.test.ts",
+          "exitCode": 0,
+          "durationMs": 151,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 3,
+            "pass": 3,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-transport.test.ts",
+              "line": 13,
+              "name": "decodes renderer payloads whose optional fields are undefined",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-transport.test.ts",
+              "line": 46,
+              "name": "omitting undefined fields leaves bytes and defined values alone",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/ipc-transport.test.ts",
+              "line": 57,
+              "name": "keeps multiple renderer ports independent",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/desktop",
+          "files": [
+            "src/main/service/sidecar-credentials.test.ts"
+          ],
+          "command": "bun test src/main/service/sidecar-credentials.test.ts",
+          "exitCode": 0,
+          "durationMs": 20,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 2,
+            "pass": 2,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/service/sidecar-credentials.test.ts",
+              "line": 11,
+              "name": "adds the Basic credential only for the sidecar origin",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/service/sidecar-credentials.test.ts",
+              "line": 21,
+              "name": "hands the renderer the origin only",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/desktop",
+          "files": [
+            "src/main/windows/headers.test.ts"
+          ],
+          "command": "bun test src/main/windows/headers.test.ts",
+          "exitCode": 0,
+          "durationMs": 21,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 3,
+            "pass": 3,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/windows/headers.test.ts",
+              "line": 5,
+              "name": "keeps the server's exact allow-headers list so Chromium can reuse the cached preflight",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/windows/headers.test.ts",
+              "line": 20,
+              "name": "fills CORS headers for servers that send none, naming authorization explicitly",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/windows/headers.test.ts",
+              "line": 28,
+              "name": "adds the crash-report document policy only to renderer documents",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "dir": "packages/desktop",
+          "files": [
+            "src/main/files/external-url.test.ts"
+          ],
+          "command": "bun test src/main/files/external-url.test.ts",
+          "exitCode": 0,
+          "durationMs": 22,
+          "timedOut": false,
+          "junit": true,
+          "counts": {
+            "tests": 2,
+            "pass": 2,
+            "fail": 0,
+            "skip": 0
+          },
+          "cases": [
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/files/external-url.test.ts",
+              "line": 7,
+              "name": "opens only web and mail URLs externally",
+              "status": "pass"
+            },
+            {
+              "suite": "secrets-ipc",
+              "file": "src/main/files/external-url.test.ts",
+              "line": 16,
+              "name": "resolves only local file URLs",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "failures": [],
+  "skipped": [
+    {
+      "suite": "sandbox",
+      "file": "test/file-access-escape.test.ts",
+      "line": 244,
+      "name": "requires external approval for a symlinked file outside the workspace",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/file-access-escape.test.ts",
+      "line": 263,
+      "name": "requires external approval for a symlinked directory outside the workspace",
+      "status": "skip"
+    },
+    {
+      "suite": "mcp",
+      "file": "test/mcp.test.ts",
+      "line": 862,
+      "name": "terminates MCP descendants after the wrapper exits successfully",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 312,
+      "name": "legacy: declarations reuse approvals while substitutions retain reject/once/always behavior",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 312,
+      "name": "native: declarations reuse approvals while substitutions retain reject/once/always behavior",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 384,
+      "name": "legacy: pipeline redirect preserves exact approval and denial despite broad saved approval",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 384,
+      "name": "native: pipeline redirect preserves exact approval and denial despite broad saved approval",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 421,
+      "name": "legacy: external-directory rejection stops execution before a workspace marker is written",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 421,
+      "name": "native: external-directory rejection stops execution before a workspace marker is written",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 461,
+      "name": "legacy: a numeric symlink operand still reaches outside without an external-directory prompt",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 461,
+      "name": "native: a numeric symlink operand still reaches outside without an external-directory prompt",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 494,
+      "name": "legacy: a continued directory operand asks for the wrong path and misses the destination deny",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 494,
+      "name": "native: a continued directory operand asks for the wrong path and misses the destination deny",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 547,
+      "name": "legacy: a nested deny prevents the substitution from running",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 547,
+      "name": "native: a nested deny prevents the substitution from running",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 578,
+      "name": "legacy: conditional substitutions respect always",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 578,
+      "name": "legacy: conditional substitutions respect once",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 578,
+      "name": "legacy: conditional substitutions respect reject",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 578,
+      "name": "native: conditional substitutions respect always",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 578,
+      "name": "native: conditional substitutions respect once",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 578,
+      "name": "native: conditional substitutions respect reject",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "bash legacy equivalent: printf %s \"$(probe() case value in value) printf hello;; esac; probe)\"",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "bash legacy equivalent: probe() for value in a b; do printf %s \"$value\"; done; probe",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "bash native: printf %s \"$(probe() case value in value) printf hello;; esac; probe)\"",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "bash native: probe() for value in a b; do printf %s \"$value\"; done; probe",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "zsh legacy equivalent: for value ($(printf a)) do printf %s \"$value\"; done",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "zsh legacy equivalent: for value (a b) { printf %s \"$value\"; }",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "zsh legacy equivalent: for value (a b) printf %s \"$value\"",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "zsh native: for value ($(printf a)) do printf %s \"$value\"; done",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "zsh native: for value (a b) { printf %s \"$value\"; }",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 658,
+      "name": "zsh native: for value (a b) printf %s \"$value\"",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash legacy: ANSI-C quoting reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash legacy: arithmetic statement reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash legacy: function and case reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash legacy: heredoc substitution reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash legacy: loop with a conditional reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash legacy: parameter fallback reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash legacy: quoted heredoc reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash native: ANSI-C quoting reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash native: arithmetic statement reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash native: function and case reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash native: heredoc substitution reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash native: loop with a conditional reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash native: parameter fallback reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "bash native: quoted heredoc reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh legacy: ANSI-C quoting reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh legacy: arithmetic statement reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh legacy: function and case reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh legacy: heredoc substitution reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh legacy: loop with a conditional reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh legacy: parameter fallback reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh legacy: quoted heredoc reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh native: ANSI-C quoting reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh native: arithmetic statement reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh native: function and case reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh native: heredoc substitution reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh native: loop with a conditional reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh native: parameter fallback reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 726,
+      "name": "zsh native: quoted heredoc reuses existing approvals",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 754,
+      "name": "bash legacy: a loop body deny prevents execution",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 754,
+      "name": "bash native: a loop body deny prevents execution",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 754,
+      "name": "zsh legacy: a loop body deny prevents execution",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 754,
+      "name": "zsh native: a loop body deny prevents execution",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 1454,
+      "name": "preserves arithmetic and directory permissions with scanner flag on and off in sh",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 1454,
+      "name": "preserves arithmetic and directory permissions with scanner flag on and off in zsh",
+      "status": "skip"
+    },
+    {
+      "suite": "sandbox",
+      "file": "test/tool-shell.test.ts",
+      "line": 1847,
+      "name": "escalates a shell timeout when the ready process ignores SIGTERM",
+      "status": "skip"
+    }
+  ],
+  "missing": [],
+  "unsupported": [
+    "Electron runtime security (`webPreferences`, preload object contents, navigation denial) needs a launched app.",
+    "Live OAuth exchanges; no synthetic authorization server exists in the repository.",
+    "Cross-platform credential stores: a run reports the host it ran on, so DPAPI and Keychain evidence has to come from a run on that platform.",
+    "Cross-project subagent execution: the session-to-project check and the project lifecycle transitions are covered, but a subagent invoked through a foreign session is not exercised.",
+    "Packaging, signed builds and any 4 GB hardware claim belong to other work packages."
+  ]
+}

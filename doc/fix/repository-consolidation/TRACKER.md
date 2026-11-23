@@ -5,14 +5,15 @@ One tracker for every work package in the core-platform completion phase. Status
 `IMPLEMENTED` never means `VERIFIED`; a row becomes `VERIFIED` only with the execution evidence named in
 its own row.
 
-Last updated: WP-R09D verification (branch `fix/OB-script-execution`, base `origin/main` `d63c1bee`, which
-contains the merged WP-R09A and WP-R09B).
+Last updated: WP-R09A re-verification (branch `fix/OB-r09a-verified-baseline`, base `origin/main` `03ace4c6`,
+which contains the merged PRs #154–#159). The re-verification record is in `REPORT.md`; the sections below
+from WP-R09B onward still describe their own branches and bases.
 
 ## Work package summary
 
 | Seq | WP | Scope | Status | Blocker / next action |
 | --- | --- | --- | --- | --- |
-| 01 | WP-R09A | Repository consolidation | VERIFICATION PENDING | Host lacks `pwsh` + `rg`; pre-existing shell/MCP failures (see REPORT §13) |
+| 01 | WP-R09A | Repository consolidation | IMPLEMENTED — baseline green except two stale recorded AI fixtures and host `pwsh`/`rg` provisioning | Re-record the two AI fixtures with live keys; install `pwsh` + `rg` on the verification host (`REPORT.md` §7) |
 | 02 | WP-R09B | Desktop runtime stabilization | VERIFICATION PENDING | Fixed: local CLI staging (B1), benchmark registration (B2). Verified on Windows dev build: 14/14 launches, bounded quit, no orphans, packaged artifact built. Blocked: packaged launch (`pwsh`), installer/upgrade, macOS, 146/160 stress iterations — `doc/fix/desktop-runtime/REPORT.md` §13 |
 | 03 | WP-R09C | Security sandbox | VERIFICATION PENDING | Merged as `f0ece921` (PR #150). Fixed: the sandbox executed a quote-stripped PowerShell command, and the change-set note replaced command output. Suite 503/437 pass/0 fail. Open: macOS, packaged security, 280-iteration stress, real-app evidence (permission e2e is pre-existing red) — `doc/fix/security-sandbox/REPORT.md` §13 |
 | 04 | WP-R09D | Script execution | VERIFICATION PENDING | Stop added to a pending approval (A7); the cancellation scenario now presses it. Registered tool **26/26** (308 s, no temporary patch), desktop **13/13**, real-process crash recovery **2/2**, `bun run check` 34/34. Pending: macOS, packaged, 0/330 stress, four UI surfaces — `doc/fix/script-execution/R09D-REPORT.md` |
@@ -50,13 +51,28 @@ above and are not tracked here.
 
 | ID | Description | Priority | Owner WP | Reference |
 | --- | --- | --- | --- | --- |
-| B1 | `pwsh` absent — 16 shell cases fail, installer suite cannot run | P1 | environment | REPORT §13 |
-| B2 | `rg` absent — search suites fail | P1 | environment | REPORT §13 |
-| B3 | Three `tool-shell` cases fail on unmodified `origin/main` | P1 | WP-R09C | REPORT §13 |
-| B4 | Security suite `mcp` target: 1 failure not reproducible standalone | P2 | WP-R09C | REPORT §13 |
-| B5 | Seven branches with unapplied commits | P2 | per WP | REPORT §16 |
-| B6 | `verify:local` cites a workflow job that no longer exists | P2 | WP-R09A follow-up | REPORT §13 |
-| B7 | `TaskPlan` settled status can still move to `ready`; one documented transition missing | P1 | WP-R07 | REPORT §13 |
+| B1 | `pwsh` absent — only `windows-installer.test.ts` and the doctor's CI-parity check fail; every shell case now passes on in-box PowerShell 5.1 | P1 | environment | REPORT §7 R3 |
+| B2 | `rg` absent from PATH — search suites pass from the product's managed cache; the doctor still reports the CI-parity requirement | P2 | environment | REPORT §7 R4 |
+| B3 | ~~Three `tool-shell` cases fail on unmodified `origin/main`~~ — **resolved**: 77 pass / 0 fail once the sandbox launcher is built | — | WP-R09C | REPORT §6 |
+| B4 | ~~Security suite `mcp` target: 1 failure~~ — **resolved**: 503 cases, 0 fail | — | WP-R09C | REPORT §8 |
+| B5 | Six branches with unapplied commits; `d61d4634` is already in `main` by content, `71932009` recovered by this package | P2 | per WP | REPORT §3 |
+| B6 | ~~`verify:local` cites a workflow job that no longer exists~~ — **fixed**: cites `test.yml / search-platforms` | — | WP-R09A | REPORT §5.8 |
+| B7 | ~~`TaskPlan` settled status can still move to `ready`; documented transition missing~~ — **fixed**: the model and the test now both encode the retry exception | — | WP-R09A | REPORT §4.2 |
+
+## WP-R09A re-verification at `03ace4c6`
+
+Full detail, commands and measured evidence: `REPORT.md`. Only the requirement rows whose result
+changed are listed here; every other WP-R09A row above still describes the earlier `ea76bd23` run.
+
+| Req | Requirement | Priority | Status | Root cause | Implemented change | Evidence | Remaining blocker |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A.10 | Dependency installation and package resolution | P0 | **VERIFIED** | Deep worktree path pushed a vendored dependency past Windows `MAX_PATH`; the linker failed one package and left it empty | Added the `install-path-length` doctor check; worktree relocated to a shorter path | `bun install --frozen-lockfile` exit 0 with all 1139 files; 247 chars failed, 227 succeeded | none for a normal-length path |
+| A.11 | TypeScript memory exhaustion and lint allocator failures | P1 | **VERIFIED** | Do not reproduce on this host | none | `bun run check` 34/34 | none |
+| A.12 | Doctor and local verification commands | P0 | **IMPLEMENTED** | — | Corrected the `test.yml / search-platforms` citation; added the install path-length check | `bun run doctor` 15 pass / 2 warn / 2 fail; `verify:local` 9 passed / 2 failed | `pwsh`, `rg` |
+| A.13 | Git hooks and CI configuration | P1 | **VERIFIED** | The `case()` expression defect is fixed on `main`; no workflow uses it | none | `grep -rn "case(" .github/workflows/` is empty; both files build `concurrency.group` from `format` | account-level Actions minutes still unverified from here |
+| A.14 | Verified repository baseline | P0 | **IMPLEMENTED** | — | §5 of `REPORT.md` | install, lint, both typecheckers, schema 195/195, shell 77/0, security 503/0, integration PASS | two recorded AI fixtures; `pwsh`/`rg` |
+| A.15 | Recover valid existing fixes | P0 | **IMPLEMENTED** | `d61d4634` was already in `main`; `71932009` was never merged | Recovered the Homebrew `node@22` candidates | `bash -n start-openbots-macos.command`; macOS behaviour **BLOCKED** (no host) | macOS verification |
+| A.16 | Stale shared-test contracts | P0 | **VERIFIED** | Rebranding and new durable events left three expectations behind | `task-plan-status`, `event-manifest`, `transcription-recording`, client `session.list` mock | schema 195/195, client 9/9, ai provider 1342 pass | two recorded fixtures need re-recording |
 
 ## WP-R09B — desktop runtime stabilization (detail)
 

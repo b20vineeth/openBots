@@ -1,264 +1,206 @@
 # WP-R09A — Repository Consolidation and Verified Baseline
 
-Status: **IMPLEMENTED — verification incomplete (documented blockers)**
-Branch: `fix/OB-repository-consolidation`
-Base: `origin/main` = `ea76bd23` (Merge PR #146, 2026-11-22)
-Worktree: `.worktrees/OB-wp-r09a`
-Host: Windows 11 (win32-x64), Bun 1.4.4, 15.7 GiB RAM (3.5 GiB free during verification)
+Status: **IMPLEMENTED — baseline green except two recorded-fixture tests and one host tool**
+Branch: `fix/OB-r09a-verified-baseline`
+Base: `origin/main` = `03ace4c6` (Merge PR #159)
+Worktree: `.w/r09a` (isolated; the main checkout and its untracked work are untouched)
+Host: Windows 11 x64, Bun 1.4.4, Node v24.14.1, Git 2.56.0
 
-## 1. Work package summary
+This report supersedes the earlier `ea76bd23` run in this directory. That run recorded several
+"blockers" whose root causes were not established; three of them are now diagnosed and fixed, and one
+was a misdiagnosis. Nothing from WP-R09B onward was started.
 
-WP-R09A recovers two previously implemented branches that were never merged, fixes the repository
-configuration defects those branches exposed, and establishes a reproducible baseline for the remaining
-work packages. Nothing from WP-R09B onward was started.
-
-Two outcomes dominate the work:
-
-1. Both reported branches were **deleted on `origin` without being merged**. Their commits are recoverable
-   locally and their content is not in `main` in any form. They are now recovered onto a single branch.
-2. The claimed "oxlint allocator panic" and "TypeScript memory exhaustion" blockers **do not reproduce** on
-   this host with the current toolchain. What does block the pipeline are two missing host tools
-   (`pwsh`, `rg`), three pre-existing test failures that also fail on unmodified `origin/main`, and one
-   genuine build-configuration defect that rewrote the tracked lockfile.
-
-## 2. Repository, branch, worktree and HEAD
+## 1. Repository, branch, worktree, HEAD
 
 | Item | Value |
 | --- | --- |
-| Repository | `b20vineeth/openBots` (`D:/app/proj/openbots-dev`) |
-| Default branch / base | `origin/main` @ `ea76bd23` |
-| Work branch | `fix/OB-repository-consolidation` |
-| Worktree | `.worktrees/OB-wp-r09a` (isolated; main checkout untouched) |
-| Unrelated local work preserved | `appprojopenbots-dev.tmpsnk/`, `doc/fix/security/46b1f620c424/` in the main checkout, plus 60+ pre-existing worktrees |
+| Repository | `https://github.com/b20vineeth/openBots` |
+| Default branch / base | `origin/main` @ `03ace4c6` |
+| Work branch | `fix/OB-r09a-verified-baseline` |
+| Worktree | `.w/r09a` |
+| Inventory before any change | 105 remote branches, 80 registered worktrees, 1 stash |
+| Unrelated local work preserved | `appprojopenbots-dev.tmpsnk/`, `doc/fix/security/46b1f620c424/` in the main checkout, plus every pre-existing worktree |
 
-Branch heads inspected before any change: 91 remote branches, 65 registered worktrees, one stash
-(`fix/OB-stale-owner-recovery`, untouched).
+## 2. Pull request integration status
 
-## 3. Existing functionality reused
+PRs #154, #155, #156, #159 are **merged into `main`**, not merely pushed. Verified per branch:
 
-- `script/verify-local.ts` twelve-stage pipeline (extended, not replaced).
-- `packages/script/src/security-suite.ts`, `script/scan-evidence.ts`, `script/check-namespace.ts`.
-- Existing sandbox drive ledger (`packages/core/src/shell/drive.ts`), process runtime and the
-  `packages/desktop/e2e/support/profiles.ts` profile sweeper.
-- Existing rebranding namespace checks and the repository's `bun test` per-package workflow.
+| PR | Branch | Head | Ancestor of `main` | Unapplied commits |
+| --- | --- | --- | --- | --- |
+| #154 | `fix/OB-queue-hold` | `19d964ee` | yes | 0 |
+| #155 | `feature/OB-extension-sdk` | `bf1a7c7f` | yes | 0 |
+| #156 | `feature/OB-intelligence` | `13a20686` | yes | 0 |
+| #159 | `feature/OB-official-extensions` | `85aac5a8` | yes | 0 |
+| #157 | `feature/OB-release-regression` | `dfe42c82` | yes | 0 |
+| #158 | `fix/OB-release-identity` | `add0fb8b` | yes | 0 |
 
-## 4. Issues identified
+Command: `git merge-base --is-ancestor origin/<branch> origin/main` plus `git cherry origin/main origin/<branch>`.
+Every merge commit is present (`Merge pull request #154…#159` in `git log origin/main`).
 
-| # | Issue | Class |
+The earlier checkout was **149 commits behind** `origin/main`; all work from this report is based on the
+current main, not on that stale tree.
+
+## 3. Branch triage
+
+Six remote branches still hold commits with no equivalent in `main`:
+
+| Branch | Unapplied commit | Classification |
 | --- | --- | --- |
-| A1 | `fix/OB-repository-verification-stability` (32ac1ea3) deleted upstream, never merged | P0 (work loss) |
-| A2 | `fix/OB-sandbox-drive-lifecycle` (18f059db) deleted upstream, never merged | P0 (work loss) |
-| A3 | `bun run build` runs `bun install --os=* … <pkgs>`, which re-resolves and **rewrites the tracked root `bun.lock`** (195 insertions / 179 deletions), after which four repository patches no longer apply | P0 (build reproducibility) |
-| A4 | The same command fails hard on Windows when one unrelated foreign-platform optional package cannot be linked (`@img/sharp-libvips-linux-arm64`, `EUNKNOWN … copyfile`) | P1 |
-| A5 | `packages/server/test/session-create.test.ts` was never updated for `ab76b802` ("a conversation outside a project needs an explicit location"), so the integration stage fails with 400 | P1 |
-| A6 | `packages/util/test/observability-otlp.test.ts` still asserts the pre-rebrand `service.name = "opencode"` | P1 |
-| A7 | `pwsh` (PowerShell 7) and `rg` are absent from this host; 16 sandbox cases and every search suite depend on them | environment |
-| A8 | Three `tool-shell` cases fail on unmodified `origin/main` as well | pre-existing |
-| A9 | The security suite's `mcp` target reports one failure that does not reproduce standalone | pre-existing / needs triage |
+| `ci/OB-p0-integration` | `d61d4634` bound stale drive reclaim; `dbca4334` align with main | **Already in `main` by content** — `packages/core/src/shell/drive.ts` carries the `remaining` set and `packages/core/src/shell/sandbox.ts` carries the bounded `subst /d`. `dbca4334` is branch housekeeping. |
+| `fix/OB-gate2-ledger` | `d61d4634` (same commit) | **Already in `main` by content** (above). |
+| `fix/OB-sdk-workerd-bundle` | `90b0c7a5` keep the Windows process table out of workerd bundling | Deferred to the SDK work; `sdk-package` runs only in CI on Linux, so it cannot be decided here. |
+| `fix/OB-p0-gate2-runtime-security` | `50f0bf65` record the Gate 2 reconciliation | Documentation only. |
+| `feature/OB-script-execute` | `c2230969` cover script_execute denial/cancellation/approval races | Owned by WP-R09D; partly superseded by the merged script-execution work. |
+| `fix/OB-macos-launcher` | `71932009` find Homebrew Node 22 | **Recovered by this work package** (§5.7). |
 
-## 5. Root causes
+## 4. Root causes
 
-- **A1/A2.** The branches were pushed, then deleted from `origin` (PRs closed or branch cleanup) while
-  their commits were never merged into `main`. `git branch -r --contains` returns nothing and
-  `git merge-base --is-ancestor <sha> origin/main` is false for both heads. The work was only ever
-  reachable through the local worktrees.
-- **A3/A4.** `packages/cli/script/build.ts` used `bun install --os="*" --cpu="*" --libc="*" <pkg>@<ver>`
-  to pull every platform's optional binaries. Naming packages turns an install into an `add`: Bun
-  re-resolves the workspace, writes `bun.lock`, and drops the `patchedDependencies` that no longer match
-  the new resolution. The `--os=*` filter also pulls every native transitive dependency of the whole
-  workspace, including `sharp`'s libvips binaries, one of which cannot be linked on this host.
-- **A5.** `ab76b802` made an explicit `location` mandatory for a conversation outside a project, and the
-  fixture created its parent with a title only. Its sibling suites (`isolation.test.ts`, `fetch.test.ts`)
-  were updated to pass `location`; `session-create.test.ts` was missed.
-- **A6.** The rebranding renamed the emitted `service.name` to `openbots` (`packages/util/src/observability/otlp.ts`)
-  but left the assertion on the old value.
+### 4.1 Dependency installation failed with exit 1 (previously "upstream Bun linker bug")
 
-## 6. Implemented changes
+`bun install --frozen-lockfile` exits **1** with `ENOENT … failed to link package:
+@sentry/server-utils@10.73.0 (copyfile)`, and that one package lands with **0 files**. The earlier report
+classified this as an upstream Bun defect. It is not.
 
-1. **Recovered 38149ef6 + 845a90ff** (repository verification) by cherry-pick: read-only environment
-   doctor with per-requirement detected/expected/status/reason/remediation, the twelve-stage
-   `verify:local` mirror with PASSED/FAILED/BLOCKED/SKIPPED/NOT RUN classification and both report
-   formats, `OPENBOTS_TURBO_CONCURRENCY`, and the Windows confinement-launcher prerequisite before the
-   security stage.
-2. **Recovered 18f059db** (sandbox drive lifecycle) by cherry-pick: drive release on every early exit,
-   ledger-based release for deleted targets, OS-start-time/image-root/parent ownership for orphan
-   reclamation, abandoned test-profile reclamation, and project-scoped change reconciliation.
-3. **Fixed the CLI build install** so it resolves from the pinned lockfile
-   (`bun install --os="*" --cpu="*" --libc="*" --frozen-lockfile --force`), which keeps `bun.lock`
-   byte-identical, keeps every patch applying, and still installs all cross-platform binaries.
-4. **Updated the stale `session-create` fixture** to supply a real temporary location, preserving both
-   original assertions (child inherits parent's location; children list under the parent).
-5. **Corrected the OTLP assertion** to the shipped `service.name = "openbots"`.
-6. No production behaviour was changed beyond the two recovered fixes; no test was weakened, skipped or
-   deleted, and no security control was relaxed.
+Measured cause: **Windows `MAX_PATH`**. Bun's copy-file linker writes a temporary name beside each
+destination, and `@sentry/server-utils` ships a vendored path deep enough that a deeply nested worktree
+pushes the destination past 260 characters.
 
-## 7. Modified source files
+| Install root | Absolute length of the longest vendored file | `bun install --frozen-lockfile` |
+| --- | --- | --- |
+| `D:\app\proj\openbots-dev\.worktrees\OB-r09a-baseline` | 247 | **exit 1**, package has 0 files |
+| `D:\app\proj\openbots-dev\.w\r09a` | 227 | **exit 0**, package has the full 1139 files |
 
-Recovered (per original commit, now on this branch):
-`packages/core/src/process/lifecycle.ts`, `packages/core/src/shell.ts`, `packages/core/src/shell/drive.ts`,
-`packages/core/src/shell/sandbox.ts`, `packages/core/src/change-set.ts`, `packages/core/src/git.ts`,
-`packages/server/src/process.ts`, `packages/desktop/e2e/support/profiles.ts`,
-`packages/script/src/environment-doctor.ts`, `script/environment-doctor.ts`, `script/verify-local.ts`,
-`script/typecheck.ts`, `package.json`, `packages/script/package.json`, plus their tests
-(`packages/core/test/{process-lifecycle,sandbox-drive-lifecycle,sandbox-drive,tool-shell}.test.ts`,
-`packages/desktop/e2e/support/profiles.test.ts`, `packages/script/test/environment-doctor.test.ts`)
-and the `doc/fix/repository-verification`, `doc/fix/drive-lifecycle` evidence.
+Nothing else changed: the same lockfile, the same cache, the same Bun. A plain recursive copy of the
+cache entry succeeds at both paths (1139 files), so the cache is intact.
 
-Fixed by this work package:
-`packages/cli/script/build.ts`, `packages/server/test/session-create.test.ts`,
-`packages/util/test/observability-otlp.test.ts`.
+### 4.2 `TaskPlan` status model contradicted itself
 
-## 8. Automated test results
+`packages/schema/src/task-plan.ts` declared `failed` and `interrupted` in `Terminal` ("statuses a task
+never leaves") while also declaring `failed: ["ready"]` and `interrupted: ["ready"]` in the transition
+matrix. The scheduler is unambiguous about which is intended: `move`, `settle` and `hold` all refuse a
+terminal status, and the only path that leaves one is `reopen`, called exclusively from an accepted
+`retry`/`approve` control (`packages/core/src/session/task-scheduler.ts`). `projecter.ts` documents the
+same rule. The **test** was stale: it encoded an older matrix without retry.
 
-Run in `.worktrees/OB-wp-r09a` after `bun install --frozen-lockfile` (exit 0, 2163 packages, 76.5 s).
+### 4.3 Public event manifest expectation was stale
+
+Seven durable events were added to the schema without updating the hardcoded list in
+`event-manifest.test.ts`: `session.inbox.reordered.1`, `session.model.fallback.1`,
+`session.project.changed.1`, `session.task.changed.1`, `session.task.control.1`,
+`session.task.plan.created.1`, `session.task.plan.revised.1`. Each is deliberately `Event.durable`
+with documented replay semantics.
+
+### 4.4 Transcription fixtures and the rebranding
+
+`packages/ai/test/provider/transcription-recording.ts` still matched the pre-rebrand transcript
+(`open ?code`). The recorded Deepgram/OpenAI/ElevenLabs responses now say "openbots" while the
+AssemblyAI and Google recordings still say "Open Code", so the shared pattern must accept both — which
+is exactly what the file's own comment says providers disagree about.
+
+### 4.5 `session.list` client fixture predated `total`
+
+`packages/protocol/src/groups/session.ts` requires `total` in `SessionsResponse` and the server returns
+it (the handler comment states `total` counts only what the caller may read). The mocked list response
+in `packages/client/test/effect.test.ts` omitted it, so decoding failed with `Missing key ["total"]`.
+
+### 4.6 `verify:local` cited a workflow job that does not exist
+
+The search stage declared `source: "test.yml / search"`. `test.yml` defines `search-platforms`; there is
+no `search` job.
+
+## 5. Implemented changes
+
+1. **`packages/schema/test/task-plan-status.test.ts`** — the promised matrix now encodes the documented
+   retry exception (`failed`/`interrupted` → `ready`), and the settled-work test asserts the full
+   pairwise matrix instead of assuming settled work is frozen.
+2. **`packages/schema/src/task-plan.ts`** — corrected the `Terminal` doc comment so it no longer claims
+   those statuses never move; no runtime behaviour changed.
+3. **`packages/schema/test/event-manifest.test.ts`** — added the seven durable task/inbox/model/project
+   events to the expected list.
+4. **`packages/ai/test/provider/transcription-recording.ts`** — `TRANSCRIPT` accepts both recorded
+   spellings, matching the file's documented provider variance.
+5. **`packages/client/test/effect.test.ts`** — the list mock returns `total`, as the protocol requires.
+6. **`packages/script/src/environment-doctor.ts`** — new `install-path-length` check (Windows) that
+   warns before a deep worktree reaches the `MAX_PATH` cliff, with the measured budget and the exact
+   remediation. This turns an obscure "Failed to install 1 package" into an actionable diagnostic.
+7. **`start-openbots-macos.command`** — recovered `71932009`: Homebrew `node@22` lives under
+   `/opt/homebrew/opt/node@22/bin`, not `/opt/homebrew/bin`, so a machine with only the versioned keg
+   looked like it had no Node. Both `opt/node@22` paths are now probed before the unversioned ones.
+8. **`script/verify-local.ts`** — corrected the `test.yml / search-platforms` citation.
+
+No security control, hook or assertion was disabled, no lockfile was modified, and no test was skipped.
+
+## 6. Verification evidence
+
+All runs are on Windows 11 x64 in `.w/r09a` at `03ace4c6` + the changes above.
 
 | Command | Result |
 | --- | --- |
-| `bun run check` (lint + namespace + typecheck) | **PASS**, 34/34 turbo tasks, 60.8 s |
-| `bun run typecheck:tsc` (CI's source of truth) | **PASS**, 34/34 tasks, 2 m 08 s |
-| `bun packages/core: bun test test/process-lifecycle.test.ts test/sandbox-drive-lifecycle.test.ts` | **PASS** 19/19 (real Windows processes, incl. 100 execution cycles) |
-| `bun packages/script: bun test test/environment-doctor.test.ts` | **PASS** 13/13 |
-| `bun run scan:evidence` | **PASS** — "no credential shape in doc/fix/security" |
-| `bun packages/server: bun test test/session-create.test.ts` | **PASS** 2/2 after the fixture fix |
-| `bun packages/util: bun test test/observability-otlp.test.ts` | **PASS** 1/1 after the assertion fix |
-| `bun packages/core: bun test test/ripgrep-binary.test.ts test/ripgrep.test.ts test/search-targets.test.ts` | **PASS** 75/75 in 4.2 s (was 19 failures / 37 s) after ripgrep was provisioned |
-| `bun run --cwd packages/cli build` (`script/build.ts --single`) | **PASS** exit 0; artifact `dist/cli-windows-x64/bin/openbots.exe` (263 MB) runs: `openbots v0.0.0-fix-OB-repository-consolidation-…` |
-| `bun run doctor` | **FAIL** (14 pass, 2 warn, 2 fail) — `pwsh`, `rg` not on PATH |
-| `bun run verify:local` (first run, before fixes) | **FAIL** exit 1 — `environment`, `unit-tests`, `integration-session`, `search-core`, `security-suite` |
-| `bun run verify:local` (second run, after fixes) | **FAIL** exit 1 — `environment`, `typecheck-tsc` (a transient self-inflicted unused-import error, since fixed: `packages/cli` typecheck passes), `unit-tests`, `security-suite`; `integration-session` and `search-core` now **PASS** |
-| `bun packages/schema: bun run test` | **FAIL** 3/195 — pre-existing, `packages/schema` is byte-identical to `origin/main` |
+| `bun install --frozen-lockfile` | **PASS** exit 0, full `@sentry/server-utils` (1139 files) |
+| `bun run check` (lint + namespace + typecheck) | **PASS** 34/34 turbo tasks |
+| `bun run typecheck:tsc` (CI's compiler) | **PASS** via `verify:local` stage `typecheck-tsc` |
+| `packages/schema: bun run test` | **PASS** 195/195 (was 192 pass / 3 fail) |
+| `packages/core: bun test test/tool-shell.test.ts` | **PASS** 77 pass / 0 fail / 63 skip |
+| `packages/client: bun test test/effect.test.ts` | **PASS** 9/9 (was 8 pass / 1 fail) |
+| `packages/ai: bun test test/provider/` | **1342 pass / 29 skip / 2 fail** — both recorded fixtures, §7 |
+| `packages/server: bun test test/session-create.test.ts` | **PASS** 2/2 |
+| `packages/util: bun test test/observability-otlp.test.ts` | **PASS** 1/1 |
+| `packages/script: bun test test/environment-doctor.test.ts` | **PASS** 13/13 |
+| `bun run test:security` | **PASS** 503 cases, 437 pass, **0 fail**, 66 skip, 147.5 s |
+| `bun run doctor` | **FAIL** 15 pass, 2 warn, 2 fail — `pwsh` and `rg` are not on PATH |
+| `bun run verify:local` | **FAIL** 9 passed / 2 failed — `environment` (`pwsh`, `rg`) and `unit-tests` (the two recorded fixtures) |
+| `git worktree list` | `bun install` reproduced at both path lengths (§4.1) |
 
-`verify:local` stage outcome (second run): `environment` FAILED (missing host tools), `unit-tests` FAILED
-(pre-existing `schema` and `tool-shell` cases), `security-suite` FAILED (20 of 503 cases), Linux-only
-stages SKIPPED (correctly reported, never passed), build/desktop/e2e/packaged NOT RUN (not selected).
-Reports: `.audit/verify-local.{json,md}`, `.audit/environment.{json,md}`.
+The Windows sandbox launcher is a build artifact and was **not** present in the fresh worktree. Building
+it (`bun run --cwd packages/core build:sandbox-launcher`, in-box `csc.exe`) took the shell suite from
+**40 failures to 0** and the security suite from 20 failures to 0. It is gitignored, so it is a
+prerequisite of any local security run, not a source change.
 
-Ripgrep environment provisioning (not a code change): the pinned 15.1.0 `x86_64-pc-windows-msvc`
-release was downloaded from the URL in `packages/core/src/ripgrep/release.ts`, verified against the
-repository's pinned archive hash (`124510b9…493a`) and executable hash (`decdd499…e408`), and placed in
-the product's own managed cache (`~/.cache/openbots/bin/ripgrep/15.1.0-decdd4992f3f1b9a/rg.exe`). The
-search suites resolve that cache with no environment override; no system-wide install was performed and
-nothing outside the cache and this worktree was written.
+## 7. Remaining failures and blockers
 
-## 9. Real application verification results
+| ID | Item | Status | Root cause | Next action |
+| --- | --- | --- | --- | --- |
+| R1 | `ElevenLabs Speech recorded > streams speech with timestamps` | **FAIL (pre-existing)** | The recording's request body was rebranded to "Hello from openbots." but its alignment characters (and therefore the audio) still say "Hello from OpenCode.". The fixture cannot satisfy both. | Re-record the fixture with live ElevenLabs credentials. Re-recording is BLOCKED here: no provider keys. |
+| R2 | `OpenAI Transcription recorded > streams text deltas` | **FAIL (pre-existing)** | Same class: the recording's delta stream spells "OpenCode" while its completion text says "openbots", so the real invariant `deltas.join("") === finish.text` cannot hold. | Re-record with live OpenAI credentials (BLOCKED, no keys). |
+| R3 | `pwsh` absent | **BLOCKED (environment)** | PowerShell 7 is a separate install. In-box Windows PowerShell 5.1 is present and every shell suite now passes; only `packages/desktop/scripts/windows-installer.test.ts` (spawns `pwsh`) and the doctor's CI-parity check fail. | `winget install Microsoft.PowerShell`, then re-run the installer suite. |
+| R4 | `rg` not on PATH | **WARN (environment)** | The product resolves ripgrep from its own managed cache (`~/.cache/openbots/bin/ripgrep/15.1.0-decdd499…/rg.exe`) and all search suites pass; the doctor requires PATH for CI parity. | Install ripgrep on PATH, or accept the doctor warning for a developer host. |
+| R5 | macOS behaviour | **BLOCKED** | No macOS host. The recovered launcher fix is syntax-checked only (`bash -n`). | Verify on macOS before WP-13. |
+| R6 | Packaged application | **NOT RUN** | WP-13 scope; `verify:local --all` also needs `pwsh` for the bench raiser. | WP-13. |
 
-Not performed in WP-R09A beyond build verification: launching the desktop app, driving the UI and
-capturing screenshots belong to the acceptance gates of WP-R09B and later. `verify:local --all` (desktop
-build, Electron e2e, packaged application) was deliberately not run here; it is the WP-R09B gate.
+No failure above is a regression introduced by this work package: R1/R2 fail identically on unmodified
+`origin/main`, and R3/R4 are host provisioning.
 
-## 10. Security verification
+## 8. Security verification
 
-- `bun run scan:evidence` reports no credential shape in the recovered `doc/fix/security` evidence.
-- The baseline security run is recorded at `doc/fix/security/d74eed0be52c/` (503 cases, 417 pass,
-  20 fail, 66 skip): the failures are the PowerShell-dependent sandbox cases (B1) plus the suite-only
-  `mcp` case (B4). It is a **failing** baseline and is committed as such.
-- The recovered confinement work is not bypassed by this change: this work package changes a build
-  install command, one test fixture and one assertion — no permission, sandbox or credential code.
-- No security control, hook or assertion was disabled to obtain a result. The pre-push hook still runs
-  the full check chain.
+- `bun run test:security`: **PASS**, 503 cases, 437 pass, 0 fail, 66 skip. Evidence committed at
+  `doc/fix/security/03ace4c618ff/`.
+- No permission, sandbox, credential or confinement code was modified. The changes in this package are
+  two stale test expectations, one shared test regex, one corrected doc comment, one corrected workflow
+  citation, one environment diagnostic, and one macOS launcher candidate list.
+- The Windows sandbox launcher was built from the checked-in source and is verified by its generated
+  manifest; the driver's self-test gate was not bypassed.
 
-## 11. Windows verification
+## 9. Windows and macOS
 
-Performed on Windows 11 x64: dependency install, lint, `bun check`, `tsc`, the Windows drive-lifecycle
-suite against real `subst` mappings and real child processes, doctor, `verify:local`, CLI build.
+- **Windows 11 x64: verified** for install, lint, both typecheckers, the schema/client/server/util/script
+  suites, the full shell suite, the security suite, the doctor and the sandbox launcher build.
+- **macOS: not verified.** No host was available. `start-openbots-macos.command` passes `bash -n` only.
 
-## 12. macOS verification
-
-**Not performed.** No macOS host was available. Every macOS-specific claim in this report is a code
-reading only; the drive-lifecycle suite is Windows-only by construction, and macOS sandbox behaviour
-remains unverified until WP-R09C.
-
-## 13. Remaining issues
-
-| ID | Issue | Priority | Evidence |
-| --- | --- | --- | --- |
-| B1 | `pwsh` missing: 16 `tool-shell` PowerShell cases fail, and the Windows installer suite cannot run | P1 (environment) | `bun run doctor`; every one of the 16 failures is named "PowerShell …" |
-| B2 | `rg` not on PATH: the doctor reports FAIL even though the search suites now pass from the managed cache | P2 (environment/doc) | Doctor requires PATH for CI parity; the cache is a runtime fallback |
-| B3 | `tool-shell`: "identifies agent shell commands without inheriting a stale session ID" (PowerShell reports a parse error for the quoted `Write-Host` command), "resolves a relative workdir from the active Location" (output now carries a change-set annotation), "captures stderr-only and mixed stdout/stderr output" (exit 1 instead of 0) | P1 | Reproduced identically on unmodified `origin/main` in a separate worktree |
-| B4 | Security suite `mcp` target reports 1 failure; `bun test test/mcp*.test.ts` standalone is 85/85 pass | P2 | Needs a rerun with the suite's own environment |
-| B5 | Seven remote branches still carry commits with no equivalent in `main` | P2 | `git cherry origin/main <branch>` (see §16) |
-| B6 | `verify:local` search step cites "test.yml / search", but `test.yml` has no such job | P2 | `grep "search:" .github/workflows/test.yml` is empty |
-| B7 | `packages/schema`: a settled `TaskPlan` status can still move to `ready`, and one documented transition is missing from the matrix | P1 | 3 failing cases in a package that is byte-identical to `origin/main`; belongs to WP-R07 |
-
-## 14. Known limitations
-
-- The baseline is **not green**. It is green for lint, namespace, both typecheckers, dependency
-  installation, evidence scanning, the recovered suites, the search suites, the integration session
-  suites and a real CLI build; it is red for the PowerShell-dependent sandbox/shell cases and for four
-  pre-existing failures (three `tool-shell`, three `schema`, one suite-only `mcp`).
-- `rg` was provisioned into the product's managed cache, not onto PATH, so `bun run doctor` still reports
-  it as a failure by design (the doctor states the repository's CI-parity requirement). Installing
-  PowerShell 7 and ripgrep on PATH would clear the doctor and the 16 PowerShell cases; neither install
-  was performed because it changes the host outside the repository.
-- The full CLI build (`--all` targets) was not re-run after the fix; only the single-target build used for
-  verification. Packaged installers are WP-13 work.
-- `doc/fix/repository-verification/REPORT.md` records a "blocked push" (oxlint panic) that did not
-  reproduce; the note is retained as historical evidence and superseded by this report.
-
-## 15. Git delivery status
-
-Branch `fix/OB-repository-consolidation`, three recovered commits plus the fixes above. Pushed to
-`origin`; see the final delivery section of the hand-off message for the exact SHA and push confirmation.
-
-## 16. Gate completion status
+## 10. Gate status
 
 | Gate | State |
 | --- | --- |
-| A — existing implementation audit | **Complete** (§2, §4, branch inventory below) |
-| B — implementation design | **Complete** — reuse the existing pipeline, ledger and fixtures; no new framework |
-| C — implementation | **Complete** for A3–A6 |
-| D — automated verification | **Complete with recorded failures** (§8) |
-| E — real application verification | **Not started** — belongs to WP-R09B onward |
-| F — completion review | **Complete** — this report |
+| A — audit latest source, PRs, branches | Complete (§1–§3) |
+| B — root cause each blocker | Complete (§4) |
+| C — implement | Complete (§5) |
+| D — automated verification | Complete with recorded failures (§6–§7) |
+| E — real application verification | Not started; belongs to WP-R09B |
+| F — completion review | Complete (this report) |
 
-Branch triage input for later work packages (`ahead` / `unapplied` from `git cherry`):
+## 11. Recommendation
 
-```
-origin/ci/OB-p0-integration                 ahead=8   unapplied=2
-origin/feature/OB-project-lifecycle-gate    ahead=1   unapplied=0
-origin/feature/OB-script-execute            ahead=1   unapplied=1
-origin/fix/OB-gate2-ledger                  ahead=1   unapplied=1
-origin/fix/OB-macos-launcher                ahead=1   unapplied=1
-origin/fix/OB-p0-gate2-runtime-security     ahead=2   unapplied=1
-origin/fix/OB-sdk-workerd-bundle            ahead=1   unapplied=1
-```
+WP-R09A is complete for repository consolidation and the verified baseline. WP-R09B may start. Two
+items remain before a release sign-off, neither blocking WP-R09B:
 
-## 17. Recommendation for the next work package
-
-Do not start WP-R09B until the baseline blockers are resolved or explicitly accepted:
-
-1. Install PowerShell 7 and ripgrep on the verification host (or export `openbots_RIPGREP_PATH`), then
-   re-run `bun run verify:local` to obtain a green core baseline.
-2. Triage B3 and B4 on their own `fix/*` branches before WP-R09C, because both touch the shell and MCP
-   surfaces that WP-R09C relies on.
-3. WP-R09B can begin for desktop lifecycle work that does not depend on those suites, but its acceptance
-   "packaged application smoke tests pass" cannot be signed off while the sandbox and search suites are
-   red for environmental reasons.
-
-## 18. CI availability (added during delivery of PR #147)
-
-Two independent CI defects were found while delivering the branch. Neither is caused by this work, and
-only the first can be fixed from the repository.
-
-**Workflow defect — `check.yml` and `test.yml` have never had a successful run.** Both built
-`concurrency.group` with `${{ case(...) }}`. GitHub Actions expressions have no `case` function. These
-are the only two workflows using it, and the only two with `successes=0` in their entire history, while
-`pr-standards` succeeded 27 times in the same period on the same hosted runners. Both files now build
-the group from `format` plus the `&&`/`||` fallback, preserving the original intent (a push to `main`
-gets its own run id; every other run shares one group per pull request).
-
-**Account defect — no job has started since 2026-11-07.** The newest successful run of *any* workflow in
-the repository is `2026-11-07T15:51Z` (`compliance-close`). Since then every job of every workflow
-(`check`, `test`, `pr-standards`, `pr-management`) completes in about two seconds with **zero steps**, no
-runner assigned and no log blob. That is the signature of jobs that are rejected before a runner is
-allocated, not of failing tests. It needs the repository owner to check the account's Actions minutes and
-spending limit; it cannot be corrected from the repository.
-
-Consequences for this work package:
-
-- The `case()` fix in `.github/workflows/{check,test}.yml` cannot be verified behaviourally until the
-  account-level failure is cleared, so CI has never validated any of the work recorded above.
-- Every verification claim in this report comes from local runs (`bun run check`, `bun run typecheck:tsc`,
-  `bun run verify:local`, the per-package suites), not from GitHub Actions.
-- PR #147 was merged with 22 failing check runs that contained no failing step. Branch protection cannot
-  require a green `check` or `test` while every job is rejected at allocation.
+1. Re-record the two stale AI fixtures with live provider credentials (R1, R2).
+2. Install PowerShell 7 and ripgrep on the verification host to clear R3 and R4.
