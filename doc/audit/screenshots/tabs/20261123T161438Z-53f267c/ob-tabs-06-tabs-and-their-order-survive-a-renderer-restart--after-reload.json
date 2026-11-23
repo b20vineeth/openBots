@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB-TABS-06 tabs and their order survive a renderer restart",
+  "executionID": "58bda22211c26f1298af-71128d7e29cb8c6abd62",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:15:06.319Z",
+  "outcome": "passed",
+  "feature": "tabs",
+  "testRunID": "20261123T161438Z-53f267c",
+  "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/ob-tabs-06-tabs-and-their-order-survive-a-renderer-restart--after-reload.png",
+  "source": "window",
+  "step": "after-reload",
+  "phase": "step"
+}

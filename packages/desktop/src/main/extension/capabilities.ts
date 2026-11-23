@@ -17,13 +17,15 @@ export type Entry = {
   readonly approved: number
 }
 
-export type AuditAction = "granted" | "revoked"
+export type AuditAction = "granted" | "revoked" | "allowed" | "denied"
 
 export type Audit = {
   readonly extension: string
   readonly permission: string
   readonly action: AuditAction
   readonly at: number
+  /** The project a decision was made for, when the host knows one. Never a secret. */
+  readonly project?: string
 }
 
 export type Journal = {
@@ -48,8 +50,9 @@ const Stored = Schema.Struct({
     Schema.Struct({
       extension: Schema.String,
       permission: Schema.String,
-      action: Schema.Literals(["granted", "revoked"]),
+      action: Schema.Literals(["granted", "revoked", "allowed", "denied"]),
       at: Schema.Number,
+      project: Schema.optional(Schema.String),
     }),
   ),
 })
@@ -110,6 +113,21 @@ export function revoke(journal: Journal, extension: string, permission: string, 
     audit: [...journal.audit, { extension, permission, action: "revoked", at }],
   }
 }
+
+/**
+ * Appends one decision. The audit is what explains a refusal, so it keeps the newest entries and a
+ * fixed bound: a noisy extension cannot grow the journal without limit.
+ */
+export function record(journal: Journal, entry: Audit): Journal {
+  const audit = [...journal.audit, entry]
+
+  return {
+    grants: journal.grants,
+    audit: audit.length > limit ? audit.slice(audit.length - limit) : audit,
+  }
+}
+
+const limit = 512
 
 /** Throws {@link Denied} unless the extension holds this exact grant. */
 export function assert(journal: Journal, extension: string, permission: string) {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import path from "node:path"
 import { createQuoteHarness } from "../quote/harness"
 import { createProviderFixture } from "../support/quote-provider"
 
@@ -15,6 +16,8 @@ import { createProviderFixture } from "../support/quote-provider"
 const provider = createProviderFixture()
 let harness: ReturnType<typeof createQuoteHarness>
 const project = "Chrome Tabs"
+/** The project needs a real source folder: a new chat in a folderless project asks for one first. */
+const directory = path.join(import.meta.dirname, "artifacts", "project")
 
 const shell = () => harness.page!
 const strip = () => shell().locator('[data-slot="titlebar-tabs"]')
@@ -34,7 +37,7 @@ test.beforeAll(async () => {
   await provider.start()
   harness = createQuoteHarness(provider, { artifacts: `${import.meta.dirname}/artifacts` })
   await harness.launch()
-  await harness.createProject(project)
+  await harness.createProjectAt(project, directory)
   await harness.ask(project, "List the payment endpoints")
   await harness.ask(project, "Describe the refund flow")
   await waitForTabs(2)

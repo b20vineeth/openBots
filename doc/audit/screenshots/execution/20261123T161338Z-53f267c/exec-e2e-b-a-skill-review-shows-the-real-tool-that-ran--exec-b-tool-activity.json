@@ -1,0 +1,14 @@
+{
+  "testCaseID": "EXEC-E2E-B a skill review shows the real tool that ran",
+  "executionID": "976411efdbe58574e9cb-d6c1de88abecf8c61098",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:14:24.287Z",
+  "outcome": "passed",
+  "feature": "execution",
+  "testRunID": "20261123T161338Z-53f267c",
+  "file": "doc/audit/screenshots/execution/20261123T161338Z-53f267c/exec-e2e-b-a-skill-review-shows-the-real-tool-that-ran--exec-b-tool-activity.png",
+  "source": "window",
+  "step": "exec-b-tool-activity",
+  "phase": "step"
+}

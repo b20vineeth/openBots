@@ -1,0 +1,72 @@
+[
+  {
+    "testCaseID": "a closed tab is not restored when another session opens",
+    "executionID": "df10fb03687a65730421-d59076a89d03dbb5be13",
+    "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T16:14:52.041Z",
+    "outcome": "passed",
+    "feature": "tabs",
+    "testRunID": "20261123T161438Z-53f267c",
+    "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/a-closed-tab-is-not-restored-when-another-session-opens--three-open.png",
+    "source": "window",
+    "step": "three-open",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "closing an inactive tab leaves the active tab alone, then closing the active tab selects the previous one",
+    "executionID": "df10fb03687a65730421-702b974ad43cff4d984c",
+    "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T16:14:52.535Z",
+    "outcome": "passed",
+    "feature": "tabs",
+    "testRunID": "20261123T161438Z-53f267c",
+    "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/closing-an-inactive-tab-leaves-the-active-tab-alone-then-closing-the-active-tab---one-open.png",
+    "source": "window",
+    "step": "one-open",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "OB-TABS-01 each conversation is a tab and the active tab is the raised surface",
+    "executionID": "58bda22211c26f1298af-c7644ba16b42df4b500c",
+    "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T16:15:04.278Z",
+    "outcome": "passed",
+    "feature": "tabs",
+    "testRunID": "20261123T161438Z-53f267c",
+    "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/ob-tabs-01-each-conversation-is-a-tab-and-the-active-tab-is-the-raised-surface--after-light.png",
+    "source": "window",
+    "step": "after-light",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "OB-TABS-06 tabs and their order survive a renderer restart",
+    "executionID": "58bda22211c26f1298af-71128d7e29cb8c6abd62",
+    "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T16:15:06.319Z",
+    "outcome": "passed",
+    "feature": "tabs",
+    "testRunID": "20261123T161438Z-53f267c",
+    "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/ob-tabs-06-tabs-and-their-order-survive-a-renderer-restart--after-reload.png",
+    "source": "window",
+    "step": "after-reload",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "OB-TABS-07 the strip and active surface adapt to the dark theme",
+    "executionID": "58bda22211c26f1298af-031c6ce0703857c74fac",
+    "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T16:15:07.081Z",
+    "outcome": "passed",
+    "feature": "tabs",
+    "testRunID": "20261123T161438Z-53f267c",
+    "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/ob-tabs-07-the-strip-and-active-surface-adapt-to-the-dark-theme--after-dark.png",
+    "source": "window",
+    "step": "after-dark",
+    "phase": "step"
+  }
+]

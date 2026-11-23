@@ -1,0 +1,13 @@
+(fail) accepts a single-use ticket instead of credentials
+(fail) accepts an explicit Git provider and rejects unknown providers without initializing
+(fail) creates, updates, protects, and deletes agents through the API and configuration document
+(fail) initializes Git in a markerless project and refreshes its location
+(fail) isolates same-directory Session tools, hooks, commands, and HTTP requests through one selector
+(fail) previews, installs, configures, disables, enables, and uninstalls a local plugin through the API
+(fail) reports a project's permission decisions and how they ended
+(fail) returns 501 when a registered VCS provider has no initializer
+(fail) returns LocationNotFoundError for a missing folder and recovers once it exists
+(fail) routes pending requests through the Session's instance
+(fail) serves CLI detection and unverified catalogs without credentials
+(fail) serves the HttpApi and enforces Basic auth like the Node server
+(fail) serves the session view operation and missing-session error

@@ -1,0 +1,15 @@
+{
+  "testCaseID": "OB-RC-01 a response shows one compact summary row and no inline file activity",
+  "executionID": "363fb8842680a5c3390f-751b5e51940205db8298",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:09:07.165Z",
+  "outcome": "passed",
+  "feature": "file-activity",
+  "testRunID": "20261123T160848Z-53f267c",
+  "file": "doc/audit/screenshots/file-activity/20261123T160848Z-53f267c/ob-rc-01-a-response-shows-one-compact-summary-row-and-no-inline-file-activity--response-changes-summary.png",
+  "source": "window",
+  "step": "response-changes-summary",
+  "phase": "before",
+  "note": "summary before opening the panel"
+}

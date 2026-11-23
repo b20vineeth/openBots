@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB-RC-02 the summary opens the response panel with its files, totals and recorded diff",
+  "executionID": "363fb8842680a5c3390f-46c9afeb75ead0ef0d85",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:09:07.801Z",
+  "outcome": "passed",
+  "feature": "file-activity",
+  "testRunID": "20261123T160848Z-53f267c",
+  "file": "doc/audit/screenshots/file-activity/20261123T160848Z-53f267c/ob-rc-02-the-summary-opens-the-response-panel-with-its-files-totals-and-recorded--response-changes-diff.png",
+  "source": "window",
+  "step": "response-changes-diff",
+  "phase": "step"
+}

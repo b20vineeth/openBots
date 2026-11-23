@@ -6,7 +6,7 @@ Candidate `6810d830`, host Windows 11 10.0.26300 / Bun 1.4.4 / Node 24.14.1. Sta
 
 | ID | Sev | Area | Defect | Root cause | Action | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | P0 | Extension security | Declared capabilities are never enforced at runtime | `capabilities.ts` is unwired; `install()` enables immediately and records no approval | none (design + UI work required) | **OPEN** |
+| D1 | P0 | Extension security | Declared capabilities are never enforced at runtime | `capabilities.ts` was unwired; `install()` enabled immediately and recorded no approval | `Capabilities` is now consulted by every privileged host accessor through `policy.ts`; activation requires every declared permission to be approved; `grant`/`revoke` persist and audit decisions. 8 backend tests in `policy.test.ts` | **FIXED** (backend enforcement; see D20, D21) |
 | D2 | P1 | CLI resolution | `executableDirectories`/`resolveExecutable` ignore their `platform` argument for path semantics | used host `path.join`/`path.delimiter` and host `X_OK` check | `packages/core/src/cli.ts` now selects `path.win32`/`path.posix` from `platform` | **FIXED** |
 | D3 | P1 | Model catalog | `OPENBOTS_DISABLE_FREE_MODELS` hid free models for `openbots` but not `openbots-go` | filter list still named upstream `opencode-go` | `packages/core/src/model.ts` names `openbots-go` | **FIXED** |
 | D4 | P2 | Tests | POSIX execute-bit test asserted on a Windows host | Windows has no POSIX execute bit | `test.skipIf(win32)` with the reason in the test | **CLASSIFIED** |
@@ -25,11 +25,19 @@ Candidate `6810d830`, host Windows 11 10.0.26300 / Bun 1.4.4 / Node 24.14.1. Sta
 | D17 | P1 | Tests | Windows/core suite did not terminate within the run window; no final total | long suite (4,600+ tests, many 30s timeouts) | baseline reported as partial with 164 recorded failures; see `TEST-RESULTS.md` | **CLASSIFIED** (measurement limit) |
 | D18 | — | macOS | No macOS host | environment | none | **BLOCKED** |
 | D19 | — | Soak/stress | 1,550-iteration / 8-hour soak not executed | no authorized soak window in this pass | none | **NOT TESTED** |
+| D20 | P1 | Extension security | No UI surface asks a person to approve a declared capability | the renderer has no approval flow; the host now fails closed instead | host exposes `grant`/`revoke`; the screen that calls them is not built | **OPEN** |
+| D21 | P2 | Extension security | Grants are app-scoped, not project-scoped | the extension host has no project/location identity to scope by | audit accepts a `project` field; no caller supplies one yet | **OPEN** |
+| D22 | P2 | UI state | Permission card never exposes `data-state="approved"`; it goes `executing` → `completed` while its label reads Approved | the approved state is applied without a separately observable settled state | `permission` E2E fails at that assertion; product/test vocabulary needs one decision | **OPEN** |
+| D23 | P2 | UI state | A completed to-do checklist stays expanded (`data-open="true"`) and reports `data-state="warning"` | collapse-on-settle does not fire, or the warning state is produced for a complete plan | `plan` E2E fails expecting `data-open="false"` | **OPEN** |
+| D24 | P1 | Tests | `execution` and `tabs` E2E created a project without a source folder, so a new chat hit the "Project Folder Required" dialog | the product began requiring a folder for new chats; those fixtures were never updated | both suites now use `createProjectAt` with an artifacts directory; execution 6/6, tabs 10/10 | **FIXED** |
 
 ## Fixed-source summary
 
 - `packages/core/src/cli.ts` — platform-correct path resolution (D2).
 - `packages/core/src/model.ts` — free-model disable covers `openbots-go` (D3).
+- `packages/desktop/src/main/extension/policy.ts` — capability-to-permission policy with audited decisions (D1).
+- `packages/desktop/src/main/extension/host.ts` — activation gate, accessor enforcement, `grant`/`revoke` (D1).
+- `packages/desktop/src/main/extension/capabilities.ts` — `allowed`/`denied` audit actions, optional project, bounded audit (D1).
 - Test corrections: `cli.test.ts`, `filesystem-scope.test.ts`, `capability-selection.test.ts`,
   `session-runner.test.ts`, `location-layer.test.ts`, `model-free.test.ts` (D4–D9).
 

@@ -1,0 +1,14 @@
+{
+  "testCaseID": "a closed tab is not restored when another session opens",
+  "executionID": "df10fb03687a65730421-d59076a89d03dbb5be13",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:07:36.784Z",
+  "outcome": "passed",
+  "feature": "tabs",
+  "testRunID": "20261123T160724Z-53f267c",
+  "file": "doc/audit/screenshots/tabs/20261123T160724Z-53f267c/a-closed-tab-is-not-restored-when-another-session-opens--three-open.png",
+  "source": "window",
+  "step": "three-open",
+  "phase": "step"
+}

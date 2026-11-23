@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB-TABS-01 each conversation is a tab and the active tab is the raised surface",
+  "executionID": "58bda22211c26f1298af-c7644ba16b42df4b500c",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:15:04.278Z",
+  "outcome": "passed",
+  "feature": "tabs",
+  "testRunID": "20261123T161438Z-53f267c",
+  "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/ob-tabs-01-each-conversation-is-a-tab-and-the-active-tab-is-the-raised-surface--after-light.png",
+  "source": "window",
+  "step": "after-light",
+  "phase": "step"
+}

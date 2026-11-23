@@ -1,0 +1,36 @@
+# Real Electron suites, candidate 53f267cc + this pass
+
+=== lifecycle ===
+[1A[2K  2 passed (27.7s)
+=== execution ===
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+    e2e\execution\artifacts\results\execution-EXEC-E2E-A-a-sim-3c945--answer-and-creates-no-plan\test-failed-1.png
+[1A[2K  1 failed
+  5 did not run
+=== permission ===
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
+    e2e\permission\artifacts\results\permission-cards-renders-a-2ac4d-ow-layouts-then-approves-it\test-failed-1.png
+[1A[2K  1 failed
+  5 did not run
+=== tabs ===
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+    e2e\tabs\artifacts\results\tabs-OB-TABS-01-each-conve-65595-e-tab-is-the-raised-surface\test-failed-1.png
+[1A[2K  1 failed
+  7 did not run
+  2 passed (1.4m)
+=== file-activity ===
+[1A[2K  5 passed (25.1s)
+=== script-recovery ===
+[1A[2K  2 passed (1.2m)
+=== plan ===
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
+    e2e\plan\artifacts\results\plan-TODO-E2E-02-the-check-92c81-sted-progress-and-collapses\test-failed-1.png
+[1A[2K  1 failed
+  7 did not run
+  2 passed (47.9s)
+
+# Rerun after the fixture repair
+=== rerun execution ===
+[1A[2K  6 passed (59.8s)
+=== rerun tabs ===
+[1A[2K  10 passed (30.2s)

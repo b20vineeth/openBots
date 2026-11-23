@@ -1,0 +1,14 @@
+{
+  "testCaseID": "renders a pending terminal approval in dark, light and narrow layouts, then approves it",
+  "executionID": "0f67a3110f3e8de587ab-400b84107020a694a8dc",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:06:21.111Z",
+  "outcome": "passed",
+  "feature": "permission",
+  "testRunID": "20261123T160610Z-53f267c",
+  "file": "doc/audit/screenshots/permission/20261123T160610Z-53f267c/renders-a-pending-terminal-approval-in-dark-light-and-narrow-layouts-then-approv--permission-terminal-narrow.png",
+  "source": "window",
+  "step": "permission-terminal-narrow",
+  "phase": "step"
+}

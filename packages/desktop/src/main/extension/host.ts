@@ -58,6 +58,8 @@ import { evaluateMain } from "./module"
 import { getStore } from "../storage/store"
 import { createStorage, namespace } from "./storage"
 import { createEmbeds } from "./embeds"
+import { Capabilities } from "./capabilities"
+import * as Policy from "./policy"
 
 export type ExtensionHost = ReturnType<typeof createHost>
 
@@ -260,6 +262,39 @@ export function createHost(input: {
 
   const build = { version: VERSION, channel: CHANNEL, platform: "desktop", packaged: app.isPackaged } satisfies Build
 
+  // What a person approved for each installed extension. A manifest only declares; this journal is the
+  // authority every privileged access below consults, and a damaged journal decodes to no grants.
+  let journal = Capabilities.load(input.state.get("extensions.capabilities", "journal") ?? undefined)
+
+  const persist = (next: Capabilities.Journal) => {
+    if (next === journal) return
+    journal = next
+    input.state.set("extensions.capabilities", "journal", Capabilities.serialize(next))
+    input.state.flush()
+  }
+
+  const declared = (id: string) => manager.installed().find((item) => item.id === id)?.manifest?.permissions ?? []
+  const builtin = (id: string) => local.some((definition) => definition.id === id)
+
+  /**
+   * Enforces one privileged access and journals the decision. Built-ins ship inside the app, so
+   * installing them is the approval; an installed extension must declare the permission and hold a
+   * grant for it. Denial throws {@link Capabilities.Denied} before the accessor yields anything.
+   */
+  const allow = (id: string, capability: Policy.Capability) => {
+    const result = Policy.decide({
+      journal,
+      extension: id,
+      declared: declared(id),
+      capability,
+      at: Date.now(),
+      trusted: builtin(id),
+    })
+
+    persist(result.journal)
+    if (!result.allowed) throw result.denied
+  }
+
   const serverEndpoints = { get: server } satisfies ServerEndpoints
 
   const desktopLog = {
@@ -325,6 +360,19 @@ export function createHost(input: {
       createContext(id, loaded, instance)
 
   const createContext = (id: string, loaded: Loaded, instance: Instance): ReturnType<Revision> => {
+    // Nothing a person has not approved may run: an installed extension activates only when every
+    // permission its manifest declares is granted. The refusal names the first pending capability.
+    if (!builtin(id)) {
+      const missing = Capabilities.pending(journal, id, declared(id))
+
+      for (const permission of missing)
+        persist(Capabilities.record(journal, { extension: id, permission, action: "denied", at: Date.now() }))
+
+      const first = missing[0]
+
+      if (first !== undefined) throw new Capabilities.Denied(id, first)
+    }
+
     const signal = instance.scope.signal
     const contribute = instance.contribute
     // Registered first, so it runs last: the instance's embeds go after everything else it contributed. They are
@@ -446,6 +494,8 @@ export function createHost(input: {
       scope: instance.scope,
       // The declared main stores, opened on the first read; main storage reads synchronously, so they are loaded.
       get stores() {
+        allow(id, "storage")
+
         return (created.stores ??= Object.fromEntries(
           Object.entries(loaded.stores ?? {}).flatMap(([name, declaration]) =>
             declaration.scope === "main" ? [[name, storage().store(name, declaration)] as const] : [],
@@ -453,12 +503,16 @@ export function createHost(input: {
         ))
       },
       get storage() {
+        allow(id, "storage")
+
         return storage()
       },
       get log() {
         return desktopLog
       },
       get lifecycle() {
+        allow(id, "restart")
+
         return (created.lifecycle ??= {
           restart: (handoff, options) =>
             lifecycle.restart(options?.keep ?? instance.scope, () => input.restart(handoff)),
@@ -468,6 +522,8 @@ export function createHost(input: {
         return build
       },
       get serverEndpoints() {
+        allow(id, "serverEndpoints")
+
         return serverEndpoints
       },
       get windows() {
@@ -486,6 +542,8 @@ export function createHost(input: {
         } satisfies Windows)
       },
       get embeds() {
+        allow(id, "embeds")
+
         return (created.embeds ??= {
           create: (view, win) => {
             const embed = embeds.create(instance, view, win)
@@ -498,6 +556,8 @@ export function createHost(input: {
         } satisfies Embeds)
       },
       get cli() {
+        allow(id, "cli")
+
         return input.cli
       },
       add,
@@ -673,6 +733,22 @@ export function createHost(input: {
       entry.item.run(BrowserWindow.fromId(window) ?? undefined)
     },
     list: installed,
+    /** A person's approval of an installed extension's declared permissions. */
+    grant(id: string, permissions: readonly string[]) {
+      if (!known(id)) throw new ExtensionError("notFound")
+      persist(Capabilities.grant(journal, id, permissions, Date.now()))
+      changed()
+
+      return installed()
+    },
+    /** Withdraws one approval; the next privileged access is denied immediately. */
+    revoke(id: string, permission: string) {
+      if (!known(id)) throw new ExtensionError("notFound")
+      persist(Capabilities.revoke(journal, id, permission, Date.now()))
+      changed()
+
+      return installed()
+    },
     async enable(id: string) {
       if (!known(id)) throw new ExtensionError("notFound")
       manager.setEnabled(id, true)

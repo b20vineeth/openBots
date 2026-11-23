@@ -32,9 +32,9 @@ extension or intelligence branch left to integrate. Nothing was merged by this w
 | WP-R07 A4 | Cancel running/queued tasks, persist terminal status | **Partial** | `session.queue` hold + interrupt; cancellation of script/agent children not re-verified | ripgrep cancellation 10/10 pass (tool-level only) |
 | WP-R07 A5 | Selective revert with paths, undo | **Implemented** | `packages/protocol/src/groups/session.ts:531-532` (`files`, `paths`), `composer/queue.ts` (revert/undo toasts) | `bun test test/session-revert.test.ts` → **2 pass** (selective paths; rename undo) |
 | WP-R07 A6 | Crash recovery of durable queue | **Partial** | held state persists; execution claim recovery exists | 1 hold-across-restart test passes; queue-content crash run **NOT TESTED** |
-| WP-R08 B1 | Capability declaration, grant/deny, revocation, **runtime** enforcement | **FAILED** | `packages/desktop/src/main/extension/capabilities.ts` exists and is unit-tested, but **no non-test module imports it**; `manager.ts` installs with `enabled: true` and never records approval | `bun test src/main/extension` → 69 pass; enforcement wiring absent |
-| WP-R08 B2 | Capability journal (identity, decision, grant/revoke, timestamp) | **Partial** | `capabilities.ts` (`grant`, `revoke`, `audit`, `history`, `serialize`/`load` fail-closed) | 8 capability unit cases pass; not persisted by the host |
-| WP-R08 B3 | Common services SDK | **Implemented (SDK surface)** | `packages/gui-extensions/src/sdk/main.ts`; host `packages/desktop/src/main/extension/host.ts` | storage/lifecycle/manifest suites pass; privileged-call authorization **NOT TESTED** |
+| WP-R08 B1 | Capability declaration, grant/deny, revocation, **runtime** enforcement | **Implemented (backend-enforced)** | `policy.ts` maps each privileged accessor to its permission; `host.ts` requires an approval for activation and throws `Capabilities.Denied` at `storage`/`stores`, `cli`, `serverEndpoints`, `embeds`, `lifecycle.restart`; built-ins are trusted by installation | `bun test src/main/extension` → **77 pass**, incl. 8 policy tests: undeclared denied even when granted, unapproved blocks activation, revocation immediate. No E2E installs an extension (D20) |
+| WP-R08 B2 | Capability journal (identity, decision, grant/revoke, timestamp) | **Implemented** | `capabilities.ts` (`grant`, `revoke`, `allowed`/`denied` audit, bounded history, fail-closed `load`); `host.ts` persists it in state and flushes on change | 8 capability + 8 policy cases pass; app-scoped only (D21) |
+| WP-R08 B3 | Common services SDK | **Implemented (SDK surface)** | `packages/gui-extensions/src/sdk/main.ts`; host `packages/desktop/src/main/extension/host.ts` | storage/lifecycle/manifest suites pass; privileged-call authorization backend-tested, not driven through an installed extension |
 | WP-R08 B4 | Lifecycle: install, enable/disable, activate, failure isolation, uninstall, restart | **Implemented** | `extension/lifecycle.ts`, `manager.ts`, `archive.ts` | `lifecycle`/`manager`/`manifest`/`storage` suites pass (69 total) |
 | WP-R08 B5 | Context orchestration (auto retrieval, slash, `@`, isolation) | **Partial** | capability selection + context pipeline | capability-selection tests pass; extension context providers **NOT TESTED** |
 | WP-R10 C1 | Code indexing, Tree-sitter, incremental, SQLite, isolation | **Implemented** | `packages/core/src/code-index.ts`, `code-index/*` | `code-index` + `code-references` tests pass |
@@ -42,14 +42,14 @@ extension or intelligence branch left to integrate. Nothing was merged by this w
 | WP-R10 C3 | Java/Spring intelligence, JDT LS | **Partial / absent** | index-level symbols, `code_find_spring_endpoints`; **no JDT LS adapter** (`grep jdt` → only a logo asset) | endpoint discovery not run on a real repo |
 | WP-R10 C4 | SQL and log intelligence | **Partial** | `code_sql_analyze` (`tool/plugin/code.ts:976`); **no log/stack-trace analysis tool** | SQL tool not executed against a schema; log RCA absent |
 | WP-R10 C5 | Built-in skill/tool integration | **Implemented (tool registry)** | built-in tool plugins; `tool-skill.test.ts` | `tool-skill` → 2 pass |
-| WP-R11 | Regression acceptance | **BLOCKED** | this tree | see `R11-REPORT.md` |
+| WP-R11 | Regression acceptance | **BLOCKED** | this tree | see `R11-FINAL-ACCEPTANCE.md` |
 
 ## 3. Requirements the brief assumes are complete but are not
 
-- **WP-R08 runtime capability enforcement** is the single largest gap. The journal module exists, is
-  well-tested, and fails closed on a corrupt file, but the desktop host never consults it. Any installed
-  extension can invoke every privileged host operation regardless of its manifest or any approval.
-  A manifest's `permissions` are currently display-only (`manager.installed()` returns them).
+- **WP-R08 capability approval has no UI.** Enforcement now happens in the main process, but nothing in
+  the renderer asks a person to approve a declared permission, so an installed extension that declares
+  any capability cannot activate until something calls the host's `grant`. That is fail-closed, not
+  usable (D20). Grants are also app-scoped rather than project-scoped (D21).
 - **WP-R10** is partial by its own report (`doc/fix/intelligence/R10-REPORT.md`): no Eclipse JDT LS,
   no persisted code graph, no log/stack-trace RCA, no module dependency graph.
 - **WP-R07 A2/A6** checkpoint-resume and queue-crash recovery are implemented in infrastructure but were

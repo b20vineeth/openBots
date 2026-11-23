@@ -1,0 +1,2 @@
+# bun test src/main/extension (desktop), after capability enforcement
+77 pass / 0 fail (69 existing + 8 policy.test.ts)

@@ -2,6 +2,10 @@
 
 **Decision: NOT READY — WP-R11 remains BLOCKED.**
 
+Final acceptance evidence: `R11-FINAL-ACCEPTANCE.md`. This pass closed the capability-enforcement P0 at
+back-end, so that section's WP-R08 row below is superseded by the matrix there; the decision is unchanged
+because macOS and soak cannot run and Gate F has two confirmed UI-state failures.
+
 The candidate is traceable (`6810d830`), builds, passes `bun run check`, and the real Electron crash/quit
 lifecycle is verified. That is not enough for release readiness under the package's own acceptance rules.
 

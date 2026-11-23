@@ -1,0 +1,9 @@
+{
+  "runID": "20261123T160610Z-53f267c",
+  "startedAt": "2026-11-23T16:06:10.243Z",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "permission",
+  "directory": "doc/audit/screenshots/permission/20261123T160610Z-53f267c"
+}

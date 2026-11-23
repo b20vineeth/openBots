@@ -1,0 +1,14 @@
+{
+  "testCaseID": "EXEC-E2E-D a failing tool shows its real error state",
+  "executionID": "976411efdbe58574e9cb-2128e0ae5fd856101497",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:14:34.604Z",
+  "outcome": "passed",
+  "feature": "execution",
+  "testRunID": "20261123T161338Z-53f267c",
+  "file": "doc/audit/screenshots/execution/20261123T161338Z-53f267c/exec-e2e-d-a-failing-tool-shows-its-real-error-state--exec-d-tool-failure.png",
+  "source": "window",
+  "step": "exec-d-tool-failure",
+  "phase": "step"
+}

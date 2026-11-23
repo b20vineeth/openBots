@@ -20,6 +20,8 @@ let questionSession = ""
 let toolSession = ""
 let planSession = ""
 let failureSession = ""
+/** The project needs a real source folder: a new chat in a folderless project asks for one first. */
+const directory = path.join(import.meta.dirname, "artifacts", "project")
 
 const question = "What is dependency injection in Spring Boot?"
 const answer = "Dependency injection is a container providing an object's dependencies at construction."
@@ -169,7 +171,7 @@ async function reveal(selector: string) {
 
 test("EXEC-E2E-A a simple question streams an answer and creates no plan", async () => {
   project = `Execution ${++sequence}`
-  await harness.createProject(project)
+  await harness.createProjectAt(project, directory)
   provider.setChat(answer)
   questionSession = await harness.ask(project, question)
 
@@ -213,7 +215,7 @@ test("EXEC-E2E-C a complex request creates one structured plan", async () => {
   // Run alone, this scenario still needs a conversation to plan into; the serial suite shares one.
   if (project === "") {
     project = `Execution C ${++sequence}`
-    await harness.createProject(project)
+    await harness.createProjectAt(project, directory)
   }
 
   provider.setChat("Plan recorded.")

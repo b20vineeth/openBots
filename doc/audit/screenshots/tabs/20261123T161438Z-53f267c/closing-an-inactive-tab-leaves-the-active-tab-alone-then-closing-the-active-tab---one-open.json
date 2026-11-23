@@ -1,0 +1,14 @@
+{
+  "testCaseID": "closing an inactive tab leaves the active tab alone, then closing the active tab selects the previous one",
+  "executionID": "df10fb03687a65730421-702b974ad43cff4d984c",
+  "commit": "53f267ccecb8a993d50e6b05eb5a619e4b725dea",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T16:14:52.535Z",
+  "outcome": "passed",
+  "feature": "tabs",
+  "testRunID": "20261123T161438Z-53f267c",
+  "file": "doc/audit/screenshots/tabs/20261123T161438Z-53f267c/closing-an-inactive-tab-leaves-the-active-tab-alone-then-closing-the-active-tab---one-open.png",
+  "source": "window",
+  "step": "one-open",
+  "phase": "step"
+}
