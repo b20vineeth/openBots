@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-K 10 approve/cancel cycles leave no approval behind",
+  "executionID": "07d5189435cd7700648c-fc4309b70e14940bc791",
+  "commit": "645147e81ecaa625ee9e580484869e65ca578fbc",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T18:30:13.009Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261122T182529Z-645147e",
+  "file": "doc/audit/screenshots/script-execution/20261122T182529Z-645147e/script-desktop-k-10-approve-cancel-cycles-leave-no-approval-behind--script-approval-cycles.png",
+  "source": "window",
+  "step": "script-approval-cycles",
+  "phase": "step"
+}
