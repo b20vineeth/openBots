@@ -8,6 +8,7 @@ export function createSessionComposerRegionController(input: {
   centered: Accessor<boolean>
   onResponseSubmit: () => void
   openParent: () => void
+  stop: () => void
   setPromptRef: (el: HTMLDivElement) => void
   setDockRef: (el: HTMLDivElement) => void
 }) {
@@ -17,6 +18,7 @@ export function createSessionComposerRegionController(input: {
     centered: input.centered,
     onResponseSubmit: input.onResponseSubmit,
     openParent: input.openParent,
+    stop: input.stop,
     setPromptRef: input.setPromptRef,
     setDockRef: input.setDockRef,
     parentID: input.parentID,

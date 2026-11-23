@@ -319,6 +319,15 @@ export function createActiveSessionRegion(input: {
     centered: input.screen.centered,
     onResponseSubmit: input.timeline.actions.resume,
     openParent,
+    // A pending request replaces the composer, so its panel carries the turn's Stop as well; without
+    // it the request has to be answered before the turn can end.
+    stop: () => {
+      const current = input.session.identity.sessionID()
+      if (!current) return
+      void server.api.session.interrupt({ sessionID: current }).catch(() =>
+        showToast({ title: language.t("common.requestFailed") }),
+      )
+    },
     setPromptRef: (element: HTMLDivElement) => {
       promptRef = element
     },

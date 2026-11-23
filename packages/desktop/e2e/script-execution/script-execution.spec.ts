@@ -286,6 +286,7 @@ test("SCRIPT-DESKTOP-A a successful script shows its execution and its created f
   await page().keyboard.press("Escape")
   console.log(`[script-desktop] mounted: ${(await mounted()).join(", ")}`)
   await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 60_000 })
+  await finished(session)
 })
 
 test("SCRIPT-DESKTOP-B a failing script is reported as failed, never as verified", async () => {
@@ -303,6 +304,7 @@ test("SCRIPT-DESKTOP-B a failing script is reported as failed, never as verified
   // A non-zero exit is never a verified task.
   expect(part.output).not.toContain("Script completed")
   await harness.capture("script-failed")
+  await finished(session)
 })
 
 test("SCRIPT-DESKTOP-C a script that outlives its timeout is reported as timed out", async () => {
@@ -319,6 +321,7 @@ test("SCRIPT-DESKTOP-C a script that outlives its timeout is reported as timed o
   expect(part.output).toContain("Script timed_out")
   expect(part.output).toContain("exceeded its 3000 ms timeout")
   await harness.capture("script-timeout")
+  await finished(session)
 })
 
 test("SCRIPT-DESKTOP-D cancelling a running script reports cancellation without a stale output path", async () => {
@@ -344,6 +347,7 @@ test("SCRIPT-DESKTOP-D cancelling a running script reports cancellation without 
   expect(part.output).not.toMatch(/\.out\b/)
   console.log("[script-desktop] cancellation surfaced as an explicit cancelled tool result")
   await harness.capture("script-cancelled")
+  await finished(session)
 })
 
 test("SCRIPT-DESKTOP-E a dry run cannot write, and reports no file activity", async () => {
@@ -370,6 +374,7 @@ test("SCRIPT-DESKTOP-E a dry run cannot write, and reports no file activity", as
   // The confinement denied the write, so nothing was created and nothing is claimed as changed.
   expect(existsSync(path.join(workspace, "dry-run-should-not-exist.txt"))).toBe(false)
   await harness.capture("script-dry-run")
+  await finished(session)
 })
 
 test("SCRIPT-DESKTOP-F retained execution evidence survives an application restart", async () => {
@@ -398,6 +403,7 @@ test("SCRIPT-DESKTOP-F retained execution evidence survives an application resta
   await harness.capture("script-after-restart")
   console.log(`[script-desktop] mounted after restart: ${(await mounted()).join(", ")}`)
   expect(harness.logs.filter((log) => log.startsWith("[pageerror]"))).toEqual([])
+  await finished(session)
 })
 
 test("SCRIPT-DESKTOP-G the project still accepts a new execution after a restart", async () => {
@@ -414,6 +420,7 @@ test("SCRIPT-DESKTOP-G the project still accepts a new execution after a restart
   expect(part.output).toContain("after restart")
   await expect(editor()).toBeVisible({ timeout: 120_000 })
   await harness.capture("script-post-restart")
+  await finished(session)
 })
 
 /**
@@ -494,6 +501,10 @@ test("SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every
   expect(await readFile(path.join(workspace, marker), "utf8")).toBe("approved")
   expect((await page().locator('[data-component="inline-permission-card"][data-state="pending"]').count())).toBe(0)
   await harness.capture("script-approval-approved")
+  // The turn's closing message is a tool-capable request too, and the fixture hands one scripted step
+  // per tool-capable request. Leaving it in flight lets it consume the next scenario's step, which
+  // then has nothing to call - the cancellation scenario failed exactly that way.
+  await finished(approved)
 })
 
 /** The approval card the renderer is showing right now, if any. */
@@ -524,11 +535,10 @@ const finished = async (sessionID: string) => {
 }
 
 /**
- * Stops a turn the way the application does.
+ * Stops a turn the way the composer's Stop does, without driving the GUI.
  *
- * While an approval is pending the approval panel replaces the composer, so there is no Stop control
- * to press; the interrupt the composer calls is the same endpoint, and it is the cancellation the
- * conversation's own stop path uses.
+ * The approval scenario presses the panel's own Stop; this is the same endpoint for the cycle
+ * scenario, which repeats the sequence without asserting the control each time.
  */
 async function interrupt(sessionID: string) {
   const reply = await harness.client().post(`/api/session/${sessionID}/interrupt`, {})
@@ -562,7 +572,11 @@ test("SCRIPT-DESKTOP-I cancelling a pending approval clears its card and the nex
   await expect(pendingCard()).toBeVisible({ timeout: 60_000 })
   expect(existsSync(path.join(workspace, marker))).toBe(false)
 
-  await interrupt(session)
+  // The approval panel replaces the composer, so the panel carries the turn's Stop; a person ends a
+  // pending request with it instead of being forced to answer.
+  const stop = page().locator('[data-slot="permission-stop"] button').last()
+  await expect(stop).toBeVisible({ timeout: 30_000 })
+  await stop.click()
   // The card goes away without a refresh or a conversation switch: the backend ended the request and
   // the renderer acted on that.
   await expect.poll(() => pendingCards().count(), { timeout: 60_000 }).toBe(0)
