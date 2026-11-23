@@ -1,0 +1,15 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-I cancelling a pending approval clears its card and the next execution runs",
+  "executionID": "07d5189435cd7700648c-0d250d2848564f103fed",
+  "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T03:33:03.797Z",
+  "outcome": "failed",
+  "feature": "script-execution",
+  "testRunID": "20261123T032653Z-d63c1be",
+  "file": "doc/audit/screenshots/script-execution/20261123T032653Z-d63c1be/script-desktop-i-cancelling-a-pending-approval-clears-its-card-and-the-next-exec--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('[data-component=\"inline-permission-card\"][data-state=\"pending\"]').last()\nExpected: visible\nTimeout: 60000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 60000ms\n  - waiting for locator('[data-component=\"inline-permission-card\"][data-state=\"pending\"]').last()\n"
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "testCaseID": "SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every side effect",
+    "executionID": "07d5189435cd7700648c-33bd04fa47977eec5df1",
+    "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T03:39:05.763Z",
+    "outcome": "passed",
+    "feature": "script-execution",
+    "testRunID": "20261123T033835Z-d63c1be",
+    "file": "doc/audit/screenshots/script-execution/20261123T033835Z-d63c1be/script-desktop-h-a-script-run-requires-approval-and-denial-prevents-every-side-e--script-approval-approved.png",
+    "source": "window",
+    "step": "script-approval-approved",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every side effect",
+    "executionID": "07d5189435cd7700648c-33bd04fa47977eec5df1",
+    "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T03:38:48.448Z",
+    "outcome": "passed",
+    "feature": "script-execution",
+    "testRunID": "20261123T033835Z-d63c1be",
+    "file": "doc/audit/screenshots/script-execution/20261123T033835Z-d63c1be/script-desktop-h-a-script-run-requires-approval-and-denial-prevents-every-side-e--script-approval-denied.png",
+    "source": "window",
+    "step": "script-approval-denied",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every side effect",
+    "executionID": "07d5189435cd7700648c-33bd04fa47977eec5df1",
+    "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T03:38:48.105Z",
+    "outcome": "passed",
+    "feature": "script-execution",
+    "testRunID": "20261123T033835Z-d63c1be",
+    "file": "doc/audit/screenshots/script-execution/20261123T033835Z-d63c1be/script-desktop-h-a-script-run-requires-approval-and-denial-prevents-every-side-e--script-approval-pending.png",
+    "source": "window",
+    "step": "script-approval-pending",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "SCRIPT-DESKTOP-I cancelling a pending approval clears its card and the next execution runs",
+    "executionID": "07d5189435cd7700648c-0d250d2848564f103fed",
+    "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T03:39:22.694Z",
+    "outcome": "passed",
+    "feature": "script-execution",
+    "testRunID": "20261123T033835Z-d63c1be",
+    "file": "doc/audit/screenshots/script-execution/20261123T033835Z-d63c1be/script-desktop-i-cancelling-a-pending-approval-clears-its-card-and-the-next-exec--script-after-cancelled-approval.png",
+    "source": "window",
+    "step": "script-after-cancelled-approval",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "SCRIPT-DESKTOP-I cancelling a pending approval clears its card and the next execution runs",
+    "executionID": "07d5189435cd7700648c-0d250d2848564f103fed",
+    "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T03:39:07.458Z",
+    "outcome": "passed",
+    "feature": "script-execution",
+    "testRunID": "20261123T033835Z-d63c1be",
+    "file": "doc/audit/screenshots/script-execution/20261123T033835Z-d63c1be/script-desktop-i-cancelling-a-pending-approval-clears-its-card-and-the-next-exec--script-approval-cancelled.png",
+    "source": "window",
+    "step": "script-approval-cancelled",
+    "phase": "step"
+  }
+]

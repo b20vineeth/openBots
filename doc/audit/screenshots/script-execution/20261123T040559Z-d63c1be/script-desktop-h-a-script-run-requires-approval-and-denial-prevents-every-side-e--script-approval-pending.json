@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every side effect",
+  "executionID": "07d5189435cd7700648c-33bd04fa47977eec5df1",
+  "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:07:54.841Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T040559Z-d63c1be",
+  "file": "doc/audit/screenshots/script-execution/20261123T040559Z-d63c1be/script-desktop-h-a-script-run-requires-approval-and-denial-prevents-every-side-e--script-approval-pending.png",
+  "source": "window",
+  "step": "script-approval-pending",
+  "phase": "step"
+}
