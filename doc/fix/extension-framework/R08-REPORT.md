@@ -142,3 +142,82 @@ No existing assertion was weakened or skipped.
 3. **Gate D** — configuration schema on the manifest, schema-driven renderer, OB-ENV credential references.
 4. **Gate E** — context provider contract and orchestrator, then tool/skill/MCP declarations.
 5. **Gate F** — update/rollback and dependency resolution, building on the install gate added here.
+
+---
+
+# WP-R08 continuation — capability grant table (this branch)
+
+Branch `fix/OB-extension-sdk`, worktree `.w/r08`, base `origin/main@03ace4c6`. Host Windows 11 x64,
+Bun 1.4.4. Captured 2026-11-23.
+
+## 1. Prerequisites
+
+- PR #155 is in `main` as `9978ded2`. The manifest metadata, compatibility declarations, install gate,
+  archive-safety checks and the `ExtensionInstalled.permissions` surface described above are all
+  present and were reused, not rewritten.
+- The audit above still holds: permissions are **parsed, validated and shown**, but nothing grants or
+  enforces them. That is the load-bearing gap, and it is what this branch starts.
+
+## 2. Implemented: `capabilities.ts`
+
+`packages/desktop/src/main/extension/capabilities.ts` is the grant table every later gate needs. It is
+pure data plus pure functions, so storage and transport stay outside it:
+
+| Function | Meaning |
+| --- | --- |
+| `load(text)` / `serialize(journal)` | decode a stored journal; unreadable or malformed text yields **no grants** (damage can only deny, never grant) |
+| `pending(journal, id, declared)` | declared permissions nobody approved — the activation gate reads this |
+| `grant(journal, id, permissions, at)` | additive, idempotent approval; one audit entry per real change |
+| `revoke(journal, id, permission, at)` | immediate denial, audited |
+| `assert(journal, id, permission)` | throws `Capabilities.Denied` (`code: "capabilityDenied"`) unless that exact grant is held |
+| `history(journal, id)` | the audit trail for one extension |
+
+Grants are keyed by extension id, so one extension's approval never authorizes another, and an update
+that adds a permission leaves it `pending` while the previously approved ones stay granted — the
+"no silent permission gain" rule is a property of the data model rather than a UI convention.
+
+## 3. Verification
+
+| Command (package directory) | Result |
+| --- | --- |
+| `packages/desktop`: `bun test src/main/extension` | **69 pass, 0 fail** (62 existing + 7 new) |
+| `packages/desktop`: `bun run typecheck` | no type errors in 2,865 files |
+| repo root: `bun run check` | **34/34 tasks successful**, lint 0 errors |
+
+New cases (`capabilities.test.ts`): undeclared permission is pending and denied (EXT-T05); approved
+permission is allowed and audited (EXT-T06); repeating an approval records one grant; an update that
+adds a permission stays pending while old grants hold (EXT-T11); revocation denies immediately and is
+audited (EXT-T07); a round trip preserves grants and a damaged journal grants nothing; one extension's
+grant never authorizes another.
+
+## 4. What this does and does not change at runtime
+
+**Nothing calls `assert` yet.** The module is not wired into `createContext`'s `HostApis`, and there is
+no approval surface, so no extension is enforced and none is blocked. Wiring enforcement first would
+have shipped a lock with no key: every extension that declares a permission would stop activating with
+no way to approve it. The next step is the approval path (IPC + Settings) and then the `HostApis`
+proxy, in that order.
+
+## 5. Tracker updates
+
+| ID | State after this branch |
+| --- | --- |
+| EXT-16 permission management | **PARTIALLY IMPLEMENTED** — grant table, update detection, revocation and audit implemented and tested; no approval UI, no runtime enforcement, no project scoping |
+| EXT-04 Common Services SDK | **NOT STARTED** |
+| EXT-17 project-scoped authorization | **NOT STARTED** |
+| EXT-08 / EXT-23 UI contributions | Existing embeds/menubar/settings contributions unchanged; no validated contribution schema added |
+| EXT-20 updates and rollback | **NOT STARTED** |
+| EXT-06 / EXT-07 configuration-first development and actions | **NOT STARTED** |
+| EXT-11 / EXT-12 context provider contract and automatic retrieval | **NOT STARTED** |
+| EXT-25 scheduler integration | **NOT STARTED** |
+| Everything else | As recorded above; unchanged by this branch |
+
+## 6. Remaining gaps, in dependency order
+
+1. Permission approval path (IPC + Settings) and persistence of the journal beside enable state.
+2. `HostApis` capability proxy so a call without a grant fails closed — EXT-T05/T06/T07 at runtime.
+3. Common Services SDK facade over existing core services (EXT-04), which the proxy can authorize per
+   service instead of per API method.
+4. Configuration schema, declarative actions, UI contribution validation, update/rollback, context
+   provider contract, scheduler surface — all still open.
+5. Real application verification and macOS — not executed; macOS BLOCKED (no host).
