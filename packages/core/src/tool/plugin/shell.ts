@@ -72,6 +72,12 @@ const StructuredOutput = Schema.Struct({
 const Output = Schema.Struct({
   ...StructuredOutput.fields,
   output: Schema.String,
+  /**
+   * An advisory note about the command, kept beside its output instead of inside it. A caller that
+   * parses the command's output must receive exactly that output; the model still sees the note,
+   * because `resultMessages` publishes it as its own block.
+   */
+  warning: Schema.optionalKey(Schema.String),
   status: Schema.optionalKey(Schema.Literals(["completed", "running"])),
 })
 
@@ -79,7 +85,11 @@ type Output = typeof Output.Type
 
 const resultMessages = (output: Output) => {
   const notice = output.status === "running" ? BACKGROUND_INSTRUCTION : ShellResult.notice(output)
-  return [...(output.output ? [output.output] : []), ...(notice ? [notice] : [])]
+  return [
+    ...(output.output ? [output.output] : []),
+    ...(output.warning ? [output.warning] : []),
+    ...(notice ? [notice] : []),
+  ]
 }
 
 const toolResult = (output: Output) => {
@@ -276,7 +286,7 @@ export const Plugin = {
                     ]
                       .filter((line): line is string => line !== undefined)
                       .join(" ")
-              return warning === undefined ? output : { ...output, output: `${output.output}\n\n${warning}` }
+              return warning === undefined ? output : { ...output, warning }
             }).pipe(
               Effect.map(toolResult),
               Effect.mapError(
