@@ -1,250 +1,176 @@
-# WP-R11 P0 Closure Report — Project-Scoped Extension Permissions
+# WP-R11 P0 Closure Report — Startup, Extension Isolation and Permissions
 
-- **Branch:** `feature/OB-project-permissions`
-- **Base:** `origin/main` at `b11fac9d` (screenshot capture work from PR #168 is merged)
-- **Implementation commit:** `79b56869`
+- **Branch:** `fix/OB-extension-isolation`
+- **Base:** `origin/main` at `adac6f14` (PR #170 merged the project-scoped permission work)
+- **Implementation commit:** `63ecba8fb123bf3945ec37f6ce0746969120e1f7`
 - **Platform exercised:** Windows 11 (`win32`)
-- **macOS:** BLOCKED — no macOS host available to this run
+- **macOS:** BLOCKED — no macOS host available
 
-## 1. What was wrong
+## 1. Status
 
-The extension capability journal recorded only application-level approvals. The privileged
-accessors in the desktop main host (`storage`, `cli`, `serverEndpoints`, `embeds`, `restart`)
-enforced that journal, but:
+The Electron startup failure is fixed and verified against the production-built application.
+Extension management is now part of production Settings. Installed archives are no longer executed
+in the privileged Electron main process; because no verified process boundary exists in this build,
+they are refused instead of being run unsandboxed.
 
-1. No privileged access received an explicit project identity. `policy.decide` accepted a
-   `project` field that no caller supplied, so the audit could not attribute a decision.
-2. A grant was keyed only by extension id. One approval therefore reached every project the
-   extension could be run against.
-3. Project-sensitive surfaces (`server.endpoints`, `window.embed`) were treated exactly like
-   application surfaces (`storage.extension`, `process.cli`, `app.restart`).
-4. Nothing bound a renderer window to a backend-confirmed project, so the host had no trusted
-   project identity to authorize an invocation for.
-5. The grant/revoke RPC and Settings UI had no scope, denial, or project selection.
+The full Electron permission workflow still cannot be executed: its authorized-operation steps
+require an installed extension to run, and installed execution is deliberately blocked. Project-
+scoped permissions therefore remain **PARTIAL**, and WP-R11 remains **NOT READY**.
 
-## 2. Permission model
+## 2. Root causes
 
-Capabilities are classified once, in `packages/desktop/src/main/extension/policy.ts`:
+### 2.1 Electron startup failure (R11-P0-EXT-13)
 
-| Scope | Permissions |
-| --- | --- |
-| Application | `storage.extension`, `process.cli`, `app.restart`, `ai.model`, `http.request`, `workflow.execute` |
-| Project | `server.endpoints`, `window.embed`, `filesystem.read`, `filesystem.write`, `filesystem.delete`, `context.read`, `project.read`, `shell.execute`, `browser.automation`, `screenshot.capture`, `credential.reference`, `document.read`, `document.write`, `spreadsheet.read`, `spreadsheet.write` |
+1. `packages/desktop/resources/openbots-cli-dev.exe` was a stale downloaded build whose embedded
+   version is `0.0.0-phase-1-verification-202611131931`.
+2. `openbots-cli.version` said `0.0.0-main-202611151406`. Both executables in the resources
+   directory shared one version file, so whichever build wrote it last described the other binary.
+3. `desktop-cli.ts` trusted that sidecar, staged the stale executable under the wrong version, and
+   waited for a registration the executable never writes. The renderer timed out with “Couldn't
+   start OpenBots”.
+4. The E2E harness checked for `openbots-cli.exe` (which existed) and therefore used the isolated
+   `openbots-cli-dev.exe` path rather than the CLI sources, so it exercised the stale artifact.
+5. The isolated backend was not given `openbots_CHANNEL` or `openbots_VERSION`, so even a source
+   backend could register a different file than the one the desktop looked for.
+6. The environment override for the CLI path was not reliably visible to the launched application.
 
-A permission outside both sets is **unknown**, not application-level. An extension that declares
-one is refused activation, and the host refuses to approve it. A capability whose reach nobody
-decided never becomes reachable.
+### 2.2 Unsandboxed installed code (R11-P0-EXT-14)
 
-A grant is identified by:
+`evaluateMain` ran an installed archive inside the Electron main process. Its manifest could import
+`electron` and Node builtins, so it could reach `fs`, `child_process`, `ipcMain` or the network
+without any capability decision. The grant journal guarded the SDK accessors, not arbitrary code.
 
-- extension installation identity (`manifest.version`),
-- capability name,
-- scope (`application` or `project`),
-- trusted project id for project scope,
-- status (`granted` or `denied`),
-- approval timestamp.
+### 2.3 Production Settings (R11-P0-EXT-08 dependency)
 
-An application approval never authorizes a project-scoped access. A project approval never
-authorizes an application-scoped access, another project, or another installation.
+The extension page was registered only under `import.meta.env.DEV`, and it had no navigation entry
+at all. A production build could not manage an extension or approve a capability.
 
-## 3. Persisted format
+## 3. Startup repair
 
-Stored in the existing desktop state store (`StateStore`) under namespace
-`extensions.capabilities`, key `journal`. No new database or permission store was introduced.
+- **Per-executable version sidecar** (`scripts/utils.ts`, `desktop-cli.ts`): `openbots-cli.exe`
+  reads `openbots-cli.version`; `openbots-cli-dev.exe` reads `openbots-cli-dev.version`. One build
+  can no longer describe another.
+- **Explicit CLI selection** (`desktop-cli.ts`, `e2e/support/backend.ts`): the harness passes
+  `--openbots-cli-dev=<packages/cli>` in argv, with the environment variable as fallback. The flag
+  cannot be lost between the runner and Electron.
+- **E2E uses the current source CLI** (`settings-navigation.spec.ts`): the test no longer prefers a
+  downloaded binary; the desktop main and renderer are still the production build.
+- **Explicit channel and version** (`backend.ts`): `openbots_CHANNEL=local` and
+  `openbots_VERSION=0.0.0-local-e2e` make the source CLI register `service-local.json`, the file the
+  desktop looks for.
 
-```json
-{
-  "version": 2,
-  "grants": {
-    "acme.notes": {
-      "permissions": ["storage.extension", "app.restart"],
-      "status": "granted",
-      "approved": 1763900000000,
-      "installation": "1.2.0"
-    }
-  },
-  "projects": {
-    "acme.notes": {
-      "<trusted-project-id>": {
-        "permissions": ["filesystem.read", "screenshot.capture"],
-        "status": "granted",
-        "approved": 1763900000000,
-        "installation": "1.2.0"
-      }
-    }
-  },
-  "audit": [
-    {
-      "extension": "acme.notes",
-      "permission": "filesystem.read",
-      "action": "allowed",
-      "at": 1763900000100,
-      "scope": "project",
-      "project": "<trusted-project-id>",
-      "invocation": "<uuid>"
-    }
-  ]
-}
-```
+Verified: two isolated launches reached the title bar; the settings spec completed in 11.2 s with
+7/7 passing tests and no orphaned backend.
 
-- A version 1 journal (`{ grants, audit }`) still decodes, so upgrading the app does not wipe an
-  existing application approval.
-- A damaged or malformed journal decodes to no grants. Damage can only deny.
-- The audit keeps the newest 512 entries. It records extension, permission, action, timestamp,
-  scope, trusted project id, invocation id and a non-secret denial reason.
-- `Capabilities.reconcile` drops project approvals recorded for another installation. It runs on
-  enable and install; the policy also refuses a project entry whose recorded installation differs
-  from the running one.
-- `Capabilities.forget` removes every approval on uninstall. `Capabilities.forgetProject` removes
-  one project's approvals from every extension and is available to the project-removal path.
+## 4. Extension isolation boundary and threat model
 
-## 4. Execution context
+**Threat:** an installed archive is attacker-controlled code. Running it in the desktop main process
+gives it the application's Electron and Node privileges, which no capability journal can revoke.
 
-`packages/desktop/src/main/extension/execution-context.ts` defines an immutable context:
+**Boundary chosen:** remove untrusted execution from the main process entirely.
+`packages/desktop/src/main/extension/isolation.ts` reports the boundary. This build has no verified
+separate process with an OS restriction and a capability-scoped SDK bridge, so it reports
+`blocked`. The existing Windows AppContainer and macOS VM drivers were evaluated; both are verified
+**one-shot command launchers** that write output to a file, not hosts for a stateful extension
+runtime, so they cannot safely host the SDK bridge as-is.
 
-| Field | Trusted source |
-| --- | --- |
-| `extension.id`, `extension.version`, `extension.installation` | Installed manifest |
-| `project.id`, `project.root` | Backend `GET /api/project`, plus `GET /api/session/:id` when a session is named |
-| `sessionID` | The same backend session reply, verified to belong to the project |
-| `invocationID` | `crypto.randomUUID()` at the invocation boundary |
-| `declared` | Manifest permissions |
-| `granted` | Capability journal for the invocation's scope |
-| `origin` | `project` only when a confirmed project is present |
-| `signal` | The RPC caller's abort signal |
-| `issuedAt`, `expiresAt` | Host clock; 60-second invocation lifetime |
-| `verify(permission)` | Closure over the live journal, so a revocation refuses the next access |
+**Enforcement:**
 
-No extension-supplied project id is accepted. The renderer asks the host to bind its window to a
-project; the host resolves that id through the server's own project list using the desktop's
-existing credential, then stores the confirmed id and root. Bindings are re-confirmed every 30
-seconds and cleared when the window closes or the project can no longer be confirmed.
+1. `host.ts` refuses to load an installed main entry when isolation is blocked. The bundle is never
+   evaluated.
+2. `ExtensionCall` refuses an installed extension's Ipc when isolation is blocked.
+3. `module.ts` allows only the extension SDK, Effect, Schema and client modules. `electron` and every
+   Node builtin are refused at install validation and at evaluation.
+4. Settings shows the blocked state and its reason. Installing and removing an archive is still
+   possible; execution is not.
+5. Built-in extensions ship inside the app, do not pass through `evaluateMain`, and remain trusted.
 
-Context propagation uses `AsyncLocalStorage`, not a global current-project variable. Concurrent
-invocations have independent stores, and an access outside an invocation sees no project at all.
-`Object.freeze` protects the context and its project.
+This closes the unsandboxed-execution defect. It does **not** implement isolated execution, so
+R11-P0-EXT-14 stays open as an isolation gap rather than being reported as complete.
 
-## 5. Authorization enforcement points
+## 5. Permission enforcement hardening
 
-1. **Invocation admission** — `host.call` builds the context, validates cancellation and expiry,
-   and for a project-authorized invocation refuses unless every project capability the manifest
-   declares is currently granted for that exact project.
-2. **Privileged accessors** — `host.allow` answers from `policy.decide` with the invocation's
-   context, the running installation, enabled/installed state and the confirmed project.
-   Application-scoped access needs an application grant; project-scoped access needs a project
-   grant and a project-authorized invocation.
-3. **Activation** — an installed extension activates only when its declared permissions are all
-   classifiable and its application-scoped permissions are approved. Project permissions are not
-   required at activation; they are required per project invocation.
-4. **Grant/revoke RPC** — the host verifies the extension is installed, refuses undeclared or
-   unknown permissions, and resolves the project through the backend before writing. The stored
-   project id is the backend's id, not the request's.
-5. **Lifecycle** — disable is refused by `enabled: false`; uninstall forgets approvals; a newer
-   installation resets project approvals; a removed project stops resolving and is denied.
+- **Per-operation capabilities:** `host.call` no longer requires every declared project capability
+  before an invocation. Admission authorizes the trusted project; each privileged accessor enforces
+  the one capability it needs. One unapproved unrelated permission no longer blocks an approved one.
+- **Long-running invocations:** a permitted access calls `ExecutionContext.renew()`, sliding the
+  deadline forward only after the live journal check succeeded. Expired, cancelled and denied calls
+  cannot renew.
+- **Immediate revocation:** every accessor reads the live journal, so revoke, disable, uninstall,
+  project removal and deny take effect on the next access, independent of the 30-second binding
+  refresh.
+- **Application grants cannot cross scopes:** a new policy test proves an application approval of a
+  project-scoped name does not authorize that accessor.
+- **Audit:** allowed/denied accesses, grants, denials, revocations, installation resets and project
+  removals are recorded with extension, permission, scope, project, invocation, time and reason,
+  bounded at 512 entries. No secret values are written.
 
-## 6. UI
+## 6. Production Settings
 
-`packages/app/src/runtime/extension/settings-page-dev.tsx` now shows, for each installed
-extension:
+`packages/app/src/settings/shell.tsx` always registers the extension page, and the root navigation
+now has an **Extensions** item that needs no connected server. The page shows installed extensions,
+declared and granted application/project capabilities, denials, revocation controls, the current
+project and the execution-boundary status. Developer-only diagnostics inside the page remain behind
+`import.meta.env.DEV`.
 
-- name and version;
-- declared capabilities with their scope label;
-- application approval, explicit denial or pending state;
-- project approval, explicit denial or pending state for the selected project;
-- the project this window is authorized for;
-- the backend-confirmed project list, used as the only choices for scoping;
-- approve, deny and revoke controls for the application; approve, deny and revoke for the selected
-  project;
-- existing enable/reload controls.
+Verified in the production build: the page opens and renders its empty state without a renderer
+error. Evidence: `doc/fix/regression/evidence/extensions-settings-production.png`.
 
-The page remains in the existing Settings → Extensions tab. No second permission screen was added.
+## 7. Renderer extensions
 
-## 7. Tests
+Installed renderer bundles remain unsupported. `manager.ts` loads built-in renderer entries only.
+Because installed execution is blocked, no renderer bundle from an archive is evaluated. This is an
+open capability gap, not a pass.
 
-All commands were run from the package directory named in the table, on Windows 11.
+## 8. Tests
 
 | Command | Result |
 | --- | --- |
-| `bun test src/main/extension/capabilities.test.ts src/main/extension/policy.test.ts src/main/extension/execution-context.test.ts src/main/extension/projects.test.ts --timeout 30000` (`packages/desktop`) | **41 pass, 0 fail**, exit 0 |
-| `bun test src/main/extension --timeout 30000` (`packages/desktop`) | **103 pass, 0 fail**, exit 0 |
-| `bun test src/runtime/extension/ipc.test.ts --timeout 30000` (`packages/app`) | **4 pass, 0 fail**, exit 0 |
-| `bun typecheck` (`packages/desktop`) | 0 errors, exit 0 |
-| `bun typecheck` (`packages/gui-extensions`) | 0 errors, exit 0 |
-| `bun typecheck` (`packages/app`) | 0 errors, exit 0 |
-| `bun run lint` (repository root) | 0 errors, exit 0 |
-| `bun run check` (repository root) | 34/34 tasks successful, exit 0 |
-| `bun run build` (`packages/desktop`) | built successfully, exit 0 |
+| focused capability/policy/context/projects/module suite (`packages/desktop`) | **47 pass, 0 fail**, 119 expects, exit 0 |
+| `bun test src/main/extension --timeout 30000` | **109 pass, 0 fail**, 281 expects, exit 0 |
+| `bun test src/runtime/extension/ipc.test.ts` (`packages/app`) | **4 pass, 0 fail**, exit 0 |
+| `bun typecheck` desktop / app / gui-extensions | 0 errors each, exit 0 |
+| `bun run check` (root) | **34/34 tasks**, exit 0 |
+| `node node_modules/electron-vite/bin/electron-vite.js build` (via E2E) | exit 0 |
+| `bunx playwright test --config e2e/settings/playwright.config.ts settings-navigation.spec.ts` | **7 passed**, exit 0 |
 
-Covered security cases:
+New coverage: per-executable startup selection, source-CLI registration, production Settings,
+Electron/Node import refusal, context renewal, expired/cancelled renewal refusal, application grant
+not crossing into a project accessor. Existing 20 security cases remain covered.
 
-1. valid project grant — `capabilities.test.ts`, `policy.test.ts`
-2. missing project grant — `policy.test.ts`
-3. cross-project denial — `capabilities.test.ts`, `execution-context.test.ts`
-4. forged project id — `projects.test.ts` (unknown and traversal ids never resolve)
-5. undeclared capability — `policy.test.ts`, `execution-context.test.ts`
-6. revoked capability — `capabilities.test.ts`, `policy.test.ts`, `execution-context.test.ts`
-7. disabled extension — `policy.test.ts`
-8. uninstalled extension — `policy.test.ts`, `capabilities.test.ts`
-9. removed project — `policy.test.ts`, `projects.test.ts`
-10. extension update introducing capabilities — `capabilities.test.ts` (new permission stays pending; project approval resets on a new installation)
-11. concurrent project sessions — `execution-context.test.ts` (AsyncLocalStorage isolation)
-12. application restart — `capabilities.test.ts` round-trip with the persisted journal
-13. credential access denial — `credential.reference` is project-scoped and refused without a project grant
-14. browser automation authorization — `browser.automation` project grant/denial
-15. screenshot capture authorization — `screenshot.capture` project grant and installation reset
-16. filesystem access outside the project — policy refuses any project other than the confirmed grant
-17. shell execution without approval — `shell.execute` project grant/denial
-18. stale invocation context — `execution-context.test.ts` expiry
-19. cancellation — `execution-context.test.ts` aborted signal
-20. audit persistence — `capabilities.test.ts` serialize/load and bounded audit
+## 9. Electron E2E
 
-## 8. Electron E2E
+- Real production-built application, isolated profile, real backend launched from the current CLI
+  sources.
+- Startup and settings navigation: **PASS** (7/7, 11.2 s).
+- Production extension page: **PASS**.
+- Full permission workflow (install fixture, execute authorized operation, cross-project denial,
+  revoke, restart, disable, bypass attempt): **NOT TESTED**. Execution is blocked by design and the
+  isolated profile has no projects to scope a grant to.
+- Screenshot: `doc/fix/regression/evidence/extensions-settings-production.png`.
 
-**Status: BLOCKED / NOT TESTED for the permission workflow.**
+## 10. Windows / macOS
 
-A production Electron build was produced (`bun run build`), and the repository's real
-Electron/Playwright settings suite was launched twice against the built app. Both runs stopped at
-renderer startup: the app elected a background service reporting
-`0.0.0-phase-1-verification-202611131931` while the desktop staged its own CLI as
-`0.0.0-main-202611151406`, and the startup handshake timed out. The failure occurs before the app
-interface mounts, so no extension code ran. The startup-failure screenshot is preserved at
-`doc/fix/regression/evidence/electron-startup-blocked.png`; details and the log excerpt are in
-`R11-FINAL-ACCEPTANCE.md`.
+- **Windows 11:** startup, production Settings, focused/extension/IPC tests, typechecks, root check
+  and build verified.
+- **macOS:** **BLOCKED**. No macOS host. The isolation boundary is platform-independent but macOS
+  execution remains unverified.
 
-The permission workflow in section 10 of the task was not driven through Electron because the
-GUI-extension permission page is registered only in development builds
-(`packages/app/src/settings/shell.tsx`: `import.meta.env.DEV`), while the packaged E2E harness
-loads the production build. There is also no installed-extension fixture that loads a renderer
-bundle: `packages/desktop/src/main/extension/manager.ts` states that installed archives currently
-run their main entry only. Driving steps 1–18 through the UI therefore needs a development-mode
-Electron harness plus an installed test archive that exercises a project-scoped main invocation,
-which does not exist in this repository. This is recorded as an open defect, not a pass.
+## 11. Remaining gaps
 
-## 9. Windows / macOS
+1. **True isolated execution (P0).** Installed archives cannot run at all until a verified separate
+   process with OS restrictions and a capability-scoped SDK bridge exists.
+2. **Project-scoped Electron workflow (P0).** Needs an installable fixture, a real project, and an
+   authorized operation through the isolated runtime.
+3. **Renderer bundles (P1).** Installed renderer entries are not loaded; when supported, they need
+   the same capability checks and a CSP boundary.
+4. **Canonical path tests (P1).** Filesystem access goes through the server sandbox; symlink,
+   junction and traversal cases were not re-run for extension accessors.
+5. **macOS verification.**
+6. **PR.** Not created from this host (`gh` unavailable). Compare URL is in the final acceptance
+   document.
 
-- **Windows 11:** focused tests, full extension suite, app IPC test, three package typechecks,
-  repository lint and check, production desktop build, and the Electron settings smoke above.
-- **macOS:** BLOCKED. No macOS host was available. No macOS result is claimed.
+## 12. Delivery
 
-## 10. Remaining gaps
-
-1. **Installed main code is not sandboxed (P0).** `module.ts` allows an installed bundle's
-   `imports.main` to name `electron` and Node builtins, and evaluates it inside the desktop main
-   process. A malicious archive can take a capability the person never approved by using those
-   modules directly, so the grant journal guards the extension SDK, not arbitrary installed code.
-   Fixing this needs process or worker isolation with a restricted loader (R11-P0-EXT-14).
-2. Electron permission workflow E2E (section 8) is BLOCKED at renderer startup by the stale
-   backend/CLI version mismatch; it is NOT TESTED.
-3. Project grants are exercised through the main-process boundary. Installed extensions cannot
-   load renderer bundles yet; when they can, the renderer host's file, browser, screenshot and
-   embed APIs must call the same `ExecutionContext.require` check. Built-ins remain trusted.
-4. The Settings project list is requested from the desktop's own server (`sidecar`). The RPC
-   already carries a server id, so another listed server can be supported without a schema change.
-5. macOS is unverified.
-6. The branch is pushed; no pull request was created because the `gh` CLI is not installed on this
-   host. The compare URL is recorded in the final acceptance document.
-
-## 11. Commit
-
-- Implementation: `79b56869cf9afb5dd4455758fbd1f23ad2563b8d`
-- Evidence documents: recorded in `R11-FINAL-ACCEPTANCE.md`.
+- Implementation: `63ecba8fb123bf3945ec37f6ce0746969120e1f7`
+- Branch pushed; remote state and the docs commit are reported with the final message.
