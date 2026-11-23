@@ -69,6 +69,9 @@ export type ComposerSession = {
     switchModel: (
       input: Parameters<ServerSDK["api"]["session"]["switchModel"]>[0],
     ) => ReturnType<ServerSDK["api"]["session"]["switchModel"]>
+    queue: (
+      input: Parameters<ServerSDK["api"]["session"]["queue"]>[0],
+    ) => ReturnType<ServerSDK["api"]["session"]["queue"]>
     revert: {
       commit: (
         input: Parameters<ServerSDK["api"]["session"]["revert"]["commit"]>[0],

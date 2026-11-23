@@ -567,6 +567,10 @@ async function sendPrompt(
     prepare: staged ? undefined : () => (committed ??= commit()),
   }
 
+  // A submission is the reader's explicit resume. Without this, a durable hold left by Stop would
+  // keep the new prompt parked until something else happened to wake the conversation.
+  await session.api.queue({ sessionID: session.id, held: false }).catch(() => undefined)
+
   await session.data.session.prompt(admission).catch(() => session.data.session.prompt(admission))
 }
 

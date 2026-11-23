@@ -179,3 +179,66 @@ content, leaves `second.txt` holding the task's content, and reports only `first
 4. **Checkpoint replay on resume (QR-05)** — resume restarts from session history, not from a verified
    per-step checkpoint.
 5. **macOS** — no host; BLOCKED.
+
+---
+
+# R07 continuation — Stop becomes a durable hold (this branch)
+
+Branch `fix/OB-lifecycle-p0`, based on `fix/OB-task-lifecycle` (`f5fd275d`, which already carries selective
+rollback), itself based on `origin/main@03ace4c6`. Worktree `.w/r07p`. Host Windows 11 x64, Bun 1.4.4.
+
+## Root cause
+
+`Session.hold` and its `session.queue` endpoint existed, were durable (`session_v2.queue_held`, projected from
+`SessionEvent.QueueHeld`), and were enforced by the drain (`session/execution.ts:184,278`) and restart recovery
+(`session/execution/restart.ts:271`). But **no client called the endpoint**: a repository-wide search for
+`session.queue(` returned zero callers outside tests. The desktop Stop control called
+`interrupt({ resume: true })`, which is the opposite of holding — it resumes the runner afterwards.
+
+Wiring `queue({held:true})` alone would have been worse than the defect: nothing released the hold, so a stopped
+conversation would stay parked forever.
+
+## Implemented
+
+| File | Change |
+| --- | --- |
+| `packages/app/src/session/composer/adapter.ts` | Composer Stop holds the queue durably, then interrupts with `resume: false` |
+| `packages/app/src/session/composer/queue.ts` | The queue panel's Stop uses the same hold-then-interrupt path |
+| `packages/app/src/composer/adapter.ts` | `ComposerSession.api` exposes `queue` so a submission can release the hold |
+| `packages/app/src/new-session/composer-adapter.ts` | New-session composer provides `queue` behind `afterCreation` |
+| `packages/app/src/composer/submit.ts` | Every submission releases a hold before admission — the reader's explicit resume |
+| `packages/app/src/composer/submit.test.ts` | Fixture records the release; the three sequencing cases and the retry case now assert it runs first |
+
+Behaviour: Stop is durable (survives reload and restart recovery), pending work stays parked, and sending a prompt
+resumes without repeating completed side effects, because the release is a single durable event the drain reads.
+
+## Verification
+
+| Command | Result |
+| --- | --- |
+| `packages/app`: `bun test src/composer/submit.test.ts` | **15 pass, 0 fail** |
+| `packages/app`: `bun typecheck` | no type errors (1,780 files) |
+| `packages/core`: `bun test test/session-execution.test.ts` | **44 pass, 0 fail** (hold + restart-hold cases) |
+| repo root: `bun run check` | **34/34 tasks**, 0 lint errors, 4,600 warnings |
+| `packages/desktop`: `bun run test:e2e:plan` | **2 passed, 1 failed** — `TODO-E2E-01` ✅, `TODO-E2E-10` ✅, `TODO-E2E-02` ❌ (pre-existing) |
+
+Pre-existing, reproduced on `main`: `packages/app` `bun test src/session/composer` fails with "Client-only API
+called on the server side". Unrelated to this change and recorded rather than fixed here.
+
+## To-Do checklist defect (TODO-E2E-02): not fixed, deliberately
+
+`TODO-E2E-01` requires a freshly created checklist to be `data-open="true"`; `TODO-E2E-02` requires the same
+finished checklist to be `data-open="false"` on the next read. In the fixture the plan arrives already complete,
+so a single rule cannot satisfy both. I tried "fold every settled checklist that the reader has not toggled":
+`TODO-E2E-02` then passed but `TODO-E2E-01` failed (`Expected "true", Received "false"`, 62 resolutions). I reverted
+that change rather than edit a spec to fit it — the two specs encode different product intents and one of them has
+to be decided by the owner.
+
+## Not done in this cycle
+
+Selective rollback is inherited from the base branch (test "restores only the chosen paths…", 2/2 on that branch)
+but is not exercised by an Electron workflow here. Conflict detection, undo after commit, full prompt editing,
+Task Replay consistency, and crash/restart workflow evidence remain open. **No Electron workflow covers Stop →
+hold**, because no spec drives a long-running turn; that test is the next piece of work, not a completed one.
+
+Because Gate A requires conflict detection and undo as well, WP-R07 is **not** closed and WP-R08 was not started.

@@ -39,11 +39,13 @@ export function createActiveComposerAdapter(input: {
       current: () => data.session.get(id),
       admitted: (messageID) => data.session.input.has(id, messageID) || !!data.session.message.get(id, messageID),
     }),
-    interrupt: () =>
-      server.api.session
-        .interrupt({ sessionID: id, resume: true })
-        .then(() => undefined)
-        .catch(() => undefined),
+    // Stop is durable: the queue is held before the turn is interrupted, so the work waiting behind
+    // it stays parked across later wakes and restarts instead of restarting on its own. Sending a
+    // prompt releases the hold, which is the reader's explicit resume.
+    interrupt: async () => {
+      await server.api.session.queue({ sessionID: id, held: true }).catch(() => undefined)
+      await server.api.session.interrupt({ sessionID: id, resume: false }).catch(() => undefined)
+    },
   }
 
   return adapter
