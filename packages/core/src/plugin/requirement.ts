@@ -14,6 +14,8 @@ import { Requirement } from "../requirement.js"
 import { RequirementAnalysis } from "../requirement-analysis.js"
 import { RequirementGate } from "../requirement-gate.js"
 import { RequirementState } from "../requirement-state.js"
+import { Session } from "../session.js"
+import { internal } from "./internal-message.js"
 
 /**
  * Connects requirement analysis to the real chat request path.
@@ -50,6 +52,7 @@ export const Plugin = define({
   id: "tool.requirement",
   effect: Effect.fn("RequirementPlugin.Plugin")(function* (ctx) {
     const global = yield* Global.Service
+    const sessions = yield* Session.Service
     // Requirements live beside the application's other durable local state, never in the user's
     // project, so analysing a request cannot write into the repository being discussed.
     const directory = path.join(global.home, ".openbots", "requirements")
@@ -63,6 +66,12 @@ export const Plugin = define({
       Effect.gen(function* () {
         const request = latestRequest(event.messages)
         if (request === undefined) return
+
+        // A child works one task the parent already delegated; analysing its prompt would open a
+        // requirement gate in a session the user does not talk to, and the parent's own request is
+        // the one that carries the decisions.
+        const session = yield* sessions.get(event.sessionID).pipe(Effect.orElseSucceed(() => undefined))
+        if (session?.parentID !== undefined) return
 
         const existing = state.forSession(event.sessionID)
         // A request that was already analysed is never re-analysed, so a later step or a UI update
@@ -217,8 +226,9 @@ function latestRequest(messages: ReadonlyArray<Message>): string | undefined {
     .join("\n")
     .trim()
   if (text.length === 0) return undefined
-  if (text.startsWith("<system-reminder>") || text.startsWith("<task-plan") || text.startsWith("<requirement-gate"))
-    return undefined
-  if (text.startsWith("You are a subagent spawned by another session.")) return undefined
+  // A subagent completion notice is an internal event, not a request: analysing it would spend a
+  // provider call to classify a message the user never wrote and could record a requirement nobody
+  // can answer.
+  if (internal(text)) return undefined
   return text
 }

@@ -1,0 +1,39 @@
+bun test v1.4.4 (38afee6c8)
+
+test\task-lifecycle.test.ts:
+(pass) TaskProjection > queues admitted work, promotes it to running and completes it [77.06ms]
+(pass) TaskProjection > projects a child session as a subagent task linked to its parent [24.67ms]
+(pass) TaskProjection > projects a terminal and keeps its exit status [19.12ms]
+(pass) TaskProjection > attributes a background shell to its conversation and settles on exit [18.43ms]
+(pass) TaskProjection > records a failure with a safe error summary [19.33ms]
+(pass) TaskProjection > redacts credentials in a failure before they reach a row [12.45ms]
+(pass) TaskProjection > cancels a task without offering a cancel action [15.80ms]
+(pass) TaskProjection > collapses a duplicate observation without notifying again [55.98ms]
+(pass) TaskProjection > ignores an event older than the row it would change [36.02ms]
+(pass) TaskProjection > drops a task whose source was deleted [16.51ms]
+(pass) TaskProjection > creates no row for a source it cannot place [33.02ms]
+(pass) TaskProjection > keeps active work and bounds completed and failed history [17.00ms]
+(pass) TaskProjection > notifies every subscriber and stops the bus subscription with the last one [51.11ms]
+(pass) TaskProjection > applies concurrent updates from independent tasks without mixing them [22.39ms]
+(pass) TaskProjection > settles a task whose events arrive after the first seed [15.14ms]
+(pass) TaskProjection > recovers after the consumer disconnects by seeding the resumed snapshot [43.00ms]
+
+test\task-store.test.ts:
+(pass) TaskStore > persists a plan with its tasks, ordering and dependency edges [19.94ms]
+(pass) TaskStore > reconstructs the graph from the stored rows [14.70ms]
+(pass) TaskStore > stores a plan once, however often it is admitted [12.53ms]
+(pass) TaskStore > keeps settled work settled when a duplicate or late change arrives [20.44ms]
+(pass) TaskStore > rejects a transition the unified model does not allow [30.70ms]
+(pass) TaskStore > folds the plan status from its tasks [20.02ms]
+(pass) TaskStore > restores an unfinished plan after a restart without repeating work [51.39ms]
+(pass) TaskStore > accepts concurrent updates from different tasks [12.66ms]
+(pass) TaskStore > derives replay checkpoints and restart eligibility from durable rows [35.14ms]
+(pass) TaskStore > removes a plan and its tasks with the Session it belongs to [12.64ms]
+(pass) TaskStore > re-applies the migration journal without changing stored plans [15.06ms]
+(pass) TaskStore > derives verification from the evidence a plan recorded, not from a completion claim [24.67ms]
+(pass) TaskStore > turns a durable failure into an investigation with one bounded correction [17.90ms]
+
+ 29 pass
+ 0 fail
+ 105 expect() calls
+Ran 29 tests across 2 files. [2.12s]

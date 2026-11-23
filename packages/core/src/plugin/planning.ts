@@ -20,6 +20,7 @@ import { WorkspaceGate } from "../session/workspace-gate.js"
 import { Job } from "../job.js"
 import { SubagentJob } from "../session/subagent-job.js"
 import { Tool } from "../tool.js"
+import { internal } from "./internal-message.js"
 
 const DEFAULT_MAX_TASKS = 12
 
@@ -351,7 +352,8 @@ function latestRequest(messages: ReadonlyArray<Message>): string | undefined {
     .join("\n")
     .trim()
   if (text.length === 0) return undefined
-  if (text.startsWith("<system-reminder>") || text.startsWith("<task-plan")) return undefined
-  if (text.startsWith("You are a subagent spawned by another session.")) return undefined
+  // Planning a completion notice would decompose work the user never asked for; the parent already
+  // resumes on the notice itself, so the only provider call it needs is the parent's own.
+  if (internal(text)) return undefined
   return text
 }

@@ -1,0 +1,1058 @@
+bun test v1.4.4 (38afee6c8)
+
+test\subagent-lifetime.test.ts:
+[00:06:38.000] INFO (#732): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:38.016] INFO (#735): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:38.016] INFO (#738): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:38.017] INFO (#733): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:38.044] INFO (#736): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:38.075] INFO (#739): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:38.480] INFO (#1282): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:38.481] INFO (#1283): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:39.453] INFO (#1322): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:39.453] INFO (#1325): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:39.453] INFO (#1328): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:39.454] INFO (#1323): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:39.458] INFO (#1326): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:39.462] INFO (#1329): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:39.849] INFO (#1436): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:39.850] INFO (#1439): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:39.850] INFO (#1442): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:39.879] INFO (#1437): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:39.885] INFO (#1440): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:39.890] INFO (#1443): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:41.317] INFO (#2720): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:41.317] INFO (#2723): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:41.318] INFO (#2726): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:41.334] INFO (#2721): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:41.338] INFO (#2724): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:41.343] INFO (#2727): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-KpS95X\\data\\cli\\runtime",
+}
+[00:06:41.840] ERROR (#2): 136 |             Effect.provide(locations.get(parent.location)),
+137 |           )
+138 |           expect((yield* sessions.context(parent.id)).filter((message) => message.type === "synthetic")).toEqual(
+139 |             notices,
+140 |           )
+141 |           expect(yield* llm.requests()).toHaveLength(2)
+      ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 8
+
+      at toHaveLength (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\test\subagent-lifetime.test.ts:141:41
+
+136 |             Effect.provide(locations.get(parent.location)),
+137 |           )
+138 |           expect((yield* sessions.context(parent.id)).filter((message) => message.type === "synthetic")).toEqual(
+139 |             notices,
+140 |           )
+141 |           expect(yield* llm.requests()).toHaveLength(2)
+      ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 8
+
+      at toHaveLength (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\test\subagent-lifetime.test.ts:141:41
+      at ~effect/Effect/successCont (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:802:17
+      at flushWaiters (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2598:15)
+      at openUnsafe (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2610:10)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\src\plugin.ts:36:64
+      at ~effect/Effect/evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:694:24)
+      at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\@effect\platform-node-shared\dist\NodeFileSystem.js:303:9
+(fail) subagent observer lifetime > notifies an idle parent exactly once after its moved child completed (evict=false) [4993.95ms]
+[00:06:42.626] INFO (#4729): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:42.626] INFO (#4732): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:42.626] INFO (#4735): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:42.627] INFO (#4730): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:42.630] INFO (#4733): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:42.633] INFO (#4736): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:42.927] INFO (#5279): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:42.927] INFO (#5280): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:44.076] INFO (#5308): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:44.077] INFO (#5311): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:44.077] INFO (#5314): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:44.102] INFO (#5309): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:44.109] INFO (#5312): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:44.116] INFO (#5315): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:44.436] INFO (#5425): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:44.437] INFO (#5428): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:44.464] INFO (#5442): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:44.464] INFO (#5426): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:44.469] INFO (#5429): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:44.476] INFO (#5443): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:45.458] INFO (#6650): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:45.458] INFO (#6653): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:45.459] INFO (#6656): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:45.476] INFO (#6651): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:45.479] INFO (#6654): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:45.482] INFO (#6657): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:46.192] INFO (#7851): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:46.192] INFO (#7854): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:46.193] INFO (#7857): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:46.210] INFO (#7852): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:46.214] INFO (#7855): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:46.217] INFO (#7858): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:46.983] INFO (#9091): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:46.984] INFO (#9094): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:46.984] INFO (#9097): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:46.984] INFO (#9092): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:46.987] INFO (#9095): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:46.992] INFO (#9098): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-tVjACr\\data\\cli\\runtime",
+}
+[00:06:47.455] ERROR (#4000): 136 |             Effect.provide(locations.get(parent.location)),
+137 |           )
+138 |           expect((yield* sessions.context(parent.id)).filter((message) => message.type === "synthetic")).toEqual(
+139 |             notices,
+140 |           )
+141 |           expect(yield* llm.requests()).toHaveLength(2)
+      ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 8
+
+      at toHaveLength (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\test\subagent-lifetime.test.ts:141:41
+
+136 |             Effect.provide(locations.get(parent.location)),
+137 |           )
+138 |           expect((yield* sessions.context(parent.id)).filter((message) => message.type === "synthetic")).toEqual(
+139 |             notices,
+140 |           )
+141 |           expect(yield* llm.requests()).toHaveLength(2)
+      ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 8
+
+      at toHaveLength (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\test\subagent-lifetime.test.ts:141:41
+      at ~effect/Effect/successCont (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:802:17
+      at flushWaiters (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2598:15)
+      at openUnsafe (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2610:10)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\src\plugin.ts:36:64
+      at ~effect/Effect/evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:694:24)
+      at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\@effect\platform-node-shared\dist\NodeFileSystem.js:303:9
+(fail) subagent observer lifetime > notifies an idle parent exactly once after its moved child completed (evict=true) [5613.46ms]
+[00:06:48.368] INFO (#11089): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:48.368] INFO (#11092): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:48.368] INFO (#11095): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:48.369] INFO (#11090): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:48.374] INFO (#11093): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:48.379] INFO (#11096): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:48.868] INFO (#11639): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:48.869] INFO (#11640): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:49.931] INFO (#11679): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:49.931] INFO (#11682): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:49.931] INFO (#11685): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:49.931] INFO (#11680): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:49.934] INFO (#11683): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:49.938] INFO (#11686): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:50.279] INFO (#11787): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:50.280] INFO (#11790): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:50.280] INFO (#11793): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:50.297] INFO (#11788): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:50.300] INFO (#11791): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:50.304] INFO (#11794): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:51.318] INFO (#13010): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:51.318] INFO (#13013): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:51.318] INFO (#13016): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:51.341] INFO (#13011): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:51.346] INFO (#13014): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:51.351] INFO (#13017): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:52.245] INFO (#14222): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:52.245] INFO (#14225): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:52.246] INFO (#14228): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:52.246] INFO (#14223): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:52.249] INFO (#14226): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:52.252] INFO (#14229): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:52.933] INFO (#15451): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:52.933] INFO (#15454): cli.execute {
+  provider: "codex",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:52.933] INFO (#15457): cli.execute {
+  provider: "copilot",
+  executable: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+  custom: false,
+  approved: true,
+  environment: [
+    "APPDATA", "COMMONPROGRAMFILES", "ComSpec", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "NUMBER_OF_PROCESSORS",
+    "OS", "PATH", "PATHEXT", "PROCESSOR_ARCHITECTURE", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    "SystemDrive", "SystemRoot", "TEMP", "TMP", "USERPROFILE", "windir"
+  ],
+}
+[00:06:52.933] INFO (#15452): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "--version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:52.936] INFO (#15455): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\codex.cmd",
+  args: [ "login", "status" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:52.942] INFO (#15458): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\copilot.cmd",
+  args: [ "version" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-core-test-EZIVFr\\data\\cli\\runtime",
+}
+[00:06:53.602] ERROR (#10360): 136 |             Effect.provide(locations.get(parent.location)),
+137 |           )
+138 |           expect((yield* sessions.context(parent.id)).filter((message) => message.type === "synthetic")).toEqual(
+139 |             notices,
+140 |           )
+141 |           expect(yield* llm.requests()).toHaveLength(2)
+      ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 4
+
+      at toHaveLength (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\test\subagent-lifetime.test.ts:141:41
+
+136 |             Effect.provide(locations.get(parent.location)),
+137 |           )
+138 |           expect((yield* sessions.context(parent.id)).filter((message) => message.type === "synthetic")).toEqual(
+139 |             notices,
+140 |           )
+141 |           expect(yield* llm.requests()).toHaveLength(2)
+      ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 2
+Received length: 4
+
+      at toHaveLength (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\test\subagent-lifetime.test.ts:141:41
+      at ~effect/Effect/successCont (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:802:17
+      at flushWaiters (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2598:15)
+      at openUnsafe (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2610:10)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\core\src\plugin.ts:36:64
+      at ~effect/Effect/evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:694:24)
+      at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\@effect\platform-node-shared\dist\NodeFileSystem.js:303:9
+(fail) subagent observer lifetime > notifies an idle parent exactly once after its moved child cancelled (evict=true) [6146.36ms]
+
+ 0 pass
+ 3 fail
+ 24 expect() calls
+Ran 3 tests across 1 file. [17.72s]

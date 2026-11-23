@@ -1,0 +1,80 @@
+bun test v1.4.4 (38afee6c8)
+
+test\instances.test.ts:
+R04CONFIGURE healthy Error
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\src\internal\instances.ts:67:60)
+    at ~effect/Effect/successCont (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:973:28)
+    at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+    at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2460:9)
+    at pipeArguments (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\Pipeable.js:58:27)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\RcMap.js:192:44)
+    at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+    at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2460:9)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\http\HttpEffect.js:233:48)
+    at new Promise (native:1:11)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\http\HttpEffect.js:223:37)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\src\internal\fetch.ts:24:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\client\src\promise\generated\client.ts:527:20)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\client\src\promise\generated\client.ts:543:28)
+R04CONFIGURE retry Error
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\src\internal\instances.ts:67:60)
+    at ~effect/Effect/successCont (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:973:28)
+    at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+    at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2460:9)
+    at pipeArguments (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\Pipeable.js:58:27)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\RcMap.js:192:44)
+    at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+    at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2460:9)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\http\HttpEffect.js:233:48)
+    at new Promise (native:1:11)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\http\HttpEffect.js:223:37)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\src\internal\fetch.ts:24:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\client\src\promise\generated\client.ts:527:20)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\client\src\promise\generated\client.ts:543:28)
+R04CONFIGURE retry Error
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\src\internal\instances.ts:67:60)
+    at ~effect/Effect/successCont (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:973:28)
+    at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+    at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2460:9)
+    at pipeArguments (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\Pipeable.js:58:27)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\RcMap.js:192:44)
+    at runLoop (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:448:86)
+    at evaluate (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:398:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\internal\effect.js:2460:9)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\http\HttpEffect.js:233:48)
+    at new Promise (native:1:11)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\node_modules\effect\dist\http\HttpEffect.js:223:37)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\src\internal\fetch.ts:24:23)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\client\src\promise\generated\client.ts:527:20)
+    at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\client\src\promise\generated\client.ts:543:28)
+199 |       reason: "UnexpectedStatus",
+200 |     })
+201 |     expect(await opencode.sessions.inbox.list({ sessionID: retry.id })).toEqual([])
+202 |     expect((await opencode.message.list({ sessionID: retry.id })).data).toEqual([])
+203 |     expect(await opencode.sessions.get({ sessionID: retry.id })).toEqual(retry)
+204 |     expect(configured).toEqual(["healthy", "retry"])
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "healthy",
+    "retry",
++   "retry",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\test\instances.test.ts:204:24)
+(fail) Promise instance configuration failure admits nothing, preserves healthy instances, and can be retried [4381.29ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [5.30s]

@@ -1,0 +1,109 @@
+bun test v1.4.4 (38afee6c8)
+
+test\instances-lifecycle.test.ts:
+(pass) a cancelled borrower cannot strand a later failed instance construction [2970.12ms]
+
+test\instances.test.ts:
+84 |   expect((await first.sessions.list()).data).toHaveLength(4)
+85 |   expect((await first.message.list({ sessionID })).data).toEqual([])
+86 |   expect(await first.sessions.context({ sessionID })).toEqual([])
+87 |   expect(await first.sessions.inbox.list({ sessionID })).toEqual([])
+88 |   expect(await second.sessions.get({ sessionID })).toEqual(separateHost)
+89 |   expect(configured).toEqual([])
+                          ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "first:alpha",
++   "second:alpha",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\test\instances.test.ts:89:22)
+(fail) Promise instances are lazy, share by key and Location, and stay isolated between hosts [5136.50ms]
+199 |       reason: "UnexpectedStatus",
+200 |     })
+201 |     expect(await opencode.sessions.inbox.list({ sessionID: retry.id })).toEqual([])
+202 |     expect((await opencode.message.list({ sessionID: retry.id })).data).toEqual([])
+203 |     expect(await opencode.sessions.get({ sessionID: retry.id })).toEqual(retry)
+204 |     expect(configured).toEqual(["healthy", "retry"])
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "healthy",
+    "retry",
++   "retry",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\test\instances.test.ts:204:24)
+(fail) Promise instance configuration failure admits nothing, preserves healthy instances, and can be retried [3286.87ms]
+199 |       reason: "UnexpectedStatus",
+200 |     })
+201 |     expect(await opencode.sessions.inbox.list({ sessionID: retry.id })).toEqual([])
+202 |     expect((await opencode.message.list({ sessionID: retry.id })).data).toEqual([])
+203 |     expect(await opencode.sessions.get({ sessionID: retry.id })).toEqual(retry)
+204 |     expect(configured).toEqual(["healthy", "retry"])
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "healthy",
+    "retry",
++   "retry",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\test\instances.test.ts:204:24)
+(fail) Promise instance plugin setup failure admits nothing, preserves healthy instances, and can be retried [3791.74ms]
+271 |     time: { created: created.time.created },
+272 |   })
+273 |   expect((await second.sessions.list()).data.map((session) => session.id)).toEqual([sessionID])
+274 |   expect(await second.sessions.inbox.list({ sessionID })).toEqual([before])
+275 |   expect((await second.message.list({ sessionID })).data).toEqual([])
+276 |   expect(configured).toEqual(["alpha"])
+                           ^
+error: expect(received).toEqual(expected)
+
+  [
+    "alpha",
++   "alpha",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\test\instances.test.ts:276:22)
+(fail) Promise instances reconstruct callbacks for persisted Sessions only on a cold prompt [4070.92ms]
+343 |     name: "ClientError",
+344 |     reason: "UnexpectedStatus",
+345 |   })
+346 |   expect(await opencode.sessions.inbox.list({ sessionID: session.id })).toEqual([])
+347 |   expect((await opencode.message.list({ sessionID: session.id })).data).toEqual([])
+348 |   expect(configured).toEqual(["alpha"])
+                           ^
+error: expect(received).toEqual(expected)
+
+  [
+    "alpha",
++   "alpha",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (D:\app\proj\openbots-dev\.worktrees\OB-task-sdk-lifecycle\packages\sdk\test\instances.test.ts:348:22)
+(fail) Promise instance plugin ID collisions reject admission and reconstruct on retry [3225.23ms]
+
+ 1 pass
+ 5 fail
+ 42 expect() calls
+Ran 6 tests across 2 files. [23.52s]

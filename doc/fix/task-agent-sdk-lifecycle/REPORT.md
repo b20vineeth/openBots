@@ -216,3 +216,24 @@ off, and only at unit level.
 
 Companion: `doc/fix/task-agent-sdk-lifecycle/DEFECT-TRACKER.md` and the appended section in
 `doc/p0/CONSOLIDATED-DEFECT-TRACKER.md`.
+
+## 16. WP-R04 pass (2026-11-22)
+
+Re-verified this work package on branch `fix/OB-task-sdk-lifecycle`, fast-forwarded to `origin/main@35f28a08` (the
+previously reported `f98c8989` was already an ancestor of `main`, so it was no longer a HEAD). The branch had no unique
+commits before this pass.
+
+**Resolved and verified:** the subagent completion notice is now classified as an internal runtime event
+(`packages/core/src/plugin/internal-message.ts`), so neither requirement analysis nor task decomposition runs for it;
+`RequirementPlugin` also skips child sessions, because a delegated task is not a user request. The three
+`subagent-lifetime` cases go from 0/3 to **3/3**, and the parent's workflow drops from **8 provider requests to 2**
+(4 to 2 for a cancelled child). Ten surrounding suites are green (**143 pass, 0 fail**), and Core typechecks clean.
+
+**Still open:** the five SDK instance-lifecycle cases. `sessionLocationLayer` provisions instance services for every
+session route, so plain reads configure the project's instance; and because `LayerMap` does not memoize failures, the
+middleware's acquisition plus Core's own acquisition configure twice for one failed admission. Removing the provision
+breaks the request-scoped requirement typing the server is built on, so the fix is a middleware split, designed but not
+landed (`SDK-LIFECYCLE.md`).
+
+**Not executed:** desktop integration (no packaged build), crash recovery (WP-R03 A11), the stress loops, and macOS or
+Linux. Verdict: **BLOCKED**; see `READINESS.md`.
