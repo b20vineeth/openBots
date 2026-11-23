@@ -551,6 +551,17 @@ export function planSettled(plan: PlanView): boolean {
 }
 
 /**
+ * Whether a settled plan folds its checklist away. Finished work collapses unless the reader chose
+ * that plan's expansion themselves: an explicit choice outranks the automatic collapse, and a plan
+ * that arrives already settled is folded too, so reopening a conversation never resurrects a stack
+ * of finished lists. Waiting for a reload to observe `unfinished` first would leave exactly that
+ * stack behind, because a reopened plan was never watched finishing.
+ */
+export function collapsesWhenSettled(plan: PlanView, chosen: readonly string[]): boolean {
+  return planSettled(plan) && !chosen.includes(plan.id)
+}
+
+/**
  * The plans one turn owns. A plan belongs to the turn that announced it, so a later reply never
  * repeats an earlier checklist; an unfinished plan stays visible wherever the panel is mounted,
  * because live work must not disappear from the conversation.

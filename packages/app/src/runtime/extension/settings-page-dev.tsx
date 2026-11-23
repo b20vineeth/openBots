@@ -1,4 +1,4 @@
-import { For, onCleanup, Show } from "solid-js"
+import { For, Show, createMemo, onCleanup } from "solid-js"
 import { createStore, reconcile } from "solid-js/store"
 import { Button } from "@openbots/ui/button"
 import { Switch } from "@openbots/ui/switch"
@@ -49,6 +49,16 @@ export function GuiExtensionsSettings() {
     void bridge?.manager.reload(id)
   }
 
+  // An installed extension's declared capabilities are the only ones a person can approve. A
+  // built-in ships inside the app, so its installation is its approval and it has nothing to show here.
+  const withCapabilities = createMemo(() =>
+    installed.list.filter((item) => !item.builtin && (item.permissions?.length ?? 0) > 0),
+  )
+  const approved = (item: Installed, permission: string) => (item.grants ?? []).includes(permission)
+  const approve = (item: Installed, permission: string) =>
+    void bridge?.manager.grant(item.id, [...(item.grants ?? []), permission])
+  const revoke = (item: Installed, permission: string) => void bridge?.manager.revoke(item.id, permission)
+
   return (
     <>
       <div class="settings-tab-header">
@@ -89,6 +99,62 @@ export function GuiExtensionsSettings() {
               )}
             </For>
           </SettingsList>
+        </section>
+
+        <section
+          class="settings-section"
+          aria-label={language.t("settings.guiExtensions.capabilities.title")}
+        >
+          <div class="flex flex-col gap-1 px-1 pb-2">
+            <h3 class="settings-section-title">{language.t("settings.guiExtensions.capabilities.title")}</h3>
+            <span class="text-11-regular text-v2-text-text-muted">
+              {language.t("settings.guiExtensions.capabilities.description")}
+            </span>
+          </div>
+          <Show
+            when={withCapabilities().length > 0}
+            fallback={
+              <p class="px-1 text-12-regular text-v2-text-text-muted">
+                {language.t("settings.guiExtensions.capabilities.empty")}
+              </p>
+            }
+          >
+            <SettingsList>
+              <For each={withCapabilities()}>
+                {(item) => (
+                  <For each={item.permissions ?? []}>
+                    {(permission) => (
+                      <SettingsRow
+                        title={
+                          <bdi dir="ltr">
+                            {item.name} · {permission}
+                          </bdi>
+                        }
+                        description={
+                          approved(item, permission)
+                            ? language.t("settings.guiExtensions.capabilities.approved")
+                            : language.t("settings.guiExtensions.capabilities.pending")
+                        }
+                      >
+                        <Show
+                          when={approved(item, permission)}
+                          fallback={
+                            <Button size="small" variant="contrast" onClick={() => approve(item, permission)}>
+                              {language.t("settings.guiExtensions.capabilities.approve")}
+                            </Button>
+                          }
+                        >
+                          <Button size="small" variant="ghost" onClick={() => revoke(item, permission)}>
+                            {language.t("settings.guiExtensions.capabilities.revoke")}
+                          </Button>
+                        </Show>
+                      </SettingsRow>
+                    )}
+                  </For>
+                )}
+              </For>
+            </SettingsList>
+          </Show>
         </section>
       </div>
     </>

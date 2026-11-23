@@ -73,6 +73,8 @@ export function createExtensionBridge(): Bridge {
         manage(invoke("ExtensionInstall", { source: Predicate.isString(source) ? source : new Uint8Array(source) })),
       remove: (id) => manage(invoke("ExtensionRemove", { id })),
       source: (id) => manage(invoke("ExtensionSource", { id })),
+      grant: (id, permissions) => manage(invoke("ExtensionGrant", { id, permissions })).then(() => undefined),
+      revoke: (id, permission) => manage(invoke("ExtensionRevoke", { id, permission })).then(() => undefined),
       asset: (id, path) =>
         `oc://extensions/${encodeURIComponent(id)}/${path.split("/").map(encodeURIComponent).join("/")}`,
     },

@@ -100,6 +100,8 @@ function fakeBridge() {
       install: async () => {},
       remove: async () => {},
       source: async () => "",
+      grant: async () => {},
+      revoke: async () => {},
       asset: () => "",
     },
   }

@@ -60,6 +60,18 @@ export const extensionHandlers = ExtensionRpcs.toLayer(
       ExtensionInstall: ({ source }) => manage((host) => host.install(source)),
       ExtensionRemove: ({ id }) => manage((host) => host.remove(id)),
       ExtensionSource: ({ id }) => manage((host) => host.source(id)),
+      // Approving and withdrawing a declared capability is a person's decision, not a development tool:
+      // withdrawal must stay available wherever an installed extension can be running.
+      ExtensionGrant: ({ id, permissions }) =>
+        Effect.tryPromise({
+          try: () => extensions.host().then((host) => host.grant(id, permissions)),
+          catch: extensionFailure,
+        }),
+      ExtensionRevoke: ({ id, permission }) =>
+        Effect.tryPromise({
+          try: () => extensions.host().then((host) => host.revoke(id, permission)),
+          catch: extensionFailure,
+        }),
     })
   }),
 )

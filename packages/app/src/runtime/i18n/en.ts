@@ -1159,6 +1159,15 @@ export const dict = {
   "settings.guiExtensions.status.failed": "Failed",
   "settings.guiExtensions.status.disabled": "Disabled",
   "settings.guiExtensions.status.blocked": "Blocked",
+  "settings.guiExtensions.capabilities.title": "Capabilities",
+  "settings.guiExtensions.capabilities.description":
+    "Approve what an installed extension may reach. Approving is scoped to this application; revoking denies the next access immediately.",
+  "settings.guiExtensions.capabilities.approved": "Approved",
+  "settings.guiExtensions.capabilities.pending": "Not approved — this capability is denied",
+  "settings.guiExtensions.capabilities.approve": "Approve",
+  "settings.guiExtensions.capabilities.revoke": "Revoke",
+  "settings.guiExtensions.capabilities.empty":
+    "No installed extension declares a capability. Built-in extensions are trusted by their installation.",
   "settings.tab.about": "About",
   "settings.about.version": "Version {{version}}",
   "settings.about.devVersion": "development",
