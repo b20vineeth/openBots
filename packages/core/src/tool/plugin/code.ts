@@ -459,6 +459,93 @@ export const Plugin = {
         })
 
         editor.add({
+          name: "find_callers",
+          options: { namespace, codemode: false },
+          description:
+            "Walk the call graph from a declared method to the code that calls it, one to four levels deep. Returns only confirmed resolutions, the level each caller sits at, and whether a bound stopped the walk. Use it before changing a method to see what depends on it. Reflection, dependency-injection containers, proxies and dynamic dispatch are not detected, so an empty result is not proof that nothing calls it.",
+          input: Schema.Struct({
+            name: Schema.String.check(Schema.isMinLength(1, { message: "Name must not be empty" })).annotate({
+              description: 'Declared method name, optionally qualified as "Class.method"',
+            }),
+            path: Schema.optionalKey(PathInput),
+            depth: Schema.optionalKey(
+              Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(1)).check(
+                Schema.isLessThanOrEqualTo(4),
+              ),
+            ).annotate({ description: "Caller levels to follow; 1 is direct callers (default 1, at most 4)" }),
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            indexed: Schema.Boolean,
+            target: Schema.optionalKey(SymbolOut),
+            callers: Schema.Array(
+              Schema.Struct({
+                path: Schema.String,
+                line: Schema.Number,
+                column: Schema.Number,
+                depth: Schema.Number,
+                resolution: Schema.Literal("confirmed"),
+                callSite: Schema.Struct({ line: Schema.Number, column: Schema.Number }),
+                symbol: Schema.optionalKey(SymbolOut),
+                targetPath: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            depth: Schema.Number,
+            truncated: Schema.Boolean,
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("find_callers", [input.path ?? input.name, input.name], context))
+              return yield* index.findCallers({
+                ...scope(location),
+                name: input.name,
+                limit: clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS),
+                ...(input.path === undefined ? {} : { path: input.path }),
+                ...(input.depth === undefined ? {} : { depth: input.depth }),
+              })
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  indexed: result.indexed,
+                  ...(result.target === undefined ? {} : { target: summarize(result.target.filePath, result.target) }),
+                  callers: result.callers.map((caller) => ({
+                    path: caller.path,
+                    line: caller.line,
+                    column: caller.column,
+                    depth: caller.depth,
+                    resolution: caller.resolution,
+                    callSite: caller.callSite,
+                    ...(caller.symbol === undefined
+                      ? {}
+                      : { symbol: summarize(caller.path, caller.symbol) }),
+                    ...(caller.targetPath === undefined ? {} : { targetPath: caller.targetPath }),
+                  })),
+                  depth: result.depth,
+                  truncated: result.truncated,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.target === undefined
+                    ? (result.note ?? `No definition of "${input.name}" found in the code index.`)
+                    : `Target: ${symbolText(summarize(result.target.filePath, result.target))}`,
+                  `Levels followed: ${result.depth}`,
+                  `Callers: ${result.callers.length}${result.truncated ? " (a bound stopped the walk)" : ""}`,
+                  ...result.callers.map(
+                    (caller) =>
+                      `${caller.path}:${caller.line}:${caller.column} ${caller.symbol?.qualifiedName ?? "(top level)"} at level ${caller.depth}`,
+                  ),
+                  result.note ?? "",
+                ]
+                  .filter((line) => line !== "")
+                  .join("\n"),
+                metadata: { callers: result.callers.length, depth: result.depth, truncated: result.truncated },
+              })),
+              Effect.mapError(failure(`Unable to find callers of ${input.name}`)),
+            ),
+        })
+
+        editor.add({
           name: "list_symbols",
           options: { namespace, codemode: false },
           description:
