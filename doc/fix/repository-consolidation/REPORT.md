@@ -164,7 +164,7 @@ All runs are on Windows 11 x64 in `.w/r09a` at `03ace4c6` + the changes above.
 | `packages/script: bun test test/environment-doctor.test.ts` | **PASS** 13/13 |
 | `bun run test:security` | **PASS** 503 cases, 437 pass, **0 fail**, 66 skip, 147.5 s |
 | `bun run doctor` | **FAIL** 15 pass, 2 warn, 2 fail — `pwsh` and `rg` are not on PATH |
-| `bun run verify:local` | **FAIL** 9 passed / 2 failed / 6 skipped / 12 not run — `environment` (`pwsh`, `rg`) and `unit-tests`. After the fixes above the unit stage reports **2** failures (down from 8): the ElevenLabs recording and the `pwsh`-dependent installer case |
+| `bun run verify:local` | **FAIL** 9 passed / 2 failed / 6 skipped / 12 not run — `environment` (`pwsh`, `rg`) and `unit-tests`. A final `verify:local --group unit` run after the fixes reports **1664 passing cases and exactly 2 failures** (down from 8): the ElevenLabs recording and the `pwsh`-dependent installer case |
 | `git worktree list` | `bun install` reproduced at both path lengths (§4.1) |
 
 The Windows sandbox launcher is a build artifact and was **not** present in the fresh worktree. Building
