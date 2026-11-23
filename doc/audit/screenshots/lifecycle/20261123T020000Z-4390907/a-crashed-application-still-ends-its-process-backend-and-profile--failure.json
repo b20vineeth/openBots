@@ -1,0 +1,15 @@
+{
+  "testCaseID": "a crashed application still ends its process, backend and profile",
+  "executionID": "1f1785dee40219527314-c9a77b9d6b15467068c5",
+  "commit": "439090721909f36390b00069fc0c4dbff26a7269",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T02:00:28.680Z",
+  "outcome": "failed",
+  "feature": "lifecycle",
+  "testRunID": "20261123T020000Z-4390907",
+  "file": "doc/audit/screenshots/lifecycle/20261123T020000Z-4390907/a-crashed-application-still-ends-its-process-backend-and-profile--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: EPERM, Permission denied: \\\\?\\C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-CkGTmU '\\\\?\\C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-CkGTmU'"
+}
