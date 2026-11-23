@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="5" assertions="29" failures="0" skipped="0" time="7.0867497">
+  <testsuite name="test\project-scope-lifecycle.test.ts" file="test\project-scope-lifecycle.test.ts" tests="5" assertions="29" failures="0" skipped="0" time="7.0795391" hostname="">
+    <testcase name="a scoped credential archives and restores only its own project" classname="" time="0.953194" file="test\project-scope-lifecycle.test.ts" line="85" assertions="7" />
+    <testcase name="a scoped credential cannot attach a new session to another project or another project&apos;s folders" classname="" time="0.798851" file="test\project-scope-lifecycle.test.ts" line="120" assertions="6" />
+    <testcase name="a scoped credential cannot reassign a session to a project it does not own" classname="" time="1.13976" file="test\project-scope-lifecycle.test.ts" line="161" assertions="5" />
+    <testcase name="a scoped credential cannot create a child session under another project&apos;s parent" classname="" time="1.319796" file="test\project-scope-lifecycle.test.ts" line="184" assertions="6" />
+    <testcase name="concurrent callers on different projects never see each other&apos;s sessions" classname="" time="1.991458" file="test\project-scope-lifecycle.test.ts" line="217" assertions="5" />
+  </testsuite>
+</testsuites>

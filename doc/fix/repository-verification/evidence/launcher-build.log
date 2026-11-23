@@ -1,0 +1,4 @@
+$ bun run script/build-windows-sandbox.ts
+launcher: D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\packages\core\native\windows-sandbox\bin\openbots-sandbox.exe
+manifest: D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\packages\core\native\windows-sandbox\bin\openbots-sandbox.exe.manifest.json
+sha256:   365e9549527bd39bfa680e2f93321d046a31d88bbf1bf1cbd87ce881c966c42d

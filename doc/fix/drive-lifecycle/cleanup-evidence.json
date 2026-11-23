@@ -1,0 +1,550 @@
+{
+  "drives": {
+    "released": [],
+    "retained": 0,
+    "unattributed": [],
+    "swept": 0
+  },
+  "sweptScratch": {
+    "removed": 0
+  },
+  "passes": [
+    {
+      "removed": [
+        {
+          "profile": "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-ip0G9V"
+        },
+        {
+          "profile": "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-Q3NZbG"
+        }
+      ],
+      "active": [],
+      "unverified": [],
+      "retained": [
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-2zYd4l",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-3qKExf",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-IUI1Cw",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JGnpPB",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JzI3S3",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-UtG7zF",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-VKiWoC"
+      ]
+    },
+    {
+      "removed": [],
+      "active": [],
+      "unverified": [],
+      "retained": [
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-2zYd4l",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-3qKExf",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-IUI1Cw",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JGnpPB",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JzI3S3",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-UtG7zF",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-VKiWoC"
+      ]
+    },
+    {
+      "removed": [],
+      "active": [],
+      "unverified": [],
+      "retained": [
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-2zYd4l",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-3qKExf",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-IUI1Cw",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JGnpPB",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JzI3S3",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-UtG7zF",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-VKiWoC"
+      ]
+    },
+    {
+      "removed": [],
+      "active": [],
+      "unverified": [],
+      "retained": [
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-2zYd4l",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-3qKExf",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-IUI1Cw",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JGnpPB",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-JzI3S3",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-UtG7zF",
+        "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\openbots-settings-e2e-VKiWoC"
+      ]
+    }
+  ],
+  "before": {
+    "at": "2026-11-22T14:38:21.127Z",
+    "mappings": [],
+    "profiles": [
+      {
+        "name": "openbots-settings-e2e-2zYd4l",
+        "megabytes": 41,
+        "mtime": 1795312167978.1426
+      },
+      {
+        "name": "openbots-settings-e2e-3qKExf",
+        "megabytes": 41,
+        "mtime": 1795310300150.1638
+      },
+      {
+        "name": "openbots-settings-e2e-ip0G9V",
+        "megabytes": 260,
+        "mtime": 1795200302775.036
+      },
+      {
+        "name": "openbots-settings-e2e-IUI1Cw",
+        "megabytes": 41,
+        "mtime": 1795310233534.9294
+      },
+      {
+        "name": "openbots-settings-e2e-JGnpPB",
+        "megabytes": 334,
+        "mtime": 1795318579480.507
+      },
+      {
+        "name": "openbots-settings-e2e-JzI3S3",
+        "megabytes": 42,
+        "mtime": 1795310844114.5105
+      },
+      {
+        "name": "openbots-settings-e2e-Q3NZbG",
+        "megabytes": 260,
+        "mtime": 1795197333450.8367
+      },
+      {
+        "name": "openbots-settings-e2e-UtG7zF",
+        "megabytes": 41,
+        "mtime": 1795323856425.3938
+      },
+      {
+        "name": "openbots-settings-e2e-VKiWoC",
+        "megabytes": 42,
+        "mtime": 1795311593399.9045
+      }
+    ],
+    "scratch": [
+      "ob-sbx-sh_203ab4585001a9glzes5afcgtv",
+      "ob-sbx-sh_203ac23b5001agigsp6urgfstl",
+      "ob-sbx-sh_203ad492a001mdeu3c3yizdc09",
+      "ob40-absent-run-Gt7Ep2",
+      "ob40-absent-run-MSU0oJ",
+      "ob40-absent-run-gOUzlS",
+      "ob40-corrupt-QSQrQU",
+      "ob40-refuse-C0Kllg",
+      "ob40-refuse-jA6vjg",
+      "ob40-refuse-k84Ouc",
+      "ob40-refuse-sUuY6i",
+      "openbots-core-test-BA13Fp",
+      "openbots-core-test-DtVsU1",
+      "openbots-core-test-MnVswC",
+      "openbots-core-test-MsPi3s",
+      "openbots-core-test-OeRtiA",
+      "openbots-core-test-im41cd",
+      "openbots-core-test-mGjlvt",
+      "openbots-core-test-otp6CW",
+      "openbots-core-test-oyhnTd",
+      "openbots-core-test-rfwerG",
+      "openbots-core-test-sryGqg",
+      "openbots-core-test-ttcpLV",
+      "openbots-core-test-uskSU3",
+      "openbots-knowledge-16Q6wx",
+      "openbots-knowledge-966znK",
+      "openbots-knowledge-BCIWbD",
+      "openbots-knowledge-HzLBgd",
+      "openbots-knowledge-IpAAvr",
+      "openbots-knowledge-Yj5Hl3",
+      "openbots-knowledge-ucbm5D"
+    ]
+  },
+  "after": {
+    "at": "2026-11-22T14:38:32.544Z",
+    "mappings": [],
+    "profiles": [
+      {
+        "name": "openbots-settings-e2e-2zYd4l",
+        "megabytes": 41,
+        "mtime": 1795312167978.1426
+      },
+      {
+        "name": "openbots-settings-e2e-3qKExf",
+        "megabytes": 41,
+        "mtime": 1795310300150.1638
+      },
+      {
+        "name": "openbots-settings-e2e-IUI1Cw",
+        "megabytes": 41,
+        "mtime": 1795310233534.9294
+      },
+      {
+        "name": "openbots-settings-e2e-JGnpPB",
+        "megabytes": 334,
+        "mtime": 1795318579480.507
+      },
+      {
+        "name": "openbots-settings-e2e-JzI3S3",
+        "megabytes": 42,
+        "mtime": 1795310844114.5105
+      },
+      {
+        "name": "openbots-settings-e2e-UtG7zF",
+        "megabytes": 41,
+        "mtime": 1795323856425.3938
+      },
+      {
+        "name": "openbots-settings-e2e-VKiWoC",
+        "megabytes": 42,
+        "mtime": 1795311593399.9045
+      }
+    ],
+    "scratch": [
+      "ob-sbx-sh_203ab4585001a9glzes5afcgtv",
+      "ob-sbx-sh_203ac23b5001agigsp6urgfstl",
+      "ob-sbx-sh_203ad492a001mdeu3c3yizdc09",
+      "ob40-absent-run-Gt7Ep2",
+      "ob40-absent-run-MSU0oJ",
+      "ob40-absent-run-gOUzlS",
+      "ob40-corrupt-QSQrQU",
+      "ob40-refuse-C0Kllg",
+      "ob40-refuse-jA6vjg",
+      "ob40-refuse-k84Ouc",
+      "ob40-refuse-sUuY6i",
+      "openbots-core-test-BA13Fp",
+      "openbots-core-test-DtVsU1",
+      "openbots-core-test-MnVswC",
+      "openbots-core-test-MsPi3s",
+      "openbots-core-test-OeRtiA",
+      "openbots-core-test-im41cd",
+      "openbots-core-test-mGjlvt",
+      "openbots-core-test-otp6CW",
+      "openbots-core-test-oyhnTd",
+      "openbots-core-test-rfwerG",
+      "openbots-core-test-sryGqg",
+      "openbots-core-test-ttcpLV",
+      "openbots-core-test-uskSU3",
+      "openbots-knowledge-16Q6wx",
+      "openbots-knowledge-966znK",
+      "openbots-knowledge-BCIWbD",
+      "openbots-knowledge-HzLBgd",
+      "openbots-knowledge-IpAAvr",
+      "openbots-knowledge-Yj5Hl3",
+      "openbots-knowledge-ucbm5D"
+    ]
+  },
+  "processes": {
+    "before": [
+      {
+        "pid": 12328,
+        "parent": 23944,
+        "image": "D:\\app\\proj\\openbots-dev\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 15084,
+        "parent": 20384,
+        "image": "D:\\app\\proj\\openbots-dev\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 18756,
+        "parent": 20384,
+        "image": "D:\\app\\proj\\openbots-dev\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 10748,
+        "parent": 20384,
+        "image": "D:\\app\\proj\\openbots-dev\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 4364,
+        "parent": 32244,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 25672,
+        "parent": 13256,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 19284,
+        "parent": 13256,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 18620,
+        "parent": 13256,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 23780,
+        "parent": 17276,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 17044,
+        "parent": 2640,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 32812,
+        "parent": 2640,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 16476,
+        "parent": 2640,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 11360,
+        "parent": 13480,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      },
+      {
+        "pid": 23676,
+        "parent": 26156,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 16876,
+        "parent": 20072,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 25084,
+        "parent": 20072,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 13348,
+        "parent": 32128,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      },
+      {
+        "pid": 4952,
+        "parent": 31952,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 14932,
+        "parent": 25240,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 17696,
+        "parent": 25240,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 20396,
+        "parent": 25240,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 28240,
+        "parent": 24496,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      },
+      {
+        "pid": 5760,
+        "parent": 12660,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 14116,
+        "parent": 29760,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 13060,
+        "parent": 29760,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 26904,
+        "parent": 29760,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 28436,
+        "parent": 9284,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 10812,
+        "parent": 15828,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 31304,
+        "parent": 15828,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 15356,
+        "parent": 15828,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 9196,
+        "parent": 27296,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-p0-gate1\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      }
+    ],
+    "after": [
+      {
+        "pid": 12328,
+        "parent": 23944,
+        "image": "D:\\app\\proj\\openbots-dev\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 15084,
+        "parent": 20384,
+        "image": "D:\\app\\proj\\openbots-dev\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 18756,
+        "parent": 20384,
+        "image": "D:\\app\\proj\\openbots-dev\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 10748,
+        "parent": 20384,
+        "image": "D:\\app\\proj\\openbots-dev\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 4364,
+        "parent": 32244,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 25672,
+        "parent": 13256,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 19284,
+        "parent": 13256,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 18620,
+        "parent": 13256,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 23780,
+        "parent": 17276,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 17044,
+        "parent": 2640,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 32812,
+        "parent": 2640,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 16476,
+        "parent": 2640,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-clarify-dialog\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 11360,
+        "parent": 13480,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      },
+      {
+        "pid": 23676,
+        "parent": 26156,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 16876,
+        "parent": 20072,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 25084,
+        "parent": 20072,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 13348,
+        "parent": 32128,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      },
+      {
+        "pid": 4952,
+        "parent": 31952,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 14932,
+        "parent": 25240,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 17696,
+        "parent": 25240,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 20396,
+        "parent": 25240,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 28240,
+        "parent": 24496,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      },
+      {
+        "pid": 5760,
+        "parent": 12660,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 14116,
+        "parent": 29760,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 13060,
+        "parent": 29760,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 26904,
+        "parent": 29760,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-xp\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 28436,
+        "parent": 9284,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\packages\\storybook\\node_modules\\.bin\\storybook.exe"
+      },
+      {
+        "pid": 10812,
+        "parent": 15828,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 31304,
+        "parent": 15828,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 15356,
+        "parent": 15828,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-inline-clarification\\node_modules\\.bun\\@esbuild+win32-x64@0.25.12\\node_modules\\@esbuild\\win32-x64\\esbuild.exe"
+      },
+      {
+        "pid": 9196,
+        "parent": 27296,
+        "image": "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-p0-gate1\\packages\\app\\node_modules\\.bin\\playwright.exe"
+      }
+    ]
+  }
+}

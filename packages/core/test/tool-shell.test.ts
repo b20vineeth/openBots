@@ -37,6 +37,7 @@ import { WindowsSandboxDriver } from "@openbots/core/filesystem/windows-driver"
 import { Sandbox } from "@openbots/core/sandbox"
 import { Shell } from "@openbots/core/shell"
 import { ShellSelect } from "@openbots/core/shell/select"
+import { SandboxShell } from "@openbots/core/shell/sandbox"
 import { ID } from "@openbots/schema/shell"
 import { ShellTool } from "@openbots/core/tool/plugin/shell"
 import { ToolOutput } from "@openbots/core/tool-output"
@@ -2098,6 +2099,170 @@ const waitForShell = (attempts = 120) =>
     }
     return yield* Effect.fail(new Error("no shell started in time"))
   })
+
+/**
+ * Drives are allocated before a confined PowerShell command starts, and the completion fiber owns the
+ * mapping for as long as the command runs. Every exit that happens before that handoff - a refusal, a
+ * failed launch, a cancellation, a startup timeout - must therefore release the letter itself, or the
+ * pool leaks one letter per interrupted command until no command can start.
+ *
+ * Each case runs the real registered shell tool through the verified launcher with a PowerShell shell,
+ * which is the only shell that needs a mapping, and then reads the session's real drive table.
+ */
+const mappedFor = (directory: string) => {
+  const target = path.resolve(directory).toLowerCase()
+  return SandboxShell.host
+    .list()
+    .filter((mapping) => path.resolve(mapping.target).toLowerCase() === target)
+    .map((mapping) => mapping.drive)
+}
+
+describe("ShellTool sandbox early exit", () => {
+  live(
+    "takes no drive letter when the policy denies the command",
+    () =>
+      withSandbox(
+        {
+          policy: { mode: "standard", capabilities: { "shell.execute": "deny" } },
+          shell: powershellShell,
+        },
+        (fixture) =>
+          Effect.gen(function* () {
+            const result = yield* runTool(fixture.registry, { command: "Write-Output DENIED" })
+            expect(result.status).toBe("error")
+            expect(mappedFor(fixture.project)).toEqual([])
+          }),
+      ),
+    120_000,
+  )
+
+  live(
+    "takes no drive letter for a working directory that does not exist",
+    () =>
+      withSandbox({ policy: sandboxPolicy, shell: powershellShell }, (fixture) =>
+        Effect.gen(function* () {
+          const result = yield* runTool(fixture.registry, {
+            command: "Write-Output ABSENT",
+            workdir: path.join(fixture.project, "absent-directory"),
+          })
+          expect(result.status).toBe("error")
+          expect(mappedFor(path.join(fixture.project, "absent-directory"))).toEqual([])
+          expect(mappedFor(fixture.project)).toEqual([])
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "releases the drive when the tool call is cancelled during startup",
+    () =>
+      withSandbox({ policy: sandboxPolicy, shell: powershellShell }, (fixture) =>
+        Effect.gen(function* () {
+          // Cancellation is sampled across the startup window: before the mapping, during the request
+          // build, and after the launcher was forked. Whatever the sampling point, no letter may remain.
+          for (const delay of [0, 2, 5, 10, 25, 50]) {
+            const fiber = yield* runTool(fixture.registry, {
+              command: "Write-Output CANCELLED; Start-Sleep -Seconds 30",
+            }).pipe(Effect.forkScoped)
+            yield* Effect.sleep(Duration.millis(delay))
+            yield* Fiber.interrupt(fiber)
+          }
+          yield* Effect.sleep(Duration.millis(500))
+          expect(mappedFor(fixture.project)).toEqual([])
+          const shell = yield* Shell.Service
+          expect(yield* shell.list()).toEqual([])
+        }),
+      ),
+    180_000,
+  )
+
+  live(
+    "releases the drive when initialization times out",
+    () =>
+      withSandbox({ policy: sandboxPolicy, shell: powershellShell }, (fixture) =>
+        Effect.gen(function* () {
+          for (const budget of [1, 5, 20]) {
+            yield* runTool(fixture.registry, { command: "Write-Output STARTED; Start-Sleep -Seconds 30" }).pipe(
+              Effect.timeout(Duration.millis(budget)),
+              Effect.ignore,
+            )
+          }
+          yield* Effect.sleep(Duration.millis(500))
+          expect(mappedFor(fixture.project)).toEqual([])
+        }),
+      ),
+    180_000,
+  )
+
+  live(
+    "takes no drive letter when the launcher cannot be verified",
+    () =>
+      withSandbox(
+        {
+          policy: sandboxPolicy,
+          shell: powershellShell,
+          verify: async () => {
+            // A launcher that fails its own identity check is refused before a letter is allocated, so
+            // a broken provisioning step can never turn into an untracked mapping.
+            const directory = await fs.mkdtemp(path.join(os.tmpdir(), "ob40-refuse-"))
+            const copy = path.join(directory, "openbots-sandbox.exe")
+            await fs.copyFile(sandboxLauncher, copy)
+            await fs.writeFile(
+              copy + ".manifest.json",
+              JSON.stringify({ version: "0.0.0", protocolVersion: 2, sha256: "0".repeat(64) }),
+            )
+            process.env.OPENBOTS_SANDBOX_LAUNCHER = copy
+            WindowsSandboxDriver.reset()
+            const verification = await WindowsSandboxDriver.verify({ launcherPath: copy })
+            expect(verification.enforced).toBe(false)
+          },
+        },
+        (fixture) =>
+          Effect.gen(function* () {
+            const result = yield* runTool(fixture.registry, { command: "Write-Output SPAWNED" })
+            expect(result.status).toBe("error")
+            expect(mappedFor(fixture.project)).toEqual([])
+          }).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                delete process.env.OPENBOTS_SANDBOX_LAUNCHER
+                WindowsSandboxDriver.reset()
+              }),
+            ),
+          ),
+      ),
+    120_000,
+  )
+
+  live(
+    "releases only the cancelled execution's drive when two run concurrently",
+    () =>
+      withSandbox({ policy: sandboxPolicy, shell: powershellShell }, (fixture) =>
+        Effect.gen(function* () {
+          const first = yield* runTool(fixture.registry, {
+            command: "Write-Output FIRST; Start-Sleep -Seconds 30",
+          }).pipe(Effect.forkScoped)
+          const second = yield* runTool(fixture.registry, {
+            command: "Write-Output SECOND; Start-Sleep -Seconds 30",
+          }).pipe(Effect.forkScoped)
+          // Both executions hold their own letter at this point; cancelling one must release exactly
+          // that letter and leave the other execution's mapping alone.
+          yield* waitFor(() => Promise.resolve(mappedFor(fixture.project).length === 2))
+          const held = mappedFor(fixture.project)
+          expect(held).toHaveLength(2)
+          expect(new Set(held).size).toBe(2)
+          yield* Fiber.interrupt(first)
+          yield* waitFor(() => Promise.resolve(mappedFor(fixture.project).length === 1))
+          // Exactly one letter survived, and it is one of the two: the other execution kept its own.
+          expect(held).toContain(mappedFor(fixture.project)[0])
+          yield* Fiber.interrupt(second)
+          yield* waitFor(() => Promise.resolve(mappedFor(fixture.project).length === 0))
+          expect(mappedFor(fixture.project)).toEqual([])
+        }),
+      ),
+    180_000,
+  )
+})
 
 describe("ShellTool sandboxed execution", () => {
   live(

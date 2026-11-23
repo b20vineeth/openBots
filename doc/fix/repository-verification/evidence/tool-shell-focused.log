@@ -1,0 +1,11 @@
+bun test v1.4.4 (38afee6c8)
+
+test\tool-shell.test.ts:
+killed 1 dangling process
+(fail) ShellTool > keeps non-zero exits useful [90002.03ms]
+  ^ this test timed out after 90000ms.
+
+ 0 pass
+ 133 filtered out
+ 1 fail
+Ran 1 test across 1 file. [91.14s]

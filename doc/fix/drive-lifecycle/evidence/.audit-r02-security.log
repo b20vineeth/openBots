@@ -1,0 +1,57 @@
+$ bun script/security-suite.ts
+RUN  credentials  packages/core  bun test test/credential-keystore.test.ts
+PASS  credentials  11 cases, 0 fail, 0 skip, 5570 ms
+RUN  credentials  packages/core  bun test test/credential-encryption.test.ts
+PASS  credentials  16 cases, 0 fail, 0 skip, 1205 ms
+RUN  credentials  packages/core  bun test test/credential.test.ts
+PASS  credentials  6 cases, 0 fail, 0 skip, 2137 ms
+RUN  isolation  packages/server  bun test test/isolation.test.ts
+PASS  isolation  5 cases, 0 fail, 0 skip, 4651 ms
+RUN  isolation  packages/server  bun test test/auth.test.ts
+PASS  isolation  7 cases, 0 fail, 0 skip, 135 ms
+RUN  isolation  packages/server  bun test test/cors.test.ts
+PASS  isolation  2 cases, 0 fail, 0 skip, 131 ms
+RUN  isolation  packages/server  bun test test/permission-saved.test.ts
+PASS  isolation  1 cases, 0 fail, 0 skip, 1836 ms
+RUN  isolation  packages/server  bun test test/project-scope.test.ts
+PASS  isolation  5 cases, 0 fail, 0 skip, 10882 ms
+RUN  isolation  packages/server  bun test test/project-scope-location.test.ts
+PASS  isolation  5 cases, 0 fail, 0 skip, 8030 ms
+RUN  isolation  packages/server  bun test test/project-scope-lifecycle.test.ts
+PASS  isolation  5 cases, 0 fail, 0 skip, 8332 ms
+RUN  mcp  packages/core  bun test test/mcp-security.test.ts
+PASS  mcp  14 cases, 0 fail, 0 skip, 1409 ms
+RUN  mcp  packages/core  bun test test/mcp.test.ts  (skip budget 1)
+PASS  mcp  72 cases, 0 fail, 1 skip, 10158 ms
+RUN  permissions  packages/core  bun test test/permission-regression.test.ts
+PASS  permissions  19 cases, 0 fail, 0 skip, 1165 ms
+RUN  permissions  packages/core  bun test test/permission-boundary.test.ts
+PASS  permissions  3 cases, 0 fail, 0 skip, 1092 ms
+RUN  permissions  packages/core  bun test test/permission.test.ts
+PASS  permissions  109 cases, 0 fail, 0 skip, 2455 ms
+RUN  permissions  packages/core  bun test test/tool-write.test.ts
+PASS  permissions  9 cases, 0 fail, 0 skip, 1015 ms
+RUN  sandbox  packages/core  bun test test/file-access-escape.test.ts  (skip budget 2)
+PASS  sandbox  17 cases, 0 fail, 2 skip, 827 ms
+RUN  sandbox  packages/core  bun test test/file-access-path.test.ts
+PASS  sandbox  20 cases, 0 fail, 0 skip, 710 ms
+RUN  sandbox  packages/core  bun test test/shell-authorization.test.ts
+PASS  sandbox  8 cases, 0 fail, 0 skip, 3641 ms
+RUN  sandbox  packages/core  bun test test/tool-shell.test.ts  (skip budget 63)
+FAIL  sandbox  140 cases, 19 fail, 63 skip, 116102 ms
+RUN  secrets-ipc  packages/core  bun test test/secret-surfaces.test.ts
+PASS  secrets-ipc  9 cases, 0 fail, 0 skip, 986 ms
+RUN  secrets-ipc  packages/desktop  bun test src/main/ipc-security.test.ts
+PASS  secrets-ipc  6 cases, 0 fail, 0 skip, 205 ms
+RUN  secrets-ipc  packages/desktop  bun test src/main/ipc-transport.test.ts
+PASS  secrets-ipc  3 cases, 0 fail, 0 skip, 172 ms
+RUN  secrets-ipc  packages/desktop  bun test src/main/service/sidecar-credentials.test.ts
+PASS  secrets-ipc  2 cases, 0 fail, 0 skip, 32 ms
+RUN  secrets-ipc  packages/desktop  bun test src/main/windows/headers.test.ts
+PASS  secrets-ipc  3 cases, 0 fail, 0 skip, 33 ms
+RUN  secrets-ipc  packages/desktop  bun test src/main/files/external-url.test.ts
+PASS  secrets-ipc  2 cases, 0 fail, 0 skip, 32 ms
+security-suite: FAIL — 499 cases, 414 pass, 19 fail, 66 skip in 183.0 s
+security-suite: D:\app\proj\openbots-dev\.worktrees\OB-drive-lifecycle\doc\fix\security\81e6eff95ff8\security-report.md
+error: script "test:security" exited with code 1
+SECURITY_EXIT=1

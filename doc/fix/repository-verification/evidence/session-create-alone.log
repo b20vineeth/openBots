@@ -1,0 +1,39 @@
+bun test v1.4.4 (38afee6c8)
+
+test\session-create.test.ts:
+[21:21:38.859] ERROR (#2): 21 |             method: "POST",
+22 |             headers: { "content-type": "application/json" },
+23 |             body: JSON.stringify(body),
+24 |           }),
+25 |         )
+26 |         expect(response.status).toBe(200)
+     ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 400
+
+      at toBe (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\packages\server\test\session-create.test.ts:26:33
+
+21 |             method: "POST",
+22 |             headers: { "content-type": "application/json" },
+23 |             body: JSON.stringify(body),
+24 |           }),
+25 |         )
+26 |         expect(response.status).toBe(200)
+     ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 400
+
+      at toBe (unknown:1:1)
+      at D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\packages\server\test\session-create.test.ts:26:33
+(fail) creates a child at its parent's location and lists it under the parent [145.73ms]
+(pass) returns not found when creating a child of a missing session [42.14ms]
+
+ 1 pass
+ 1 fail
+ 3 expect() calls
+Ran 2 tests across 1 file. [1116.00ms]

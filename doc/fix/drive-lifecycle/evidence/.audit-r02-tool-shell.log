@@ -1,0 +1,10 @@
+bun test v1.4.4 (38afee6c8)
+
+test\tool-shell.test.ts:
+(pass) ShellTool > keeps non-zero exits useful [2910.43ms]
+
+ 1 pass
+ 139 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [4.37s]

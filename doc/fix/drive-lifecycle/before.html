@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenBots drive table — before</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 22px 32px; background: #0b1020; color: #e6edf7; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+      h1 { margin: 0 0 2px; font-size: 24px; }
+      .sub { color: #93a4c3; margin-bottom: 14px; font-size: 13px; }
+      .panel { border: 1px solid #263450; border-radius: 12px; overflow: hidden; background: #10182c; }
+      .bar { padding: 12px 18px; background: #16213a; border-bottom: 1px solid #263450; font-weight: 600; }
+      table { width: 100%; border-collapse: collapse; font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+      th, td { padding: 4px 16px; text-align: left; border-bottom: 1px solid #1d2942; }
+      th { color: #8fa6cb; font-weight: 600; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+      .bar { padding: 8px 16px; }
+      tr:last-child td { border-bottom: 0; }
+      .drive { color: #7ee787; font-weight: 700; }
+      .bad { color: #ff7b72; }
+      .warn { color: #e3b341; }
+      .note { margin-top: 12px; padding: 9px 14px; border-left: 3px solid #e3b341; background: #1a1a12; color: #d8d2b8; border-radius: 0 8px 8px 0; font-size: 12px; }
+      .stats { display: flex; gap: 12px; margin-top: 12px; }
+      .stat { flex: 1; padding: 8px 14px; background: #10182c; border: 1px solid #263450; border-radius: 10px; }
+      .stat b { display: block; font-size: 19px; }
+      .stat span { color: #93a4c3; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+    </style>
+  </head>
+  <body>
+    <h1>Windows drive table — before the fix</h1>
+    <div class="sub">Captured from <code>subst</code> on 2026-11-22 before remediation. Every letter Z:–M: was occupied.</div>
+
+    <div class="panel">
+      <div class="bar">subst</div>
+      <table>
+        <thead><tr><th>Drive</th><th>Target</th><th>Reading</th></tr></thead>
+        <tbody>
+          <tr><td class="drive">M:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">N:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">O:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">P:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">Q:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">R:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">S:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">T:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">U:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">V:</td><td>D:\</td><td class="warn">Pool letter · target exists · no ledger</td></tr>
+          <tr><td class="drive">W:</td><td>…\Temp\openbots-core-test-MwbRVX</td><td class="bad">Target deleted · invalid mapping</td></tr>
+          <tr><td class="drive">X:</td><td>…\Temp\openbots-core-test-h7elCe</td><td class="bad">Target deleted · invalid mapping</td></tr>
+          <tr><td class="drive">Y:</td><td>…\Temp\openbots-core-test-92UbXU</td><td class="bad">Target deleted · invalid mapping</td></tr>
+          <tr><td class="drive">Z:</td><td>…\Temp\openbots-core-test-NYOBiL</td><td class="bad">Target deleted · invalid mapping</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>14 / 14</b><span>pool letters occupied</span></div>
+      <div class="stat"><b>4</b><span>invalid mappings (deleted target)</span></div>
+      <div class="stat"><b>0</b><span>ledger records found</span></div>
+      <div class="stat"><b>1.1 GB</b><span>leftover test profiles</span></div>
+    </div>
+
+    <div class="note">
+      W:–Z: are the exact <code>openbots-core-test-*</code> directories created by <code>tool-shell.test.ts</code> through
+      <code>fixture/tmpdir.ts</code>; the old reconciler only recognised <code>openbots-tool-*</code>. M:–V: point at
+      the repository drive root and have no ownership record, so the fix reports them instead of deleting them.
+    </div>
+  </body>
+</html>

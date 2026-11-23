@@ -1,0 +1,22 @@
+$ bun ./scripts/prebuild.ts
+Copied dev icons from ./icons/dev to resources/icons
+Generated metainfo for dev at resources/ai.openbot.desktop.dev.metainfo.xml
+120 | // The package directory is an npm package: its package.json version is the string the executable
+121 | // prints for --version. Writing it next to the executable spares the desktop a ~400 ms spawn of the
+122 | // 200 MB binary on first launch.
+123 | async function copyCliToResources(pkg: string, dest: string) {
+124 |   const cli = getCurrentCli()
+125 |   await copyFile(join(pkg, "bin", cli.os === "win32" ? "openbots.exe" : "openbots"), dest)
+              ^
+ENOENT: no such file or directory, copyfile 'D:\app\proj\openbots-dev\.worktrees\OB-drive-lifecycle\packages\cli\dist\cli-windows-x64-baseline\bin\openbots.exe' -> 'resources/openbots-cli.exe'
+    path: "D:\\app\\proj\\openbots-dev\\.worktrees\\OB-drive-lifecycle\\packages\\cli\\dist\\cli-windows-x64-baseline\\bin\\openbots.exe",
+    dest: "resources/openbots-cli.exe",
+ syscall: "copyfile",
+   errno: -4058,
+    code: "ENOENT"
+
+      at async copyCliToResources (D:\app\proj\openbots-dev\.worktrees\OB-drive-lifecycle\packages\desktop\scripts\utils.ts:125:9)
+      at async copyBuiltCliToResources (D:\app\proj\openbots-dev\.worktrees\OB-drive-lifecycle\packages\desktop\scripts\utils.ts:109:9)
+
+Bun v1.4.4 (Windows x64)
+error: script "prebuild" exited with code 1

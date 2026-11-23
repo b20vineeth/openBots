@@ -1,0 +1,11 @@
+$ bun script/security-suite.ts --only sandbox --out .audit/security-sandbox
+RUN  sandbox  packages/core  bun test test/file-access-escape.test.ts  (skip budget 2)
+PASS  sandbox  17 cases, 0 fail, 2 skip, 1054 ms
+RUN  sandbox  packages/core  bun test test/file-access-path.test.ts
+PASS  sandbox  20 cases, 0 fail, 0 skip, 785 ms
+RUN  sandbox  packages/core  bun test test/shell-authorization.test.ts
+PASS  sandbox  8 cases, 0 fail, 0 skip, 6706 ms
+RUN  sandbox  packages/core  bun test test/tool-shell.test.ts  (skip budget 63)
+TIMEOUT  sandbox  0 cases, 0 fail, 0 skip, 300077 ms
+security-suite: BLOCKED — 45 cases, 43 pass, 0 fail, 2 skip in 308.6 s
+security-suite: D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\.audit\security-sandbox\security-report.md

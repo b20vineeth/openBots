@@ -360,24 +360,34 @@ const layer = Layer.effect(
         .discover(location.project.directory)
         .pipe(Effect.orElseSucceed(() => undefined))
       if (repository === undefined) return
+      // A project can be a folder inside a much larger repository - a package in a monorepo, or a
+      // scratch directory below a home directory that happens to be a repository. A repository-wide
+      // status there walks every unrelated file on every finished command, which is a stall proportional
+      // to the repository, not to the command. The scan is therefore bounded to the project, and a
+      // project outside the repository has no changes this session can claim.
+      const scope = path.relative(repository.worktree, location.project.directory)
+      if (path.isAbsolute(scope) || scope === ".." || scope.startsWith(".." + path.sep)) return
       const changes = yield* git.changes
-        .status(repository)
+        .status(repository, { paths: scope === "" ? [] : [scope] })
         .pipe(Effect.orElseSucceed(() => [] as readonly Git.Change[]))
       const session = state(sessionID)
+      // Git reports paths relative to the repository worktree; the session records them relative to
+      // the project, which is what its other tools reserve against.
+      const local = (file: string) => normalize(scope === "" ? file : path.relative(scope, file))
       const relative = (absolute: string) => {
         const value = normalize(path.relative(location.project.directory, absolute))
         return value === "" ? "." : value
       }
       const tracked = new Map([...session.files].map(([key, entry]) => [relative(key), entry] as const))
-      const unknown = changes.filter((change) => !tracked.has(normalize(change.path)))
+      const unknown = changes.filter((change) => !tracked.has(local(change.path)))
       for (const change of unknown) {
         const operation: Operation = change.untracked
           ? "create"
           : change.staged === "D" || change.unstaged === "D"
             ? "delete"
             : "modify"
-        session.files.set(path.resolve(location.project.directory, change.path), {
-          resource: change.path,
+        session.files.set(path.resolve(location.project.directory, local(change.path)), {
+          resource: local(change.path),
           operation,
           baseline: null,
           added: 0,
@@ -386,7 +396,7 @@ const layer = Layer.effect(
         })
       }
       return {
-        paths: unknown.map((change) => change.path),
+        paths: unknown.map((change) => local(change.path)),
         files: session.files.size,
         ...(current.maxFiles === undefined ? {} : { maxFiles: current.maxFiles }),
         exceeded: current.maxFiles !== undefined && session.files.size > current.maxFiles,

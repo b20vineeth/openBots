@@ -1,0 +1,10 @@
+bun test v1.4.4 (38afee6c8)
+
+test\tool-shell.test.ts:
+(fail) ShellTool > resolves a relative workdir from the active Location [94971.08ms]
+  ^ this test timed out after 90000ms.
+
+ 0 pass
+ 139 filtered out
+ 1 fail
+Ran 1 test across 1 file. [95.84s]

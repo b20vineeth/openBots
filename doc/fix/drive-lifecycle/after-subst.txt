@@ -1,0 +1,11 @@
+# SUBST inventory captured 2026-11-22T15:03:53Z
+# command: subst
+--- output (empty means no drive substitutions exist) ---
+--- exit: 0 ---
+
+# ledger: %TEMP%\openbots-sandbox-drives.json
+[]
+# profiles matching openbots-settings-e2e-*
+7
+# openbots-cli.exe processes
+INFO: No tasks are running which match the specified criteria.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="7" assertions="41" failures="0" skipped="0" time="0.1092866">
+  <testsuite name="test\auth.test.ts" file="test\auth.test.ts" tests="7" assertions="41" failures="0" skipped="0" time="0.0996755" hostname="">
+    <testcase name="the server password authenticates the owner and nothing else" classname="" time="0.000231" file="test\auth.test.ts" line="32" assertions="5" />
+    <testcase name="a signed owner credential verifies, expires, and is revoked by rotating the password" classname="" time="0.005358" file="test\auth.test.ts" line="44" assertions="6" />
+    <testcase name="a project credential carries exactly its project, its identity and its expiry" classname="" time="0.000397" file="test\auth.test.ts" line="59" assertions="7" />
+    <testcase name="version 1 tokens are refused rather than being assumed to be the owner" classname="" time="0.000082" file="test\auth.test.ts" line="75" assertions="4" />
+    <testcase name="unknown versions, malformed structures and non-credential text are refused" classname="" time="0.001064" file="test\auth.test.ts" line="87" assertions="7" />
+    <testcase name="claims cannot be widened without the signing key" classname="" time="0.00009" file="test\auth.test.ts" line="104" assertions="3" />
+    <testcase name="a claim must round-trip through its own canonical JSON" classname="" time="0.00075" file="test\auth.test.ts" line="124" assertions="9" />
+  </testsuite>
+</testsuites>

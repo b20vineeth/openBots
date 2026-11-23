@@ -1,0 +1,15 @@
+bun test v1.4.4 (38afee6c8)
+
+test\tool-shell.test.ts:
+(pass) ShellTool sandbox early exit > takes no drive letter when the policy denies the command [846.86ms]
+(pass) ShellTool sandbox early exit > takes no drive letter for a working directory that does not exist [651.30ms]
+(pass) ShellTool sandbox early exit > releases the drive when the tool call is cancelled during startup [1594.42ms]
+(pass) ShellTool sandbox early exit > releases the drive when initialization times out [1288.38ms]
+(pass) ShellTool sandbox early exit > takes no drive letter when the launcher cannot be verified [507.62ms]
+(pass) ShellTool sandbox early exit > releases only the cancelled execution's drive when two run concurrently [1537.07ms]
+
+ 6 pass
+ 134 filtered out
+ 0 fail
+ 15 expect() calls
+Ran 6 tests across 1 file. [7.33s]

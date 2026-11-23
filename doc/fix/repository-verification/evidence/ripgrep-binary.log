@@ -1,0 +1,55 @@
+bun test v1.4.4 (38afee6c8)
+
+test\ripgrep-binary.test.ts:
+(pass) RipgrepBinary > uses an explicit packaged path [22.89ms]
+(pass) RipgrepBinary > refuses an executable inside the workspace it would search [9.91ms]
+(pass) RipgrepBinary > rejects a cache entry whose bytes are not the pinned release [10.86ms]
+(pass) RipgrepBinary > never downloads without an explicit opt-in [3.92ms]
+(pass) RipgrepBinary > refuses the development download inside the desktop application [3.13ms]
+(pass) injectable binding > resolves through an injected binding [3.38ms]
+(pass) injectable binding > verifies an injected executable's bytes before installing it [4.12ms]
+(pass) injectable binding > falls through when no binding is supplied [1.83ms]
+(pass) injectable binding > defaults to the compile-time binding [5.89ms]
+(pass) injectable binding > keeps injected configurations independent in one process [5.79ms]
+(skip) injectable binding > rejects a binding that is not the audited release > accepts a binding that matches the audited release
+(pass) injectable binding > rejects a binding that is not the audited release > rejects a binding whose version is wrong [3.49ms]
+(pass) injectable binding > rejects a binding that is not the audited release > rejects a binding whose sha256 is wrong [3.45ms]
+(pass) injectable binding > rejects a binding that is not the audited release > rejects a binding whose version and sha256 are both wrong [1.99ms]
+(pass) injectable binding > rejects a binding that is not the audited release > validates metadata before reading or running the binary [8.52ms]
+(pass) injectable binding > rejects a binding that is not the audited release > does not leak a rejected binding into a later resolution [7.27ms]
+(skip) offline resolution > resolves and searches from the embedded copy without downloading
+(skip) offline resolution > reuses one verified copy across repeated resolutions without downloading
+(skip) offline resolution > keeps the embedded copy resolvable with the network unavailable
+(pass) offline resolution > rejects an invalid binding without using the download fallback [2.22ms]
+(pass) offline resolution > does not let one instance's binding suppress another instance's download [5.79ms]
+(pass) recovery after a failed resolution > A. resolves successfully and keeps the answer [5.50ms]
+(pass) recovery after a failed resolution > B. reports the initial failure as a retryable one [4.44ms]
+(pass) recovery after a failed resolution > C. recovers when an explicit binary appears [4.53ms]
+(pass) recovery after a failed resolution > D. recovers when ripgrep is installed on PATH [4.92ms]
+(pass) recovery after a failed resolution > E. serves a cached success without resolving again [3.91ms]
+(pass) recovery after a failed resolution > F. resolves concurrent requests with a single attempt [2.79ms]
+(pass) recovery after a failed resolution > G. keeps the cache per service instance [4.92ms]
+(pass) recovery after a failed resolution > H. keeps rejecting a binary that fails validation [3.02ms]
+(pass) recovery after a failed resolution > I. never downloads while failing or recovering [9.09ms]
+(pass) pinned ripgrep release > covers every platform this repository builds [0.13ms]
+(pass) pinned ripgrep release > pins a full-length sha256 for every archive and executable [0.36ms]
+(pass) pinned ripgrep release > does not claim a release for unknown architectures [0.11ms]
+(pass) extractArchive > extracts into an ASCII directory [91.35ms]
+(pass) extractArchive > extracts into a directory containing spaces [50.26ms]
+(pass) extractArchive > extracts into a directory containing Chinese characters [52.82ms]
+(pass) extractArchive > extracts into a mixed Unicode directory [51.05ms]
+(pass) extractArchive > stages an archive that lives outside the extraction directory [44.35ms]
+(pass) extractArchive > leaves an archive that already sits in the extraction directory [61.15ms]
+(pass) extractArchive > rejects a corrupt archive and cleans up the staged copy [41.87ms]
+
+4 tests skipped:
+(skip) injectable binding > rejects a binding that is not the audited release > accepts a binding that matches the audited release
+(skip) offline resolution > resolves and searches from the embedded copy without downloading
+(skip) offline resolution > reuses one verified copy across repeated resolutions without downloading
+(skip) offline resolution > keeps the embedded copy resolvable with the network unavailable
+
+ 36 pass
+ 4 skip
+ 0 fail
+ 149 expect() calls
+Ran 40 tests across 1 file. [2.99s]

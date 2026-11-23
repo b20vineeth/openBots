@@ -1,0 +1,4 @@
+
+thread 'tokio-rt-worker' (17068) panicked at crates\oxc_allocator\src\pool\fixed_size.rs:170:18:
+Insufficient memory to create fixed-size allocator pool
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

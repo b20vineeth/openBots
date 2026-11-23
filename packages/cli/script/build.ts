@@ -7,7 +7,6 @@ import { Script } from "@openbots/script"
 import { embed } from "@openbots/script/highlights"
 import { createSolidTransformPlugin } from "@opentui/solid/bun-plugin"
 import type { BunPlugin } from "bun"
-import pkg from "../package.json"
 import { discoverPluginRuntimeSpecifiers, pluginRuntimeLoaderCode } from "@openbots/plugin/runtime-modules"
 import { buildAppArchive } from "./app-assets"
 import { verifyArtifact, verifySimulationGraph } from "./verify-artifact"
@@ -67,9 +66,14 @@ const targets =
       : allTargets
 if (!targets.length) throw new Error(`Unknown build target: ${requestedTarget}`)
 
-// Bun 1.4.4 skips native packages for the other libc by default, but the musl targets need them.
+// Bun 1.4.4 skips native packages for the other platform or libc by default, but every embedded target
+// needs its own. The install resolves from the pinned lockfile: naming the packages (or letting bun
+// re-resolve them) rewrites the workspace lockfile and re-resolves transitive versions, which silently
+// stops the repository's patches from applying and makes the build depend on whatever registry state
+// the host sees. `--force` is required because a matching install state skips the platform filters
+// without error, leaving the cross-platform binaries absent from the artifact.
 if (!skipInstall)
-  await $`bun install --os="*" --cpu="*" --libc="*" @opentui/core@${pkg.dependencies["@opentui/core"]} @opencode-ai/pty@${pkg.dependencies["@opencode-ai/pty"]}`
+  await $`bun install --os="*" --cpu="*" --libc="*" --frozen-lockfile --force`
 const appArchive = path.join(dir, ".cache", "bun-app-archive.bin")
 await Bun.write(appArchive, await buildAppArchive(Script.channel, { skipBuild: skipWebUi }))
 const appAssetsPlugin: BunPlugin = {

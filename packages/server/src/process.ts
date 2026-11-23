@@ -2,6 +2,7 @@ export * as ServerProcess from "./process"
 
 import { NodeHttpServer } from "@effect/platform-node"
 import { Bus } from "@openbots/core/bus"
+import { SandboxShell } from "@openbots/core/shell/sandbox"
 import { SessionRestart } from "@openbots/core/session/execution/restart"
 import { InstallationEvent } from "@openbots/schema/installation-event"
 import { hasPtyConnectTicketURL } from "@openbots/protocol/groups/pty"
@@ -52,6 +53,19 @@ export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
 ) {
   const password = options.password
   if (!password) return yield* Effect.fail(new Error("Missing server password"))
+  // A killed process leaves its substitutions and scratch directories behind. Reclaim them before
+  // accepting work, so the drive pool starts clean and the first PowerShell command does not pay for
+  // recovery. Unattributed live mappings are reported, never removed: they may be the user's.
+  const reclaimed = yield* Effect.sync(() => SandboxShell.reconcile({ force: true }))
+  if (reclaimed.released.length > 0 || reclaimed.swept > 0)
+    yield* Effect.logInfo("sandbox resources reclaimed", {
+      drives: reclaimed.released,
+      swept: reclaimed.swept,
+    })
+  if (reclaimed.unattributed.length > 0)
+    yield* Effect.logWarning("sandbox drive mappings with no ownership record", {
+      drives: reclaimed.unattributed,
+    })
   const hostname = options.hostname ?? "127.0.0.1"
   const port = Option.fromNullishOr(options.port)
   const shutdown = yield* Latch.make()

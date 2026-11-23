@@ -1,0 +1,17 @@
+    PASSED
+
+=== verify:local summary
+  groups      cleanup
+  base        origin/main (merge base 397d35dac7)
+  platform    win32 node=v24.14.1 playwright=yes
+  concurrency 3 timeout=1800s
+  passed      1
+  failed      0
+  blocked     0
+  skipped     0
+  not run     28
+
+verify:local: PASSED
+  this mirrors the workflow commands, not the GitHub-hosted platform matrix
+  report: .audit/cleanup.json
+  report: .audit/cleanup.md

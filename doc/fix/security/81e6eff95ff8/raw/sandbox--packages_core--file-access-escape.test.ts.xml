@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="17" assertions="33" failures="0" skipped="2" time="0.7922909">
+  <testsuite name="test\file-access-escape.test.ts" file="test\file-access-escape.test.ts" tests="17" assertions="33" failures="0" skipped="2" time="0.7800559" hostname="">
+    <testsuite name="FileAccess containment" file="test\file-access-escape.test.ts" line="75" tests="13" assertions="23" failures="0" skipped="2" time="0.266" hostname="">
+      <testcase name="keeps an in-workspace read internal and asks for read only" classname="FileAccess containment" time="0.054095" file="test\file-access-escape.test.ts" line="76" assertions="3" />
+      <testcase name="normalises traversal that stays inside the workspace" classname="FileAccess containment" time="0.021096" file="test\file-access-escape.test.ts" line="102" assertions="2" />
+      <testcase name="requires external approval for traversal that leaves the workspace" classname="FileAccess containment" time="0.021367" file="test\file-access-escape.test.ts" line="118" assertions="1" />
+      <testcase name="requires external approval for an absolute path outside the workspace" classname="FileAccess containment" time="0.017367" file="test\file-access-escape.test.ts" line="138" assertions="1" />
+      <testcase name="does not treat a sibling directory sharing a prefix as internal" classname="FileAccess containment" time="0.023001" file="test\file-access-escape.test.ts" line="152" assertions="1" />
+      <testcase name="does not assert read when the external directory is denied" classname="FileAccess containment" time="0.027048" file="test\file-access-escape.test.ts" line="168" assertions="2" />
+      <testcase name="asserts the external directory before the read, and stops when read is denied" classname="FileAccess containment" time="0.021342" file="test\file-access-escape.test.ts" line="188" assertions="2" />
+      <testcase name="resolves a prospective in-workspace path without reading it" classname="FileAccess containment" time="0.018886" file="test\file-access-escape.test.ts" line="206" assertions="2" />
+      <testcase name="keeps spaces, unicode and mixed separators inside the workspace" classname="FileAccess containment" time="0.027837" file="test\file-access-escape.test.ts" line="223" assertions="3" />
+      <testcase name="requires external approval for a symlinked file outside the workspace" classname="FileAccess containment" time="0" file="test\file-access-escape.test.ts" line="244" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="requires external approval for a symlinked directory outside the workspace" classname="FileAccess containment" time="0" file="test\file-access-escape.test.ts" line="263" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="requires external approval for an NTFS junction outside the workspace" classname="FileAccess containment" time="0.024949" file="test\file-access-escape.test.ts" line="281" assertions="2" />
+      <testcase name="normalises drive-letter and UNC inputs before deciding containment" classname="FileAccess containment" time="0.013726" file="test\file-access-escape.test.ts" line="299" assertions="4" />
+    </testsuite>
+    <testsuite name="workspace isolation" file="test\file-access-escape.test.ts" line="319" tests="4" assertions="10" failures="0" skipped="0" time="0.073" hostname="">
+      <testcase name="separates two workspace trees for the same absolute path" classname="workspace isolation" time="0.028959" file="test\file-access-escape.test.ts" line="320" assertions="4" />
+      <testcase name="scopes the external approval to the escaping directory, not the workspace" classname="workspace isolation" time="0.027008" file="test\file-access-escape.test.ts" line="350" assertions="2" />
+      <testcase name="scopes a saved external grant to the approved directory, not the checkout above it" classname="workspace isolation" time="0.016076" file="test\file-access-escape.test.ts" line="369" assertions="3" />
+      <testcase name="removes its temporary workspace after use" classname="workspace isolation" time="0.00292" file="test\file-access-escape.test.ts" line="394" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

@@ -1,6 +1,6 @@
 export * as SandboxDrive from "./drive.js"
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve, sep } from "node:path"
 
@@ -65,6 +65,21 @@ export type Acquired =
 export interface Reconciled {
   readonly released: ReadonlyArray<string>
   readonly retained: number
+  /**
+   * Mapped pool letters this ledger cannot attribute and whose target still exists. They are never
+   * removed automatically: without an ownership record they may belong to the user. Reported so an
+   * operator can inspect them instead of waiting for the pool to run out silently.
+   */
+  readonly unattributed: ReadonlyArray<string>
+  /** Scratch directories removed by the age-bounded janitor. */
+  readonly swept: number
+}
+
+/** The execution that owns a mapping, recorded alongside the process that created it. */
+export interface Owner {
+  readonly executionId?: string
+  readonly workspaceId?: string
+  readonly sessionId?: string
 }
 
 interface Entry {
@@ -72,6 +87,10 @@ interface Entry {
   readonly directory: string
   readonly pid: number
   readonly startedAt: number
+  /** Execution and workspace identifiers, so a leaked letter is attributable to a run, not just a pid. */
+  readonly executionId?: string
+  readonly workspaceId?: string
+  readonly sessionId?: string
   /** Wall-clock start of the owning process when this build recorded it, used to identify a reused pid. */
   readonly processStart?: number
   /**
@@ -115,14 +134,20 @@ const processStart = () => Date.now() - Math.round(process.uptime() * 1000)
  * whose allocation cannot be recorded is never exposed: an untracked executable mapping is exactly
  * the leak this module exists to prevent.
  */
-export function acquire(input: { readonly directory: string; readonly host: Host; readonly ledger: string }): Acquired {
+export function acquire(
+  input: {
+    readonly directory: string
+    readonly host: Host
+    readonly ledger: string
+  } & Owner,
+): Acquired {
   const directory = resolve(input.directory)
   const target = normalize(directory)
   const occupied = new Set([...input.host.list().map((mapping) => mapping.drive.toUpperCase()), ...live])
 
   for (const drive of LETTERS) {
     if (occupied.has(drive)) continue
-    const claim = allocate({ host: input.host, ledger: input.ledger, drive, directory, target })
+    const claim = allocate({ host: input.host, ledger: input.ledger, drive, directory, target, owner: input })
     if (claim === "owned") {
       live.add(drive)
       return {
@@ -152,6 +177,7 @@ function allocate(input: {
   readonly drive: string
   readonly directory: string
   readonly target: string
+  readonly owner?: Owner
 }): Claim {
   const held = withLock(input.ledger, (): Claim => {
     const ledger = load(input.ledger)
@@ -161,6 +187,9 @@ function allocate(input: {
     if (input.host.list().some((mapping) => mapping.drive.toUpperCase() === input.drive)) return "busy"
 
     const owner = {
+      ...(input.owner?.executionId === undefined ? {} : { executionId: input.owner.executionId }),
+      ...(input.owner?.workspaceId === undefined ? {} : { workspaceId: input.owner.workspaceId }),
+      ...(input.owner?.sessionId === undefined ? {} : { sessionId: input.owner.sessionId }),
       drive: input.drive,
       directory: input.target,
       pid: process.pid,
@@ -206,11 +235,15 @@ export function reconcile(input: {
   readonly ledger: string
   /** Reads another process's start time. Absent when the platform has no reliable answer. */
   readonly startOf?: (pid: number) => number | undefined
+  /** Age bound for the scratch janitor. Zero disables it. */
+  readonly sweepAfterMs?: number
+  readonly now?: number
 }): Reconciled {
   const held = withLock(input.ledger, () => {
     const mappings = input.host.list()
     const ledger = load(input.ledger)
     const doomed = new Set<string>()
+    const unattributed: string[] = []
 
     for (const mapping of mappings) {
       if (abandoned(mapping.target)) doomed.add(mapping.drive.toUpperCase())
@@ -222,7 +255,11 @@ export function reconcile(input: {
     for (const entry of ledger.entries) {
       const mapping = mappings.find((candidate) => candidate.drive.toUpperCase() === entry.drive.toUpperCase())
       if (mapping === undefined) continue
-      const ours = input.host.verify(mapping.drive, normalize(entry.directory))
+      // `verify` resolves through the filesystem and fails once the execution directory is deleted,
+      // which is the common crash residue. The text the drive table reports still names the recorded
+      // directory, so it proves the mapping is the one this entry describes.
+      const directory = normalize(entry.directory)
+      const ours = input.host.verify(mapping.drive, directory) || names(input.host, mapping.drive, directory)
       if (!ours) continue
       if (!existsSync(entry.directory)) doomed.add(mapping.drive.toUpperCase())
       else if (ownership(entry, input.startOf) === "dead") doomed.add(mapping.drive.toUpperCase())
@@ -238,9 +275,13 @@ export function reconcile(input: {
       // Re-check ownership of the letter right before removing it: validation and removal are two
       // syscalls apart, and an execution that retargeted the letter in between must not lose it.
       const mapping = mappings.find((candidate) => candidate.drive.toUpperCase() === drive)
-      const entry = ledger.entries.find((candidate) => candidate.drive.toUpperCase() === drive)
       if (mapping === undefined) continue
-      if (entry !== undefined && !input.host.verify(mapping.drive, normalize(entry.directory))) continue
+      const entry = ledger.entries.find((candidate) => candidate.drive.toUpperCase() === drive)
+      // The filesystem check fails when the target directory was already deleted, which is exactly
+      // the common crash residue. The text `subst` printed still names the recorded directory, so it
+      // distinguishes our stale mapping from a letter somebody retargeted in the meantime.
+      if (entry !== undefined && !input.host.verify(mapping.drive, normalize(entry.directory)) && !names(input.host, mapping.drive, normalize(entry.directory)))
+        continue
       input.host.unmap(drive)
       // The letter is no longer mapped, so this process must stop treating it as held: a stale entry
       // in `live` would block that letter for the rest of the process's life.
@@ -253,12 +294,34 @@ export function reconcile(input: {
     const kept = ledger.entries.filter((entry) => remaining.has(entry.drive.toUpperCase()))
     save(input.ledger, { entries: kept, unreadable: ledger.unreadable })
 
-    return { released: [...doomed].filter((drive) => !remaining.has(drive)), retained: kept.length }
+    // A pool letter with no ledger record and a live target cannot be proven ours. It is surfaced,
+    // never removed: it is indistinguishable from a user's own substitution.
+    const owned = new Set(kept.map((entry) => entry.drive.toUpperCase()))
+    for (const mapping of input.host.list()) {
+      const drive = mapping.drive.toUpperCase()
+      if (!LETTERS.includes(drive as (typeof LETTERS)[number])) continue
+      if (owned.has(drive) || live.has(drive)) continue
+      unattributed.push(drive)
+    }
+
+    const swept = sweepScratch({
+      ...(input.sweepAfterMs === undefined ? {} : { maxAgeMs: input.sweepAfterMs }),
+      ...(input.now === undefined ? {} : { now: input.now }),
+      keep: [...kept.map((entry) => entry.directory), ...input.host.list().map((mapping) => mapping.target)],
+    })
+
+    return {
+      released: [...doomed].filter((drive) => !remaining.has(drive)),
+      retained: kept.length,
+      unattributed,
+      swept: swept.removed,
+    }
   })
   // Without the lock two instances could reclaim the same drive or overwrite each other's record, so
   // reclamation declines instead of guessing. A leaked letter survives to the next start; removing a
   // drive another instance is still recording does not.
-  if (!held.ok) return { released: [], retained: load(input.ledger).entries.length }
+  if (!held.ok)
+    return { released: [], retained: load(input.ledger).entries.length, unattributed: [], swept: 0 }
   return held.value
 }
 
@@ -274,9 +337,22 @@ export function unrecordableMessage(ledger: string) {
 
 function release(ledger: string, host: Host, drive: string, target: string) {
   if (!live.delete(drive)) return
+  // Only a mapping that still names this execution's directory is removed. The filesystem check
+  // fails when the execution directory was deleted first, so the textual table is the fallback that
+  // still proves the mapping is ours. A retargeted letter fails both checks and stays untouched.
+  if (host.verify(drive, target) || names(host, drive, target)) {
+    host.unmap(drive)
+    // `subst /d` can time out when the target is already gone. Keeping the record then is what lets
+    // the next reconciliation finish the release; forgetting it first would erase the only evidence.
+    if (names(host, drive, target)) return
+  }
   forget(ledger, drive)
-  // Only a mapping that still names this execution's directory is removed.
-  if (host.verify(drive, target)) host.unmap(drive)
+}
+
+/** Whether the session's drive table still names this directory, even if it no longer exists. */
+function names(host: Host, drive: string, target: string) {
+  const mapping = host.list().find((candidate) => candidate.drive.toUpperCase() === drive.toUpperCase())
+  return mapping !== undefined && normalize(mapping.target) === normalize(target)
 }
 
 function ownership(entry: Entry, startOf?: (pid: number) => number | undefined): Ownership {
@@ -314,17 +390,65 @@ function alive(pid: number) {
 }
 
 /**
- * An execution directory OpenBots owned and no longer has. The name is the execution-directory shape
- * (`openbots-tool-` plus the six-character `mkdtemp` suffix) under the per-user temporary root, and
- * the directory itself must be gone: a live execution keeps its mapping.
+ * Scratch directories this product creates under the per-user temporary root. Test fixtures and the
+ * runtime matrix use their own prefixes, and older builds left mappings to them with no ledger; they
+ * are OpenBots-owned by name, and only a missing target authorizes reclamation.
+ */
+const SCRATCH_PREFIX = /^(openbots-tool|openbots-core-test|openbots-crash-test|openbots-ledger-test|openbots-drive-test|openbots-knowledge|ob40-ancestor|ob40i-rt|ob-sbx)[-_][a-z0-9-]+/i
+
+/**
+ * An execution directory OpenBots owned and no longer has. The target must be under the per-user
+ * temporary root, must use an OpenBots scratch prefix, and must be gone: a live execution keeps its
+ * mapping. A user mapping to an existing directory never matches.
  */
 function abandoned(target: string) {
   const root = normalize(tmpdir()) + sep
   const normalized = normalize(target)
   if (!normalized.startsWith(root)) return false
-  if (!/^openbots-tool-[a-z0-9]{6}$/i.test(normalized.slice(root.length))) return false
-  if (existsSync(normalized)) return false
-  return true
+  if (!SCRATCH_PREFIX.test(normalized.slice(root.length))) return false
+  return !existsSync(normalized)
+}
+
+/**
+ * Removes only age-expired OpenBots execution/test scratch directories that no mapping or ledger entry
+ * still references. Bounded by name and age, so it cannot touch a user directory or an active run.
+ */
+export function sweepScratch(input: {
+  readonly root?: string
+  readonly maxAgeMs?: number
+  readonly now?: number
+  readonly keep?: ReadonlyArray<string>
+} = {}): { readonly removed: number } {
+  const root = resolve(input.root ?? tmpdir())
+  const maxAgeMs = input.maxAgeMs ?? 24 * 60 * 60 * 1000
+  if (maxAgeMs <= 0) return { removed: 0 }
+  const now = input.now ?? Date.now()
+  const keep = new Set((input.keep ?? []).map((value) => normalize(value)))
+  let entries: Array<{ name: string; directory: boolean }>
+  try {
+    entries = readdirSync(root, { withFileTypes: true }).map((entry) => ({
+      name: entry.name,
+      directory: entry.isDirectory(),
+    }))
+  } catch {
+    return { removed: 0 }
+  }
+  let removed = 0
+  for (const entry of entries) {
+    if (!entry.directory) continue
+    if (!SCRATCH_PREFIX.test(entry.name)) continue
+    const full = join(root, entry.name)
+    if (keep.has(normalize(full))) continue
+    const stats = statSync(full, { throwIfNoEntry: false })
+    if (stats === undefined || now - stats.mtimeMs < maxAgeMs) continue
+    try {
+      rmSync(full, { recursive: true, force: true })
+      removed += 1
+    } catch {
+      // A directory in use is left alone; the next pass retries it.
+    }
+  }
+  return { removed }
 }
 
 function normalize(value: string) {
@@ -360,12 +484,18 @@ function parseEntry(value: unknown): Entry | undefined {
   if (!Number.isInteger(value.pid) || value.pid <= 0) return undefined
   const startedAt = "startedAt" in value && typeof value.startedAt === "number" ? value.startedAt : 0
   const processStart = "processStart" in value && typeof value.processStart === "number" ? value.processStart : undefined
+  const executionId = "executionId" in value && typeof value.executionId === "string" ? value.executionId : undefined
+  const workspaceId = "workspaceId" in value && typeof value.workspaceId === "string" ? value.workspaceId : undefined
+  const sessionId = "sessionId" in value && typeof value.sessionId === "string" ? value.sessionId : undefined
   return {
     drive: value.drive,
     directory: value.directory,
     pid: value.pid,
     startedAt,
     ...(processStart === undefined ? {} : { processStart }),
+    ...(executionId === undefined ? {} : { executionId }),
+    ...(workspaceId === undefined ? {} : { workspaceId }),
+    ...(sessionId === undefined ? {} : { sessionId }),
     ...("state" in value && value.state === "allocating" ? { state: "allocating" as const } : {}),
   }
 }
@@ -492,9 +622,14 @@ function tryLock(lock: string) {
 }
 
 function stale(lock: string) {
-  const stats = statSync(lock, { throwIfNoEntry: false })
-  if (stats === undefined) return false
-  return Date.now() - stats.mtimeMs > LOCK_STALE_MS
+  try {
+    const stats = statSync(lock, { throwIfNoEntry: false })
+    if (stats === undefined) return false
+    return Date.now() - stats.mtimeMs > LOCK_STALE_MS
+  } catch {
+    // The holder released the lock between the failed create and this check; the next poll retries.
+    return false
+  }
 }
 
 /** The default per-user ledger. An environment override keeps test runs off the real one. */
