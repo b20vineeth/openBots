@@ -903,10 +903,10 @@ async function warmService() {
   const deadline = Date.now() + 60_000
 
   while (Date.now() < deadline) {
-    if (existsSync(paths.registration)) {
-      const registration = JSON.parse(readFileSync(paths.registration, "utf8")) as { url?: string }
+    for (const file of registrationFiles()) {
+      const registration = readRegistration(file)
 
-      if (registration.url && (await fetch(`${registration.url}/api/info`).then((r) => r.status < 500).catch(() => false))) {
+      if (registration?.url && (await fetch(`${registration.url}/api/info`).then((r) => r.status < 500).catch(() => false))) {
         console.log(`service warm at ${registration.url}`)
 
         return
@@ -919,17 +919,43 @@ async function warmService() {
   throw new Error("The bench service did not become ready")
 }
 
-async function stopService() {
-  if (existsSync(paths.registration)) {
-    const registration = JSON.parse(readFileSync(paths.registration, "utf8")) as { pid?: number }
+/**
+ * The service registrations this bench's own home holds.
+ *
+ * The CLI names its registration after the build channel (`service.json` only for a release build), so a
+ * fixed `service.json` path made every branch build unmeasurable: the service started, registered under
+ * its channel, and the bench waited for a file no CLI would write. Only this isolated home's state
+ * directory is read, so no other installation's service can be picked up — or stopped.
+ */
+function registrationFiles() {
+  try {
+    return readdirSync(dirname(paths.registration))
+      .filter((name) => /^service.*\.json$/.test(name))
+      .map((name) => join(dirname(paths.registration), name))
+  } catch {
+    return []
+  }
+}
 
-    if (registration.pid) {
+function readRegistration(file: string): { url?: string; pid?: number } | undefined {
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as { url?: string; pid?: number }
+  } catch {
+    return undefined
+  }
+}
+
+async function stopService() {
+  for (const file of registrationFiles()) {
+    const registration = readRegistration(file)
+
+    if (registration?.pid) {
       try {
         process.kill(registration.pid)
       } catch {}
     }
 
-    rmSync(paths.registration, { force: true })
+    rmSync(file, { force: true })
   }
 
   if (serviceProcess?.pid) {

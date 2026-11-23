@@ -5,14 +5,15 @@ One tracker for every work package in the core-platform completion phase. Status
 `IMPLEMENTED` never means `VERIFIED`; a row becomes `VERIFIED` only with the execution evidence named in
 its own row.
 
-Last updated: WP-R09A completion (branch `fix/OB-repository-consolidation`, base `origin/main` `ea76bd23`).
+Last updated: WP-R09B implementation (branch `fix/OB-desktop-runtime`, base `origin/main` `43909072`, which
+contains the merged WP-R09A).
 
 ## Work package summary
 
 | Seq | WP | Scope | Status | Blocker / next action |
 | --- | --- | --- | --- | --- |
 | 01 | WP-R09A | Repository consolidation | VERIFICATION PENDING | Host lacks `pwsh` + `rg`; pre-existing shell/MCP failures (see REPORT §13) |
-| 02 | WP-R09B | Desktop runtime stabilization | NOT STARTED | Blocked by WP-R09A gate |
+| 02 | WP-R09B | Desktop runtime stabilization | VERIFICATION PENDING | Fixed: local CLI staging (B1), benchmark registration (B2). Verified on Windows dev build: 14/14 launches, bounded quit, no orphans, packaged artifact built. Blocked: packaged launch (`pwsh`), installer/upgrade, macOS, 146/160 stress iterations — `doc/fix/desktop-runtime/REPORT.md` §13 |
 | 03 | WP-R09C | Security sandbox | VERIFICATION PENDING | Fixed: sandbox executed quote-stripped PowerShell (launcher treated PS as a raw-text interpreter), change-set note replaced command output. Suite 503/437 pass/0 fail. Open: macOS, packaged security, 280-iteration stress, real-app evidence (permission e2e is pre-existing red) — `doc/fix/security-sandbox/REPORT.md` §13 |
 | 04 | WP-R09D | Script execution | NOT STARTED | Blocked |
 | 05 | WP-R09E | Agent and SDK lifecycle | NOT STARTED | Blocked |
@@ -56,3 +57,22 @@ above and are not tracked here.
 | B5 | Seven branches with unapplied commits | P2 | per WP | REPORT §16 |
 | B6 | `verify:local` cites a workflow job that no longer exists | P2 | WP-R09A follow-up | REPORT §13 |
 | B7 | `TaskPlan` settled status can still move to `ready`; one documented transition missing | P1 | WP-R07 | REPORT §13 |
+
+## WP-R09B — desktop runtime stabilization (detail)
+
+Branch `fix/OB-desktop-runtime`, base `origin/main@43909072`. Report: `doc/fix/desktop-runtime/REPORT.md`,
+tracker: `doc/fix/desktop-runtime/DEFECT-TRACKER.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| B1 local CLI staging (`cli-windows-x64` vs `-baseline`) | Fixed | `resolveBuiltCliPackage`, 7 contract cases, packaged build exit 0 |
+| B2 benchmark waited for a fixed `service.json` | Fixed | `bench-startup.ts` reads the channel-named registration; run reached `service warm` |
+| Shutdown bounds (DR-01) | Verified (dev build) | 10 s internal bound never reached; quit work ≤ 1.3 s; 0 hangs in 14 launches |
+| Crash recovery (DR-08) | Partial | 13/14 iterations; first run after a fresh build returned `EPERM` removing the profile for the full 15 s window, no process survived |
+| Process cleanliness (DR-11) | Partial | No `openbots-cli`/`electron` process and no profile left after every run; growth not instrumented |
+| Packaged application (DR-07) | Packaging verified, lifecycle blocked | `dist/win-unpacked` built; window never driven (`pwsh` absent for the bench's raiser) |
+| Performance (DR-09) | Not measured | Blocked at the same `pwsh` dependency |
+| Installer / upgrade / data preservation (DR-10) | Blocked | `pwsh` absent; no N+1 artifact |
+| macOS (DR-12) | Blocked | No host |
+| Stress (§13) | 14 of 160 iterations | 14 lifecycle scenario executions |
+| Identity migration (§10) | Reported, not performed | `doc/fix/packaged-startup/RELEASE-BLOCKERS.md` §2 |

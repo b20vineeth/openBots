@@ -1,0 +1,9 @@
+{
+  "runID": "20261123T020000Z-4390907",
+  "startedAt": "2026-11-23T02:00:00.255Z",
+  "commit": "439090721909f36390b00069fc0c4dbff26a7269",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "lifecycle",
+  "directory": "doc/audit/screenshots/lifecycle/20261123T020000Z-4390907"
+}
