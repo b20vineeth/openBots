@@ -234,3 +234,31 @@ Do not start WP-R09B until the baseline blockers are resolved or explicitly acce
 3. WP-R09B can begin for desktop lifecycle work that does not depend on those suites, but its acceptance
    "packaged application smoke tests pass" cannot be signed off while the sandbox and search suites are
    red for environmental reasons.
+
+## 18. CI availability (added during delivery of PR #147)
+
+Two independent CI defects were found while delivering the branch. Neither is caused by this work, and
+only the first can be fixed from the repository.
+
+**Workflow defect — `check.yml` and `test.yml` have never had a successful run.** Both built
+`concurrency.group` with `${{ case(...) }}`. GitHub Actions expressions have no `case` function. These
+are the only two workflows using it, and the only two with `successes=0` in their entire history, while
+`pr-standards` succeeded 27 times in the same period on the same hosted runners. Both files now build
+the group from `format` plus the `&&`/`||` fallback, preserving the original intent (a push to `main`
+gets its own run id; every other run shares one group per pull request).
+
+**Account defect — no job has started since 2026-11-07.** The newest successful run of *any* workflow in
+the repository is `2026-11-07T15:51Z` (`compliance-close`). Since then every job of every workflow
+(`check`, `test`, `pr-standards`, `pr-management`) completes in about two seconds with **zero steps**, no
+runner assigned and no log blob. That is the signature of jobs that are rejected before a runner is
+allocated, not of failing tests. It needs the repository owner to check the account's Actions minutes and
+spending limit; it cannot be corrected from the repository.
+
+Consequences for this work package:
+
+- The `case()` fix in `.github/workflows/{check,test}.yml` cannot be verified behaviourally until the
+  account-level failure is cleared, so CI has never validated any of the work recorded above.
+- Every verification claim in this report comes from local runs (`bun run check`, `bun run typecheck:tsc`,
+  `bun run verify:local`, the per-package suites), not from GitHub Actions.
+- PR #147 was merged with 22 failing check runs that contained no failing step. Branch protection cannot
+  require a green `check` or `test` while every job is rejected at allocation.

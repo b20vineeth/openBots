@@ -8,7 +8,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ case(github.ref == 'refs/heads/main', format('{0}-{1}', github.workflow, github.run_id), format('{0}-{1}', github.workflow, github.event.pull_request.number || github.ref)) }}
+  # A push to main owns a unique group so a queued review never cancels the stable branch run; every
+  # other run shares one group per pull request (or ref) so a newer push supersedes the older run.
+  group: ${{ format('{0}-{1}', github.workflow, github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.number || github.ref) }}
   cancel-in-progress: true
 
 jobs:
