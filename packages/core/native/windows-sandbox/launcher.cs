@@ -1215,8 +1215,12 @@ public static class Launch
         /** The executables that receive their arguments as text to interpret, not as an argv. */
         static bool IsCommandInterpreter(string executable)
         {
+            // Only cmd.exe takes its arguments as raw text after /c. PowerShell's -Command argument is an
+            // ordinary argv element: appending it verbatim lets PowerShell's own command-line parser eat
+            // the quotes, so `$value = "hello"` runs as `$value = hello` — a different command from the
+            // one that was authorised.
             var name = Path.GetFileName(executable).ToLowerInvariant();
-            return name == "cmd.exe" || name == "powershell.exe" || name == "pwsh.exe";
+            return name == "cmd.exe";
         }
 
         static string Quote(string value)
