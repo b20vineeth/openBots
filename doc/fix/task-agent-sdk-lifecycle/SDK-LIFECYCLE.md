@@ -3,9 +3,12 @@
 Branch `fix/OB-task-sdk-lifecycle`, base `origin/main@35f28a08`. Host Windows 10.0.26300 x64, Bun 1.4.4.
 Captured 2026-11-22.
 
-**Result: NOT FIXED.** Three defects are confirmed by reproduction and fully diagnosed, and the fix requires a change
-to how the server's session middleware provisions instance services. An attempt was made and reverted because it broke
-the request-scoped requirement typing the server is built on. Details below; nothing is claimed as fixed.
+**Result: NOT FIXED in WP-R04 — fixed in WP-R09E.** Three defects are confirmed by reproduction and fully diagnosed, and
+the fix requires a change to how the server's session middleware provisions instance services. An attempt was made and
+reverted because it broke the request-scoped requirement typing the server is built on. Details below.
+
+WP-R09E split the middleware into access and instance halves instead of removing the provision, which keeps the typing
+intact; the five failures listed here now pass unchanged on `fix/OB-agent-sdk`. See `R09E-REPORT.md` §3.
 
 ## 1. Reproduction
 

@@ -15,6 +15,11 @@ class SessionLocationMiddleware extends HttpApiMiddleware.Service<SessionLocatio
   { error: [InvalidRequestError, SessionNotFoundError, LocationNotFoundError] },
 ) {}
 
+class SessionInstanceMiddleware extends HttpApiMiddleware.Service<SessionInstanceMiddleware>()(
+  "@openbots/client/SessionInstanceMiddleware",
+  { error: [InvalidRequestError, SessionNotFoundError, LocationNotFoundError] },
+) {}
+
 type ClientApiShape = Api<
   Context.Service.Identifier<typeof LocationMiddleware>,
   Context.Service.Shape<typeof LocationMiddleware>,
@@ -22,6 +27,8 @@ type ClientApiShape = Api<
   Context.Service.Shape<typeof SessionLocationMiddleware>,
   Context.Service.Identifier<typeof SessionLocationMiddleware>,
   Context.Service.Shape<typeof SessionLocationMiddleware>,
+  Context.Service.Identifier<typeof SessionInstanceMiddleware>,
+  Context.Service.Shape<typeof SessionInstanceMiddleware>,
   typeof EventGroup
 >
 
@@ -31,6 +38,7 @@ export const ClientApi: ClientApiShape = makeDefaultApi({
   // The generated client only needs a middleware identity for API typing.
   formLocationMiddleware: SessionLocationMiddleware,
   sessionLocationMiddleware: SessionLocationMiddleware,
+  sessionInstanceMiddleware: SessionInstanceMiddleware,
 })
 
 export const groupNames = {

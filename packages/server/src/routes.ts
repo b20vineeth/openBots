@@ -58,7 +58,7 @@ import { schemaErrorLayer } from "./middleware/schema-error"
 import { ServerPairing } from "./pairing"
 import { layer } from "./location"
 import { formLocationLayer } from "./middleware/form-location"
-import { sessionLocationLayer } from "./middleware/session-location"
+import { sessionInstanceLayer, sessionLocationLayer } from "./middleware/session-location"
 import { ServerInfo } from "./server-info"
 import { ScheduleTicker } from "./schedule-ticker"
 import type { ServerOptions } from "./options"
@@ -238,6 +238,7 @@ function makeRoutes<AuthError, AuthServices>(
         Layer.provide(handlers.pipe(Layer.provide(services), Layer.provide(Layer.succeed(CorsConfig, options)))),
         Layer.provide(formLocationLayer),
         Layer.provide(sessionLocationLayer),
+        Layer.provide(sessionInstanceLayer),
         Layer.provide(layer),
         Layer.provide(authorizationLayer),
         Layer.provide(schemaErrorLayer),

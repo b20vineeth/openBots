@@ -22,7 +22,7 @@ export const makePermissionGroup = <
   SessionLocationService,
 >(
   locationMiddleware: Context.Key<LocationId, LocationService>,
-  sessionLocationMiddleware: Context.Key<SessionLocationId, SessionLocationService>,
+  sessionInstanceMiddleware: Context.Key<SessionLocationId, SessionLocationService>,
 ) =>
   HttpApiGroup.make("server.permission")
     .add(
@@ -100,7 +100,7 @@ export const makePermissionGroup = <
         }),
         error: SessionNotFoundError,
       })
-        .middleware(sessionLocationMiddleware)
+        .middleware(sessionInstanceMiddleware)
         .annotateMerge(
           OpenApi.annotations({
             identifier: "session.permission.create",
@@ -128,7 +128,7 @@ export const makePermissionGroup = <
         success: Schema.Struct({ data: Permission.Request }),
         error: [SessionNotFoundError, PermissionNotFoundError],
       })
-        .middleware(sessionLocationMiddleware)
+        .middleware(sessionInstanceMiddleware)
         .annotateMerge(
           OpenApi.annotations({
             identifier: "session.permission.get",
@@ -147,7 +147,7 @@ export const makePermissionGroup = <
         success: HttpApiSchema.NoContent,
         error: [SessionNotFoundError, PermissionNotFoundError],
       })
-        .middleware(sessionLocationMiddleware)
+        .middleware(sessionInstanceMiddleware)
         .annotateMerge(
           OpenApi.annotations({
             identifier: "session.permission.reply",
