@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="3" assertions="10" failures="0" skipped="0" time="0.8682599">
+  <testsuite name="test\permission-boundary.test.ts" file="test\permission-boundary.test.ts" tests="3" assertions="10" failures="0" skipped="0" time="0.860065" hostname="">
+    <testsuite name="write tool permission boundary" file="test\permission-boundary.test.ts" line="154" tests="3" assertions="10" failures="0" skipped="0" time="0.113" hostname="">
+      <testcase name="denied edit leaves the filesystem untouched" classname="write tool permission boundary" time="0.062432" file="test\permission-boundary.test.ts" line="155" assertions="4" />
+      <testcase name="writes when the permission guard is bypassed" classname="write tool permission boundary" time="0.021214" file="test\permission-boundary.test.ts" line="170" assertions="2" />
+      <testcase name="allowed edit writes exactly one target" classname="write tool permission boundary" time="0.03035" file="test\permission-boundary.test.ts" line="183" assertions="4" />
+    </testsuite>
+  </testsuite>
+</testsuites>
