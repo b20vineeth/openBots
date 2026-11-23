@@ -129,6 +129,7 @@ export function createHost(input: {
     input.db,
     (id) => id.startsWith("openbots") || definitions.some((definition) => definition.id === id),
     definitions,
+    { platform: os, version: VERSION },
   )
 
   const embeds = createEmbeds()
@@ -537,6 +538,7 @@ export function createHost(input: {
       version: VERSION,
       builtin: true,
       enabled: manager.enabled(definition.id),
+      permissions: [],
       ...revision(reloads.get(definition.id)?.toString()),
       ...failure(lifecycle.failure(definition.id)),
     })),
@@ -546,6 +548,7 @@ export function createHost(input: {
       version: item.manifest?.version ?? "",
       builtin: false,
       enabled: item.enabled,
+      permissions: [...item.permissions],
       ...revision(item.revision),
       ...failure(item.manifest ? lifecycle.failure(item.id) : "invalidManifest"),
     })),

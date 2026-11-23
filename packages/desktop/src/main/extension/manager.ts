@@ -6,7 +6,7 @@ import { extensionEnabled } from "@openbots/gui-extensions/sdk/bridge"
 import type { Database } from "../storage/database"
 import { extension, extensionFile } from "../storage/schema"
 import { ExtensionError } from "./error"
-import { decodeManifest } from "./manifest"
+import { compatibilityFailure, decodeManifest, type Host } from "./manifest"
 import { readEnableState } from "./enable-state"
 
 /**
@@ -14,7 +14,21 @@ import { readEnableState } from "./enable-state"
  * `.ocdx` extensions: an installed archive runs its main entry only, the renderer loads built-ins until that format
  * ships renderer bundles, and packaged builds refuse the manager until installs have a trust model.
  */
-export function createManager(db: Database, reserved: (id: string) => boolean, definitions: readonly Definition[]) {
+export function createManager(
+  db: Database,
+  reserved: (id: string) => boolean,
+  definitions: readonly Definition[],
+  host: Host,
+) {
+  /**
+   * Install-time judgement: a manifest that names platforms or a minimum version is checked against
+   * this build before anything is written, so an incompatible archive leaves no partial install.
+   */
+  const refuse = (manifest: Parameters<typeof compatibilityFailure>[0]) => {
+    const failure = compatibilityFailure(manifest, host)
+
+    if (failure) throw failure
+  }
   return {
     /** Every installed archive. A manifest that no longer decodes is reported, not dropped. */
     installed() {
@@ -28,6 +42,10 @@ export function createManager(db: Database, reserved: (id: string) => boolean, d
           enabled: item.enabled,
           revision: item.revision ?? undefined,
           manifest: Option.getOrUndefined(decodeManifest(item.manifest)),
+          permissions: Option.match(decodeManifest(item.manifest), {
+            onNone: () => [] as readonly string[],
+            onSome: (manifest) => manifest.permissions ?? [],
+          }),
         }))
     },
     /** The current id wins, then declared legacy ids newest first; no setting means enabled. */
@@ -57,6 +75,8 @@ export function createManager(db: Database, reserved: (id: string) => boolean, d
       const id = archive.manifest.id
 
       if (reserved(id)) throw new ExtensionError("reserved")
+
+      refuse(archive.manifest)
 
       const values = { enabled: true, manifest: JSON.stringify(archive.manifest), revision: randomUUID() }
       db.transaction((tx) => {
