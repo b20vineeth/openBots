@@ -113,3 +113,90 @@ No existing test was weakened or skipped; `code-index` and `code-references` sui
 3. **Gate F** — SQL parsing and log/exception correlation, then RCA assembled from evidence.
 4. **Gate G** — skill selection wired to the existing registry (no second registry) and test generation verified
    through the existing `build` subsystem.
+
+---
+
+# WP-R10 continuation — caller analysis reachable from an agent (this branch)
+
+Branch `fix/OB-code-intelligence`, worktree `.w/r10`, base `origin/main@03ace4c6`. Host Windows 11 x64,
+Bun 1.4.4. Captured 2026-11-23.
+
+## 1. Prerequisites
+
+- PR #156 is in `main` as `cb044bee`, including the audit and the `CodeIndex.findCallers` capability
+  described above.
+- `packages/core/src/code-index.ts`, `code-index/schema.ts` and `test/code-callers.test.ts` exist as
+  reported and are unchanged.
+- WP-R07 and WP-R08 are **not complete**; the blockers recorded in their reports stand. Everything
+  below is independent of them: it uses the existing index, tool registry and permission model only.
+
+## 2. The defect
+
+`findCallers` was implemented, bounded (depth clamped to 1–4), cycle-safe and tested — **and reachable
+from nothing but its own tests.** The registered code tools were `code_find_definition`,
+`code_find_references`, `code_find_imports`, `code_find_symbol`, `code_list_symbols`,
+`code_get_symbol_context`, `code_find_spring_endpoints`, `code_repository_overview`,
+`code_sql_analyze`, `code_index_project`, `code_get_index_status` and `code_parse_file`: no caller
+tool, and no built-in agent naming one. The brief's own rule applies exactly here — a core service
+method is not complete when no authorized agent execution path can reach it.
+
+## 3. Implemented
+
+`code_find_callers` in `packages/core/src/tool/plugin/code.ts`, built on the existing service with no
+new analysis code:
+
+- input `name` (optionally `Class.method`), optional `path`, `depth` (1–4) and `limit`;
+- output carries the resolved target, every caller with its level, call site and enclosing symbol, the
+  levels actually followed, and `truncated` when a bound stopped the walk;
+- the description states what it cannot see (reflection, DI containers, proxies, dynamic dispatch) so an
+  empty result is not read as proof that nothing calls the method;
+- permission is asserted through the same `permissionFor` path as the other code tools, and project
+  ownership is still enforced by `CodeIndex.authorize` (directory containment), unchanged.
+
+The tool is also now recommended to the agents that judge impact — `coding`, `testing`, `code-review`,
+`debugging`, `security`, `database`, `business-analyst` — beside `code_find_references`.
+
+## 4. Verification
+
+| Command (package directory) | Result |
+| --- | --- |
+| `packages/core`: `bun test test/tool-code.test.ts` | **11 pass, 0 fail** |
+| `packages/core`: `bun test test/builtin-agent-tools.test.ts` | **3 pass, 0 fail** (registry contract) |
+| `packages/core`: `bun run typecheck` | no type errors (2,140 files) |
+| repo root: `bun run check` | **34/34 tasks successful**, lint 0 errors, 4,599 warnings (same baseline as `main`) |
+
+The Spring trace fixture (controller → service → repository) now asserts the tool itself:
+`code_find_callers { name: "UserRepository.find", depth: 2 }` returns `UserService.find` at level 1 and
+`TraceController` at level 2, both `confirmed`, and reports "Levels followed: 2". The tool-registration
+test lists `code_find_callers`, and the built-in-agent contract test proves the registry really holds
+that name rather than the catalog merely naming it.
+
+Measured on this host for the whole code-tool suite: 11 tests, ~0.9 s of reported test time on
+small fixtures. That is a smoke measurement, **not** the INT-T25 large-repository benchmark, which was
+not run and is not claimed.
+
+## 5. Tracker updates
+
+| Requirement | State |
+| --- | --- |
+| INT-01 Build/Test Verification | Existing implementation reused; not re-verified in this branch beyond `bun run check` |
+| INT-02 codebase analysis — caller analysis | **VERIFIED** at the agent boundary (was service-only) |
+| INT-08–INT-12 code graph | **PARTIALLY IMPLEMENTED** — callers/callees-by-depth and references exist; no persisted extends/implements/proxy graph, no impact set, no affected-test selection |
+| INT-13 Spring Boot analysis | Existing endpoint extraction unchanged; no controller→service→repository→entity graph yet |
+| INT-14–INT-16 SQL analysis | Existing `code_sql_analyze` unchanged (schema + plan, read-only); no CTE/join structure work added |
+| INT-17 log analysis / INT-18 RCA | **NOT STARTED** |
+| INT-19 test generation | **NOT STARTED** |
+| INT-20 skill selection | Agents now name the caller tool; no intent-based capability routing added for the analysis skills |
+| INT-21 context optimization | **NOT STARTED** |
+| Context7 provider | **NOT STARTED** (depends on the unfinished WP-R08 contract) |
+| INT-05 Eclipse JDT LS | **NOT STARTED** |
+| Real Electron verification | **NOT EXECUTED** |
+| macOS | **BLOCKED** — no host |
+
+## 6. Remaining blockers
+
+1. **WP-R08 is incomplete**, so the shared context-provider contract INT-21 and Context7 must reuse does
+   not exist yet; implementing either now would create the second framework the brief forbids.
+2. JDT LS, the persisted relationship graph, log analysis, RCA and test generation are each substantial
+   features and remain unimplemented; the package is **not** VERIFIED.
+3. No Electron workflow (A–F) was executed, and no large-repository benchmark was run.

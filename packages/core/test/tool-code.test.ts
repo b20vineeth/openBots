@@ -48,6 +48,7 @@ const unusedWatcher = Layer.succeed(
 const sessionID = Session.ID.make("ses_code_tool_test")
 
 const names = [
+  "code_find_callers",
   "code_find_definition",
   "code_find_imports",
   "code_find_references",
@@ -362,6 +363,30 @@ describe("code tools", () => {
                 expect.objectContaining({ path: "src/main/java/com/example/service/UserService.java" }),
               ]),
             )
+
+            // The caller tool is the only agent-reachable path to the caller graph, so it is asserted
+            // here beside the references it is derived from rather than only at the service layer.
+            const callers = yield* executeTool(
+              registry,
+              call("code_find_callers", { name: "UserRepository.find", depth: 2 }),
+            )
+            expect(callers.status).toBe("completed")
+            expect(callers.output.depth).toBe(2)
+            expect(callers.output.callers).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({
+                  path: "src/main/java/com/example/service/UserService.java",
+                  depth: 1,
+                  resolution: "confirmed",
+                }),
+                expect.objectContaining({
+                  path: "src/main/java/com/example/api/TraceController.java",
+                  depth: 2,
+                  resolution: "confirmed",
+                }),
+              ]),
+            )
+            expect(text(callers)).toContain("Levels followed: 2")
 
             const endpoints = yield* executeTool(registry, call("code_find_spring_endpoints", {}))
             expect(endpoints.output.endpoints).toEqual([
