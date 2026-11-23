@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs"
-import { chmod, copyFile, mkdtemp, rm } from "node:fs/promises"
+import { chmod, copyFile, mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { Option, Schema } from "effect"
@@ -102,11 +102,43 @@ export async function downloadCliToResources(version = CLI_VERSION, dest = windo
 }
 
 export async function copyBuiltCliToResources(root: string, dest = windowsify("resources/openbots-cli")) {
-  const cli = getCurrentCli()
-  // The built package directory is the package name without its scope (`@openbots/cli-windows-x64-baseline`
-  // is written to `cli-windows-x64-baseline`), so strip any scope rather than one literal prefix.
-  const directory = cli.package.slice(cli.package.indexOf("/") + 1)
-  await copyCliToResources(join(root, directory), dest)
+  const pkg = await resolveBuiltCliPackage(root, getCurrentCli())
+  await copyCliToResources(pkg, dest)
+}
+
+/**
+ * The CLI package directory a local distribution contains for one target.
+ *
+ * The named package is the one this platform publishes, and on x64 it is the `-baseline` variant
+ * (the build for CPUs without AVX2). A developer's single-target `bun run build --single` emits the
+ * plain `cli-<os>-<cpu>` directory for the machine it runs on, so requiring the exact name made the
+ * documented local packaging path fail on a distribution that did contain a usable CLI. The other
+ * variant of the same os and cpu is accepted; a directory for another target never is.
+ */
+export async function resolveBuiltCliPackage(
+  root: string,
+  cli: { readonly os: string; readonly cpu: string; readonly package: string },
+) {
+  // The built directory is the package name without its scope, so strip any scope rather than one
+  // literal prefix.
+  const expected = cli.package.slice(cli.package.indexOf("/") + 1)
+  const binary = join("bin", cli.os === "win32" ? "openbots.exe" : "openbots")
+  const names = expected.endsWith("-baseline")
+    ? [expected, expected.slice(0, "-baseline".length * -1)]
+    : [expected]
+
+  for (const name of names) {
+    const candidate = join(root, name)
+    if (existsSync(join(candidate, binary))) return candidate
+  }
+
+  const available = await readdir(root).catch(() => [] as string[])
+  throw new Error(
+    `No built CLI for ${cli.os}/${cli.cpu} in ${root}: expected ${join(root, names[0], binary)}. ` +
+      (available.length === 0
+        ? "The distribution is empty; build the CLI first."
+        : `Found: ${available.join(", ")}.`),
+  )
 }
 
 // A locally built CLI distribution: the explicit one CI passes, or the CLI package's own build output.
