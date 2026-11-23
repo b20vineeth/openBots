@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs"
 import { chmod, copyFile, mkdtemp, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import { Option, Schema } from "effect"
 
 const CLI_VERSION = "dev"
@@ -165,8 +165,11 @@ async function copyCliToResources(pkg: string, dest: string) {
   await Bun.write(versionFile(dest), manifest.version)
 }
 
+// One sidecar per executable. A development checkout can hold both `openbots-cli.exe` and
+// `openbots-cli-dev.exe`; a shared `openbots-cli.version` would describe whichever build wrote it
+// last, and the desktop would stage the other binary under a version it does not print.
 export function versionFile(cli: string) {
-  return join(dirname(cli), "openbots-cli.version")
+  return join(dirname(cli), `${basename(cli).replace(/\.exe$/, "")}.version`)
 }
 
 async function prepareCli(dest: string) {

@@ -51,7 +51,11 @@ export const layer = Layer.effect(
 )
 
 const make = Effect.fn("DesktopCli.resolve")(function* () {
-  const development = !app.isPackaged && process.env.openbots_DESKTOP_CLI_DEV
+  // The flag is the reliable channel for a harness that launches the built main script directly:
+  // an environment override is easy to lose between the runner and Electron, and when it is lost the
+  // desktop silently falls back to whatever binary happens to sit in `resources`.
+  const flag = process.argv.find((argument) => argument.startsWith("--openbots-cli-dev="))?.slice("--openbots-cli-dev=".length)
+  const development = !app.isPackaged && (process.env.openbots_DESKTOP_CLI_DEV ?? flag)
   const version = process.env.openbots_VERSION ?? "local"
 
   // The dev override names the CLI package the sidecar is launched from. Spawning `bun run --cwd` on
@@ -105,13 +109,12 @@ const resolveBundledCli = Effect.fn("DesktopCli.resolveBundled")(function* (isol
 // covers executables that arrived without that file.
 const bundledVersion = Effect.fn("DesktopCli.bundledVersion")(function* (bundled: string) {
   const fs = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
 
   // Synchronous on purpose: this sits on the path to the first window's IPC port, and a queued
   // async read waits behind everything else the main thread is doing at that moment.
   const shipped = yield* Effect.sync(() => {
     try {
-      return readFileSync(path.join(path.dirname(bundled), "openbots-cli.version"), "utf8").trim()
+      return readFileSync(versionFile(bundled), "utf8").trim()
     } catch {
       return ""
     }
@@ -224,4 +227,9 @@ function executableName() {
 
 function developmentExecutableName() {
   return process.platform === "win32" ? "openbots-cli-dev.exe" : "openbots-cli-dev"
+}
+
+/** The sidecar belongs to one executable, so a release and a dev build never describe each other. */
+function versionFile(bundled: string) {
+  return bundled.replace(/\.exe$/, "") + ".version"
 }

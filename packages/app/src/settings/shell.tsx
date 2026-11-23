@@ -51,11 +51,11 @@ import { revealSettingsSearch } from "./search-reveal"
 import { ExtensionSettingsPages } from "@/runtime/extension/settings-page-view"
 import "@/settings/settings.css"
 
-const GuiExtensionsSettings = import.meta.env.DEV
-  ? lazy(() =>
-      import("@/runtime/extension/settings-page-dev").then((module) => ({ default: module.GuiExtensionsSettings })),
-    )
-  : undefined
+// Extension management is part of the shipped Settings screen. Developer-only diagnostics stay
+// inside the page, gated by `import.meta.env.DEV`; the page itself is not.
+const GuiExtensionsSettings = lazy(() =>
+  import("@/runtime/extension/settings-page-dev").then((module) => ({ default: module.GuiExtensionsSettings })),
+)
 
 const rootClientTabs = [
   { value: "profile", icon: pageIcons.profile, label: "settings.tab.profile" },
@@ -242,8 +242,8 @@ function RootSettings() {
   const single = createMemo(() => singleEntry()?.connection)
   const multiple = createMemo(() => inventory().length > 1)
 
-  // Development builds list the built-in GUI extensions of this window.
-  const guiExtensions = !!GuiExtensionsSettings && platform.platform === "desktop"
+  // Desktop builds manage the GUI extensions of this window.
+  const guiExtensions = platform.platform === "desktop"
   createEffect(() => {
     const view = surface.view()
 
@@ -306,6 +306,8 @@ function RootSettings() {
     {
       label: language.t("settings.group.extensions"),
       items: [
+        // Installed extension management is local to this window and needs no connected server.
+        { value: "gui-extensions", icon: pageIcons.extensions, label: language.t("settings.guiExtensions.title") },
         // The extensions page reads the connected server, so these need one; they open the subtab named here.
         { value: "extensions:mcps", icon: "mcp", label: language.t("settings.extensions.nav.mcps"), disabled: !single() },
         {
@@ -392,7 +394,7 @@ function RootSettings() {
       <Tabs.Content value="experimental" class="settings-panel">
         <SettingsExperimental />
       </Tabs.Content>
-      {GuiExtensionsSettings && guiExtensions && (
+      {guiExtensions && (
         <Tabs.Content value="gui-extensions" class="settings-panel">
           <Suspense>
             <GuiExtensionsSettings />

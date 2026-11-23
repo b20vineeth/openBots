@@ -125,6 +125,22 @@ export function require(context: Context, permission: string, scope: Scope) {
     throw new Capabilities.Denied(context.extension.id, permission, "missing_grant", context.project?.id)
 }
 
+/**
+ * Slides the current invocation's deadline forward after a permitted access.
+ *
+ * Long browser and workflow tasks make many sensitive accesses over more than one lifetime. Each
+ * permitted access has just re-checked the live journal for that capability, so it is evidence the
+ * invocation is still authorized; renewal never happens for an expired, cancelled or denied call.
+ * Non-sensitive work between accesses does not extend the deadline by itself.
+ */
+export function renew(at = Date.now()) {
+  const context = storage.getStore()
+
+  if (!context || context.signal.aborted || at > context.expiresAt) return
+
+  storage.enterWith(Object.freeze({ ...context, expiresAt: at + lifetime }))
+}
+
 /** Runs `run` as the invocation, so every privileged access inside it sees this context. */
 export function run<Value>(context: Context, callback: () => Value): Value {
   return storage.run(context, callback)

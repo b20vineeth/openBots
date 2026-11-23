@@ -55,6 +55,7 @@ import { getLastFocusedWindow, getMainWindows, onMainWindow } from "../windows"
 import { ExtensionError } from "./error"
 import { createLifecycle, type ErrorLog, type Instance, type Revision } from "./lifecycle"
 import { createManager } from "./manager"
+import { Isolation } from "./isolation"
 import { evaluateMain } from "./module"
 import { getStore } from "../storage/store"
 import { createStorage, namespace } from "./storage"
@@ -130,6 +131,9 @@ export function createHost(input: {
   const definitions: readonly Definition[] = builtins
   const local = definitions.filter((definition) => !definition.os || definition.os.includes(os))
 
+  // Installed code is only ever run behind a boundary that can confine it. The current build has
+  // none, so archives stay visible and manageable but never execute in the privileged main process.
+  const isolation = Isolation.status()
   const manager = createManager(
     input.db,
     (id) => id.startsWith("openbots") || definitions.some((definition) => definition.id === id),
@@ -409,6 +413,10 @@ export function createHost(input: {
 
     persist(result.journal)
     if (!result.allowed) throw result.denied
+    // A permitted access proves the invocation is still authorized, so a long browser or workflow
+    // task keeps its context alive one sensitive access at a time. A revoked grant never reaches
+    // here: the live journal check denies it first.
+    ExecutionContext.renew()
   }
 
   const serverEndpoints = { get: server } satisfies ServerEndpoints
@@ -448,6 +456,10 @@ export function createHost(input: {
     const entry = manifest?.main
 
     if (!manifest || !entry) return undefined
+    // Never evaluate an untrusted bundle in the main process. A rejection here is reported as the
+    // extension's activation failure and the extension stays disabled for execution.
+    if (!isolation.available)
+      return () => Promise.reject(new ExtensionError("unavailable", { message: isolation.reason }))
 
     return () => {
       const source = manager.file(id, entry)
@@ -759,6 +771,8 @@ export function createHost(input: {
           [...Capabilities.denied(journal, item.id, project)],
         ]),
       ),
+      isolation: isolation.available ? ("isolated" as const) : ("blocked" as const),
+      ...(isolation.available ? {} : { isolationReason: isolation.reason }),
       ...revision(item.revision),
       ...failure(item.manifest ? lifecycle.failure(item.id) : "invalidManifest"),
     })),
@@ -847,6 +861,8 @@ export function createHost(input: {
       const provider = ipcs.get(request.ipc)
 
       if (!provider) throw new ExtensionError("unavailable")
+      if (!builtin(provider.extension) && !isolation.available)
+        throw new ExtensionError("unavailable", { message: isolation.reason })
       const method = provider.methods.get(request.method)
       const spec = method ? provider.spec.methods[request.method] : undefined
 
@@ -864,31 +880,9 @@ export function createHost(input: {
       const context = await authorize(provider.extension, caller)
       ExecutionContext.validate(context)
 
-      // A project-authorized invocation may reach the project only with every project capability its
-      // manifest declares. Approving one capability for one project never opens another.
-      if (!builtin(provider.extension) && context.project !== undefined) {
-        const missing = Policy.projectPermissions(context.declared).filter(
-          (permission) => !context.verify(permission),
-        )
-
-        if (missing.length > 0) {
-          const permission = missing[0]!
-          persist(
-            Capabilities.record(journal, {
-              extension: provider.extension,
-              permission,
-              action: "denied",
-              at: Date.now(),
-              scope: "project",
-              project: context.project.id,
-              invocation: context.invocationID,
-              reason: "missing_grant",
-            }),
-          )
-          throw new Capabilities.Denied(provider.extension, permission, "missing_grant", context.project.id)
-        }
-      }
-
+      // Admission authorizes the invocation's project; each privileged accessor then enforces the
+      // one capability it needs. Requiring every declared project capability here would make an
+      // unrelated unapproved permission block a capability the person did approve.
       const output = await ExecutionContext.run(context, () =>
         method(value, {
           window: caller.window,

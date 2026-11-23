@@ -90,6 +90,41 @@ describe("extension execution context", () => {
     expect(ExecutionContext.current()).toBeUndefined()
   })
 
+  test("a permitted access renews a live invocation", () => {
+    const at = Date.now()
+    const value = context({ at, lifetimeMs: 10 })
+    const renewed = ExecutionContext.run(value, () => {
+      ExecutionContext.renew(at + 5)
+      return ExecutionContext.current()!
+    })
+
+    expect(renewed.expiresAt).toBe(at + 5 + ExecutionContext.lifetime)
+    expect(() => ExecutionContext.validate(renewed, at + 15)).not.toThrow()
+  })
+
+  test("renewal cannot revive an expired or cancelled invocation", () => {
+    const at = Date.now()
+    const expired = context({ at, lifetimeMs: 10 })
+    const controller = new AbortController()
+    const cancelled = context({ signal: controller.signal })
+
+    controller.abort()
+
+    expect(
+      ExecutionContext.run(expired, () => {
+        ExecutionContext.renew(at + 11)
+        return ExecutionContext.current()!.expiresAt
+      }),
+    ).toBe(expired.expiresAt)
+    expect(
+      ExecutionContext.run(cancelled, () => {
+        ExecutionContext.renew(at)
+        return ExecutionContext.current()!.expiresAt
+      }),
+    ).toBe(cancelled.expiresAt)
+    expect(() => ExecutionContext.renew()).not.toThrow()
+  })
+
   test("a context built from trusted inputs is immutable", () => {
     const value = context({ project: { id: "project-a", root: "/work/a" } })
 
