@@ -1,0 +1,120 @@
+
+Running 54 tests using 1 worker
+
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  1 e2e\browser\acceptance.spec.ts:175:1 › scenario 1: a site the chat asks for loads in the card and its real title comes back (7.4s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  2 e2e\browser\acceptance.spec.ts:194:1 › scenario 2: a search runs and the first result opens in the same page (1.3s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  3 e2e\browser\acceptance.spec.ts:216:1 › scenario 3: a documentation walk stays in one page and keeps its history (1.7s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  4 e2e\browser\acceptance.spec.ts:250:1 › scenario 4: the user takes control mid-task, types in the page, and hands it back unchanged (1.6s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  5 e2e\browser\acceptance.spec.ts:278:1 › scenario 6: leaving the chat and coming back shows the same page where the user left it (1.0s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  6 e2e\browser\acceptance.spec.ts:296:1 › scenario 8b: a tab closed while its page is still loading leaves nothing behind (993ms)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  7 e2e\browser\acceptance.spec.ts:326:1 › scenario 8: a page that cannot load says so and the same card recovers (1.4s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  8 e2e\browser\embedded-browser.spec.ts:129:1 › a real Chromium page renders where the chat card asks for it (1.6s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok  9 e2e\browser\embedded-browser.spec.ts:151:1 › a partially scrolled page is clipped to the visible chat region (1.6s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 10 e2e\browser\embedded-browser.spec.ts:170:1 › a page fully outside the chat viewport is hidden without closing it (1.3s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 11 e2e\browser\embedded-browser.spec.ts:182:1 › the page follows the chat as it scrolls (983ms)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 12 e2e\browser\embedded-browser.spec.ts:199:1 › the page follows a window resize (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 13 e2e\browser\embedded-browser.spec.ts:215:1 › the page follows the window zoom (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 14 e2e\browser\embedded-browser.spec.ts:232:1 › cards without a page do not take the viewport (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 15 e2e\browser\embedded-browser.spec.ts:253:1 › a second resolved card takes the page and the first card stops presenting (1.6s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 16 e2e\browser\embedded-browser.spec.ts:272:1 › take control and return to AI switch ownership (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 17 e2e\browser\embedded-browser.spec.ts:291:1 › expanding the card grows the page with it (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 18 e2e\browser\embedded-browser.spec.ts:308:1 › a dialog over the card hides the page until it closes (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 19 e2e\browser\embedded-browser.spec.ts:332:1 › the user drives the same page the agent shows (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 20 e2e\browser\embedded-browser.spec.ts:357:1 › leaving the chat keeps the page and returning shows it again (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 21 e2e\browser\embedded-browser.spec.ts:369:1 › closing a card releases its page (1.0s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 22 e2e\browser\embedded-browser.spec.ts:379:1 › two tabs in one chat show their own pages (1.9s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 23 e2e\browser\embedded-browser.spec.ts:412:1 › cards for one tab share a single page and hand it back (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 24 e2e\browser\embedded-browser.spec.ts:430:1 › an opened tab's card joins the cards that act on that tab (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 25 e2e\browser\embedded-browser.spec.ts:444:1 › a card for a missing or unauthorized tab presents nothing (1.0s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 26 e2e\browser\embedded-browser.spec.ts:462:1 › another chat cannot look up this chat's tab (969ms)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 27 e2e\browser\embedded-browser.spec.ts:477:1 › switching chats hides one chat's page and restores it on return (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 28 e2e\browser\embedded-browser.spec.ts:490:1 › closing one tab leaves the other tab's page alone (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 29 e2e\browser\embedded-browser.spec.ts:508:1 › take control applies to the tab whose card asked for it (1.6s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 30 e2e\browser\embedded-browser.spec.ts:532:1 › the user's back, forward and reload drive the same page (1.5s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 31 e2e\browser\embedded-browser.spec.ts:570:1 › the user scrolls the page in both directions (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 32 e2e\browser\embedded-browser.spec.ts:585:1 › the user types, submits a form, and moves focus with Tab (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 33 e2e\browser\embedded-browser.spec.ts:608:1 › the user picks an option and selects text (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 34 e2e\browser\embedded-browser.spec.ts:629:1 › a redirect lands in the same page and leaves one visit in its history (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 35 e2e\browser\embedded-browser.spec.ts:643:1 › an OIDC redirect keeps its HttpOnly SameSite cookie through navigation, reload, and logout (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 36 e2e\browser\embedded-browser.spec.ts:661:1 › a page cannot leave the embedded browser through a new window (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 37 e2e\browser\embedded-browser.spec.ts:679:1 › a handoff the backend has not answered is not the user's yet (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 38 e2e\browser\embedded-browser.spec.ts:696:1 › a refused handoff says why and leaves the agent in control (1.2s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 39 e2e\browser\embedded-browser.spec.ts:710:1 › a navigation the host refuses says so and keeps the page (1.0s)
+
+BROWSER RESOURCES
+platform win32 x64, electron 44.9.1
+startup, no tabs: 433.3 MB working set across 4 processes (peak 446 MB)
+1 embedded tab: 539.6 MB working set across 5 processes (peak 548 MB)
+3 embedded tabs: 730 MB working set across 7 processes (peak 731.5 MB)
+5 embedded tabs: 919.5 MB working set across 9 processes (peak 919.6 MB)
+after closing every tab: 470.7 MB working set across 4 processes (peak 473.1 MB)
+open tab 1: 99 ms
+open tab 2: 94 ms
+open tab 3: 107 ms
+open tab 4: 161 ms
+open tab 5: 138 ms
+navigate one page: 22 ms
+
+  ok 40 e2e\browser\metrics.spec.ts:19:1 › records the process memory of embedded Chromium views (5.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 41 e2e\browser\popup.spec.ts:81:1 › an approved window.open opens a managed popup with browser chrome (2.3s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 42 e2e\browser\popup.spec.ts:133:1 › closing the parent cleans up the popups it owns (1.1s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 43 e2e\browser\popup.spec.ts:143:1 › a page cannot grow popups past the budget (1.4s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 44 e2e\browser\popup.spec.ts:155:1 › a dangerous scheme never opens a window (1.0s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 45 e2e\browser\popup.spec.ts:164:1 › an OAuth popup keeps the opener's session (1.5s)
+[electron] granted ALL APPLICATION PACKAGES read/execute on D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\node_modules\electron\dist
+  ok 46 e2e\browser\popup.spec.ts:180:1 › a popup that cannot load shows an error and can retry (1.5s)
+  ok 47 e2e\browser\zoom.spec.ts:35:1 › a fixed-width page zooms out to fit the panel it is in (1.4s)
+  ok 48 e2e\browser\zoom.spec.ts:43:1 › a page that already fits keeps 100% instead of shrinking (986ms)
+  ok 49 e2e\browser\zoom.spec.ts:49:1 › widening the panel zooms back until the layout fits, and narrowing fits it again (2.1s)
+  ok 50 e2e\browser\zoom.spec.ts:61:1 › the auto fit never goes below 50%, leaving a very wide page its scrolling (1.3s)
+  ok 51 e2e\browser\zoom.spec.ts:69:1 › a zoom the user picks survives a resize and the next page of the website (2.6s)
+  ok 52 e2e\browser\zoom.spec.ts:91:1 › fit to panel forgets the user's choice and fits the current panel (1.4s)
+  ok 53 e2e\browser\zoom.spec.ts:109:1 › reset returns to 100% for this website and stays there (1.4s)
+  ok 54 e2e\browser\zoom.spec.ts:123:1 › a page with no website to measure stays at 100% (1.6s)
+
+  54 passed (1.4m)
+E2E_EXIT=0

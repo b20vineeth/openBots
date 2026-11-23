@@ -1,0 +1,48 @@
+bun test v1.4.4 (38afee6c8)
+
+src\authentication-challenge.test.ts:
+(pass) a documented status is a challenge [0.34ms]
+(pass) host https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=x is a challenge (Entra ID) [0.02ms]
+(pass) host https://accounts.google.com/o/oauth2/v2/auth?client_id=x is a challenge (Google)
+(pass) host https://contoso.okta.com/app/x/sso/saml is a challenge (Okta)
+(pass) host https://contoso.oktapreview.com/oauth2/default/v1/authorize is a challenge (Okta preview)
+(pass) host https://auth.pingone.com/x/as/authorize is a challenge (Ping) [0.55ms]
+(pass) host https://contoso.auth0.com/authorize is a challenge (Auth0) [0.01ms]
+(pass) host https://adfs.contoso.com/adfs/ls/ is a challenge (ADFS)
+(pass) host https://contoso.onelogin.com/login2/ is a challenge (OneLogin)
+(pass) host https://idp.contoso.com/saml/SSO is a challenge (SAML endpoint)
+(pass) host https://app.contoso.com/login is a challenge (an application's own sign-in)
+(pass) host https://app.contoso.com/signin?returnTo=%2F is a challenge (an application's own sign-in with a query)
+(pass) host https://app.contoso.com/oauth2/authorize is a challenge (an OAuth authorization endpoint) [0.15ms]
+(pass) host https://app.contoso.com/mfa is a challenge (a multi-factor step) [0.16ms]
+(pass) ordinary page https://contoso.example/ is not a challenge [0.09ms]
+(pass) ordinary page https://contoso.example/docs/login-guide is not a challenge
+(pass) ordinary page https://contoso.example/blog/signin-flow-explained is not a challenge
+(pass) ordinary page https://contoso.example/login-page is not a challenge
+(pass) ordinary page about:blank is not a challenge
+(pass) ordinary page file:///workspace/index.html is not a challenge
+(pass) a page about authentication is not the challenge itself [0.05ms]
+(pass) verification page https://www.google.com/sorry/index?continue=https://www.google.com/search%3Fq%3Dopenbots is a security check [0.24ms]
+(pass) verification page https://accounts.google.com/v3/signin/challenge/pwd?TL=abc is a security check [0.02ms]
+(pass) verification page https://contoso.example/captcha is a security check [0.01ms]
+(pass) verification page https://contoso.example/recaptcha/verify is a security check
+(pass) verification page https://challenges.cloudflare.com/turnstile/v0/api.js is a security check
+(pass) ordinary page https://www.google.com/search?q=captcha is not a security check [0.01ms]
+(pass) ordinary page https://accounts.google.com/signin/v2/identifier is not a security check
+(pass) ordinary page https://contoso.example/challenge is not a security check
+(pass) ordinary page https://contoso.example/docs/captcha-guide is not a security check
+(pass) ordinary page about:blank is not a security check
+(pass) ordinary page file:///workspace/index.html is not a security check
+(pass) near-miss page https://www.google.com/sorry-not-found is not a security check
+(pass) near-miss page https://notgoogle.com/sorry/index is not a security check
+(pass) near-miss page https://accounts.google.com/signin/v2/identifier is not a security check
+(pass) near-miss page https://contoso.example/challenge is not a security check
+(pass) near-miss page https://contoso.example/docs/captcha-guide is not a security check
+(pass) near-miss page https://contoso.example/recaptcha-docs is not a security check
+(pass) a challenge embedded in a frame pauses automation too [0.09ms]
+(pass) a verification challenge is not reported as an ordinary sign-in [0.03ms]
+
+ 40 pass
+ 0 fail
+ 45 expect() calls
+Ran 40 tests across 1 file. [11.00ms]

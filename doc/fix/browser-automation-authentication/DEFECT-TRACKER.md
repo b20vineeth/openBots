@@ -35,3 +35,31 @@ exercised on this host.
 | Real identity providers | **Blocked** — no accounts |
 | Packaged browser | **Not run** (F6) |
 | macOS | **Not tested** — no host |
+
+## BR series — WP-R05 (base `origin/main@e8211fdf`, host Windows only)
+
+Verified = reproduced/observed in this pass. Partial = unit-level or code-level only. Open = confirmed gap, not fixed.
+Blocked = cannot be exercised on this host.
+
+| ID | Issue | Status after WP-R05 | Evidence |
+| --- | --- | --- | --- |
+| BR-01 | E2E uses a duplicated harness | **Open** — harness still owns sessions/layout/partitions (`harness-*`); it does import production `chromium.ts` and `popup.ts` | `e2e/browser/src/main.ts:330-337,374-375`; `PRODUCTION-BROWSER-VERIFICATION.md` §3 |
+| BR-02 | Production panel not verified | **Open** — `pane.ts`, `panel.tsx`, `ipc.ts`, `restore.ts`, `history.ts` not driven | same |
+| BR-03 | Popup lifecycle instability | **Partial** — 5 popup scenarios pass, incl. previously flaky one; nested/multi-popup untested | `POPUP-LIFECYCLE.md` |
+| BR-04 | Authentication verification incomplete | **Blocked** — no identity provider or account | `AUTHENTICATION-MATRIX.md` |
+| BR-05 | CAPTCHA handling | **Partial** — detection 40/40 units; no live challenge, no continuation scenario | `AUTHENTICATION-MATRIX.md`, `READINESS.md` |
+| BR-06 | Browser navigation failure | **Verified fixed** (F2 scroll-into-view fix; navigation scenarios pass) | 54/54 E2E |
+| BR-07 | Missing packaged CLI executable | **Blocked** — `dist/win-unpacked/resources/openbots-cli.exe` absent; 6 packaged tests fail ENOENT | `PACKAGED-BROWSER-REPORT.md` |
+| BR-08 | Session partition inconsistencies | **Partial** — `openbots-browser-${profile}` asserted in units (`auth.test.ts`); no two-project run | `SESSION-PERSISTENCE.md` |
+| BR-09 | Authentication persistence | **Blocked** — no provider; restart scenario not run | `SESSION-PERSISTENCE.md` §3 |
+| BR-10 | Popup/parent communication | **Partial** — opener left to Chromium; no `postMessage` completion scenario | `POPUP-LIFECYCLE.md` §3 |
+| BR-11 | Automation cancellation | **Open** — queue units pass; no cancellation during navigation/click/submit/download | `AUTOMATION-VERIFICATION.md` §4 |
+| BR-12 | Project-scoped browser security | **Partial** — ownership rules unit-tested (`security.ts`, 91/91); no two-project packaged run | `BROWSER-SECURITY.md` §2 |
+| BR-13 | External browser authentication handoff | **Blocked** — setting exists, no scenario executed | `AUTHENTICATION-MATRIX.md` |
+| BR-14 | Browser resource cleanup | **Not measured** — no process-count assertion during or after a run | `STRESS-TEST-REPORT.md` §4 |
+| BR-15 | Cross-platform verification | **Blocked** — Windows only; no macOS/Linux host | `READINESS.md` |
+
+### Recommended first fix
+
+BR-01/BR-02: point the browser E2E at `createBrowserPane`, the shipped `panel.tsx` and `ipc.ts`. Every remaining browser
+claim depends on the suite exercising the code that ships, and today the pane, panel and IPC layer cannot fail CI.

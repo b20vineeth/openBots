@@ -1,0 +1,14 @@
+{
+  "testCaseID": "two tabs in one chat show their own pages",
+  "executionID": "37c1d1218f46a85b0363-90e962ce601468e7b267",
+  "commit": "e8211fdf70f041a0e1e396f5887c8e875a89b864",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T00:21:22.402Z",
+  "outcome": "passed",
+  "feature": "browser",
+  "testRunID": "20261123T002047Z-e8211fd",
+  "file": "doc/audit/screenshots/browser/20261123T002047Z-e8211fd/two-tabs-in-one-chat-show-their-own-pages--two-tabs-window.png",
+  "source": "window",
+  "step": "two-tabs-window",
+  "phase": "step"
+}

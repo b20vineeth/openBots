@@ -1,0 +1,148 @@
+
+Running 6 tests using 1 worker
+
+  -  1 e2e\browser\installer.spec.ts:67:3 › the installer › installs, launches, upgrades and uninstalls without leaving anything behind
+  x  2 e2e\browser\packaged.spec.ts:122:1 › the packaged application starts its backend and reaches its own interface (203ms)
+  x  3 e2e\browser\packaged.spec.ts:163:1 › the window the packaged build shows keeps the hardened preferences (165ms)
+  x  4 e2e\browser\packaged.spec.ts:182:1 › the packaged build carries the embedded browser and its extensions host (164ms)
+  x  5 e2e\browser\packaged.spec.ts:194:1 › closing the packaged application leaves no app process and relaunching reuses its service (195ms)
+  x  6 e2e\browser\packaged.spec.ts:228:1 › the backend the application starts stays in its own profile and can be stopped (186ms)
+
+
+  1) e2e\browser\packaged.spec.ts:122:1 › the packaged application starts its backend and reaches its own interface 
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      100 |
+      101 |   // The bundled CLI writes the service configuration the app's own service will use.
+    > 102 |   execFileSync(
+          |   ^
+      103 |     path.join(unpacked, "resources", "openbots-cli.exe"),
+      104 |     ["service", "set", "port", String(await freePort())],
+      105 |     { env, stdio: "pipe" },
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:102:3
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      115 |   // The service this profile started is stopped the way the profile's own CLI stops it, so one run
+      116 |   // leaves nothing behind for the next test or for the machine.
+    > 117 |   execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+          |   ^
+      118 |   // Give the profile's service time to exit so the next test starts from the same baseline.
+      119 |   await expect.poll(() => running("openbots-cli.exe"), { timeout: 20_000 }).toBeLessThanOrEqual(servicesBefore)
+      120 | })
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:117:3
+
+    Error Context: test-results\packaged-the-packaged-appl-1f15c-d-reaches-its-own-interface\error-context.md
+
+  2) e2e\browser\packaged.spec.ts:163:1 › the window the packaged build shows keeps the hardened preferences 
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      100 |
+      101 |   // The bundled CLI writes the service configuration the app's own service will use.
+    > 102 |   execFileSync(
+          |   ^
+      103 |     path.join(unpacked, "resources", "openbots-cli.exe"),
+      104 |     ["service", "set", "port", String(await freePort())],
+      105 |     { env, stdio: "pipe" },
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:102:3
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      115 |   // The service this profile started is stopped the way the profile's own CLI stops it, so one run
+      116 |   // leaves nothing behind for the next test or for the machine.
+    > 117 |   execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+          |   ^
+      118 |   // Give the profile's service time to exit so the next test starts from the same baseline.
+      119 |   await expect.poll(() => running("openbots-cli.exe"), { timeout: 20_000 }).toBeLessThanOrEqual(servicesBefore)
+      120 | })
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:117:3
+
+    Error Context: test-results\packaged-the-window-the-pa-abaca-ps-the-hardened-preferences\error-context.md
+
+  3) e2e\browser\packaged.spec.ts:182:1 › the packaged build carries the embedded browser and its extensions host 
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      100 |
+      101 |   // The bundled CLI writes the service configuration the app's own service will use.
+    > 102 |   execFileSync(
+          |   ^
+      103 |     path.join(unpacked, "resources", "openbots-cli.exe"),
+      104 |     ["service", "set", "port", String(await freePort())],
+      105 |     { env, stdio: "pipe" },
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:102:3
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      115 |   // The service this profile started is stopped the way the profile's own CLI stops it, so one run
+      116 |   // leaves nothing behind for the next test or for the machine.
+    > 117 |   execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+          |   ^
+      118 |   // Give the profile's service time to exit so the next test starts from the same baseline.
+      119 |   await expect.poll(() => running("openbots-cli.exe"), { timeout: 20_000 }).toBeLessThanOrEqual(servicesBefore)
+      120 | })
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:117:3
+
+    Error Context: test-results\packaged-the-packaged-buil-e7289-ser-and-its-extensions-host\error-context.md
+
+  4) e2e\browser\packaged.spec.ts:194:1 › closing the packaged application leaves no app process and relaunching reuses its service 
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      100 |
+      101 |   // The bundled CLI writes the service configuration the app's own service will use.
+    > 102 |   execFileSync(
+          |   ^
+      103 |     path.join(unpacked, "resources", "openbots-cli.exe"),
+      104 |     ["service", "set", "port", String(await freePort())],
+      105 |     { env, stdio: "pipe" },
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:102:3
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      115 |   // The service this profile started is stopped the way the profile's own CLI stops it, so one run
+      116 |   // leaves nothing behind for the next test or for the machine.
+    > 117 |   execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+          |   ^
+      118 |   // Give the profile's service time to exit so the next test starts from the same baseline.
+      119 |   await expect.poll(() => running("openbots-cli.exe"), { timeout: 20_000 }).toBeLessThanOrEqual(servicesBefore)
+      120 | })
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:117:3
+
+    Error Context: test-results\packaged-closing-the-packa-506ae-aunching-reuses-its-service\error-context.md
+
+  5) e2e\browser\packaged.spec.ts:228:1 › the backend the application starts stays in its own profile and can be stopped 
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      100 |
+      101 |   // The bundled CLI writes the service configuration the app's own service will use.
+    > 102 |   execFileSync(
+          |   ^
+      103 |     path.join(unpacked, "resources", "openbots-cli.exe"),
+      104 |     ["service", "set", "port", String(await freePort())],
+      105 |     { env, stdio: "pipe" },
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:102:3
+
+    Error: ENOENT: no such file or directory, uv_spawn 'D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\dist\win-unpacked\resources\openbots-cli.exe'
+
+      115 |   // The service this profile started is stopped the way the profile's own CLI stops it, so one run
+      116 |   // leaves nothing behind for the next test or for the machine.
+    > 117 |   execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+          |   ^
+      118 |   // Give the profile's service time to exit so the next test starts from the same baseline.
+      119 |   await expect.poll(() => running("openbots-cli.exe"), { timeout: 20_000 }).toBeLessThanOrEqual(servicesBefore)
+      120 | })
+        at D:\app\proj\openbots-dev\.worktrees\OB-browser-auth\packages\desktop\e2e\browser\packaged.spec.ts:117:3
+
+    Error Context: test-results\packaged-the-backend-the-a-f3565--profile-and-can-be-stopped\error-context.md
+
+  5 failed
+    e2e\browser\packaged.spec.ts:122:1 › the packaged application starts its backend and reaches its own interface 
+    e2e\browser\packaged.spec.ts:163:1 › the window the packaged build shows keeps the hardened preferences 
+    e2e\browser\packaged.spec.ts:182:1 › the packaged build carries the embedded browser and its extensions host 
+    e2e\browser\packaged.spec.ts:194:1 › closing the packaged application leaves no app process and relaunching reuses its service 
+    e2e\browser\packaged.spec.ts:228:1 › the backend the application starts stays in its own profile and can be stopped 
+  1 skipped

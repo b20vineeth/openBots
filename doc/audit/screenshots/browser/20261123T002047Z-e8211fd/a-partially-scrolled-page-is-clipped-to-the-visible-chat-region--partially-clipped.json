@@ -1,0 +1,14 @@
+{
+  "testCaseID": "a partially scrolled page is clipped to the visible chat region",
+  "executionID": "37c1d1218f46a85b0363-fbef203367dd0df49489",
+  "commit": "e8211fdf70f041a0e1e396f5887c8e875a89b864",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T00:21:06.378Z",
+  "outcome": "passed",
+  "feature": "browser",
+  "testRunID": "20261123T002047Z-e8211fd",
+  "file": "doc/audit/screenshots/browser/20261123T002047Z-e8211fd/a-partially-scrolled-page-is-clipped-to-the-visible-chat-region--partially-clipped.png",
+  "source": "window",
+  "step": "partially-clipped",
+  "phase": "step"
+}

@@ -1,0 +1,111 @@
+bun test v1.4.4 (38afee6c8)
+
+test\permissions.test.ts:
+(pass) ordinary page work does not ask for approval [0.10ms]
+(pass) an approval is bound to the site it would run on [0.10ms]
+(pass) the approval a page operation asks for names the site [0.67ms]
+(pass) a page approval cannot be saved as a standing rule [0.11ms]
+(pass) operations that leave the page ask under their own action [0.26ms]
+(pass) a declined approval stops the operation before it runs [1.06ms]
+(pass) an allowed approval runs once and does not ask again for ordinary work [0.10ms]
+
+test\queue.test.ts:
+(pass) actions for one tab run one at a time, in dispatch order [2.08ms]
+(pass) different tabs run side by side [0.52ms]
+(pass) waiting actions are bounded instead of unbounded [0.76ms]
+(pass) a failed action still wakes the one behind it [0.40ms]
+(pass) an interrupted action releases the next one and frees its slot [1.66ms]
+(pass) the value and failure of the action reach the caller unchanged [0.29ms]
+
+test\registration.test.ts:
+(pass) every browser operation reaches the model through one execute tool [1.70ms]
+(pass) a page action runs once and reports the tab it used, for the chat card [1.99ms]
+(pass) an operation that leaves the page asks before the desktop sees it [5.53ms]
+(pass) a declined operation never reaches the desktop [1.01ms]
+(pass) an invalid URL fails before anything is asked or dispatched [0.76ms]
+(pass) a refused action reports the desktop's reason and no tab [0.56ms]
+(pass) the agent cannot act while the user holds control [0.68ms]
+(pass) a resumed agent must observe before it may use an old ref [1.52ms]
+(pass) an action for a tab this session does not have is refused [0.87ms]
+(pass) two calls keep their own identity [0.60ms]
+
+test\rpc.test.ts:
+(pass) every page operation requires its own tab ID [1.90ms]
+(pass) browser input bounds and optional fields survive the wire [1.38ms]
+(pass) browser files are bounded bytes, not remote filesystem paths [24.56ms]
+(pass) network lifecycle and RPC version are explicit [0.91ms]
+(pass) browser.preview is found by searching show file to user [0.18ms]
+(pass) browser.preview is found by searching display file
+(pass) browser.preview is found by searching open file for user
+(pass) browser.preview is found by searching view result
+(pass) browser.preview is found by searching present output
+(pass) browser.preview is found by searching artifact
+(pass) browser.preview is found by searching media [0.02ms]
+(pass) browser.preview is found by searching preview
+(pass) browser.preview is found by searching image
+(pass) browser.preview is found by searching images [0.01ms]
+(pass) browser.preview is found by searching screenshot
+(pass) browser.preview is found by searching screenshots
+(pass) browser.preview is found by searching png
+(pass) browser.preview is found by searching jpeg
+(pass) browser.preview is found by searching gif
+(pass) browser.preview is found by searching chart
+(pass) browser.preview is found by searching plot
+(pass) browser.preview is found by searching photo [0.03ms]
+(pass) browser.preview is found by searching video [0.02ms]
+(pass) browser.preview is found by searching mp4
+(pass) browser.preview is found by searching audio
+(pass) browser.preview is found by searching pdf
+(pass) browser.preview is found by searching document
+(pass) browser.preview is found by searching html page [0.02ms]
+(pass) browser.preview is found by searching markdown
+(pass) browser.preview is found by searching diagram
+(pass) browser.preview is found by searching csv
+(pass) browser.preview is found by searching table
+(pass) browser.preview is found by searching font
+(pass) browser.preview is found by searching svg
+(pass) browser.preview is found by searching render
+(pass) browser.preview is found by searching source code
+(pass) network RPC is bounded bytes and does not add model tools [0.79ms]
+(pass) browser ID patterns survive JSON Schema export for model tool definitions [1.95ms]
+
+test\security.test.ts:
+(pass) BrowserSecurityController > creates a browser session associated with project and chat [0.05ms]
+(pass) BrowserSecurityController > prevents cross-project browser access [0.12ms]
+(pass) BrowserSecurityController > prevents cross-chat browser access [0.05ms]
+(pass) BrowserSecurityController > refuses agent work while a handoff waits for the page to stop [0.22ms]
+(pass) BrowserSecurityController > scopes control to the tab it was handed over, not the whole chat [0.24ms]
+(pass) BrowserSecurityController > stops only the work of the tab it hands over [0.20ms]
+(pass) BrowserSecurityController > puts the page back with its previous owner when a handoff cannot settle [0.19ms]
+(pass) BrowserSecurityController > does not invalidate observations when the owner is already the one asked for [0.05ms]
+(pass) BrowserSecurityController > keeps the page and requires observation again after a stop [0.13ms]
+(pass) BrowserSecurityController > forgets a closed tab's control and leaves the other tabs alone [0.27ms]
+(pass) BrowserSecurityController > enforces navigation restrictions and security boundaries [0.16ms]
+(pass) BrowserSecurityController > disposes sessions cleanly and idempotently [0.11ms]
+(pass) blockedRequest > lets a queued action run while the agent still holds the page [0.14ms]
+(pass) blockedRequest > drops a queued action when the user took control [0.06ms]
+(pass) blockedRequest > drops a queued action when the browser is stopped [0.08ms]
+(pass) blockedRequest > drops a queued action while control is being handed over [0.05ms]
+(pass) blockedRequest > drops a queued action from an earlier control generation [0.09ms]
+(pass) blockedRequest > drops a queued action whose tab closed or whose browser is gone [0.09ms]
+(pass) blockedRequest > drops a queued action when the page navigated away [0.11ms]
+(pass) settleInflight > is immediate when the page owes nothing [0.12ms]
+(pass) settleInflight > waits for the tab's commands and ignores another tab's [1.77ms]
+(pass) settleInflight > waits for every tab when the handoff is the session's own [0.94ms]
+(pass) settleInflight > reports a page that did not stop [27.26ms]
+
+test\tools.test.ts:
+(pass) URL normalization rejects filesystem paths instead of treating them as hostnames [0.37ms]
+(pass) URL normalization fails fast when percent-encoding exceeds the command bound [0.23ms]
+(pass) a page operation reports the tab it used, and other operations report none [0.13ms]
+(pass) saved capture names never escape their directory or name a Windows device [7.90ms]
+
+test\tunnel.test.ts:
+(pass) TCP relay preserves bounded binary chunks and half-close [16.44ms]
+(pass) cancelled reads release their listener and attachment disposal closes sockets [3.30ms]
+(pass) HTTP proxy requires local credentials and resolves targets only through its transport [22.01ms]
+
+ 91 pass
+ 0 fail
+ 351 expect() calls
+Ran 91 tests across 7 files. [357.00ms]

@@ -1,0 +1,122 @@
+bun test v1.4.4 (38afee6c8)
+
+src\browser\address.test.ts:
+(pass) the address field navigates to what reads as an address and searches for anything else [0.46ms]
+(pass) the field draws the whole URL, split around its host, in exactly the input's characters [0.11ms]
+(pass) history keeps one newest-first visit per URL and suggests addresses that complete the query first [0.79ms]
+
+src\browser\analysis.test.ts:
+(pass) trace analysis reports observed durations without inventing Web Vitals [1.23ms]
+(pass) CPU analysis attributes sample intervals to their functions [0.24ms]
+(pass) heap queries and object links use snapshot IDs and shallow sizes [1.32ms]
+(pass) heap parsing rejects edge counts and targets the file does not carry [0.32ms]
+(pass) wrong capture formats identify the matching capture tool [0.27ms]
+
+src\browser\auth.test.ts:
+(pass) temporary and persistent authentication profiles use isolated Electron partitions [0.06ms]
+
+src\browser\comment.test.ts:
+(pass) element comment notes > explain a selector that crosses into a shadow root [0.20ms]
+(pass) element comment notes > leave out a selector that was too long to keep [0.02ms]
+
+src\browser\connection.test.ts:
+(pass) preview events reach the session without touching connection state [0.66ms]
+(pass) focus events reach the session without touching connection state [0.05ms]
+(pass) inspect events reach the session without touching connection state [0.03ms]
+(pass) highlights of picked elements reach the page [1.49ms]
+(pass) suspension retains tabs and reconnects once on demand using the current target [0.23ms]
+(pass) a registration lost with the pane's Ipc registers again with its tabs once the Ipc is back [0.13ms]
+(pass) only a native inventory, the first one included, closes stored tabs the desktop lacks [0.11ms]
+(pass) a mirror held while the strip cannot be written still adds new tabs and prunes once it lands [0.09ms]
+(pass) a rejected registration clears itself and retries with its tabs after the backoff [2.30ms]
+(pass) a command wakes its attachment once and is not replayed [1.97ms]
+(pass) browser.pane.replaced blocks automatic ownership recovery (register rejected first: false) [0.23ms]
+(pass) browser.pane.unsupported blocks automatic ownership recovery (register rejected first: false) [0.04ms]
+(pass) browser.pane.replaced blocks automatic ownership recovery (register rejected first: true) [0.07ms]
+(pass) browser.pane.unsupported blocks automatic ownership recovery (register rejected first: true) [0.08ms]
+
+src\browser\errors.test.ts:
+(pass) navigation failures explain the server network and never recommend disabling TLS [0.23ms]
+(pass) system proxy failures name the sanitized routing layer without exposing a URL [0.03ms]
+(pass) PAC failures keep mandatory proxy enforcement in the recovery guidance [0.02ms]
+(pass) native protocol errors keep the cause and give a valid recovery operation [0.18ms]
+(pass) long page errors retain the operation context without classifying script text as a navigation error [0.04ms]
+
+src\browser\files.test.ts:
+(pass) files distinguish pending, failed, unknown and missing desktop copies [6.40ms]
+
+src\browser\network-route.test.ts:
+(pass) browser network routing > delegates a direct host connection to Chromium for a local sidecar [0.15ms]
+(pass) browser network routing > delegates a fixed operating-system proxy to Chromium for a local sidecar
+(pass) browser network routing > delegates an operating-system PAC or WPAD result to Chromium for a local sidecar
+(pass) browser network routing > delegates a corporate VPN route to Chromium for a local sidecar
+(pass) browser network routing > delegates desktop localhost to Chromium for a local sidecar
+(pass) browser network routing > keeps remote DNS, VPN, and localhost on the connected server [0.04ms]
+(pass) browser network routing > fails closed when a remote attachment has no authenticated proxy [0.08ms]
+
+src\browser\pane-embed.test.ts:
+(pass) browser pane embed lookup > returns the page's own host embed with the tab it belongs to [0.24ms]
+(pass) browser pane embed lookup > answers with the page it already has, so no second view is created [0.04ms]
+(pass) browser pane embed lookup > names the tab but no embed until the pane creates its page [0.02ms]
+(pass) browser pane embed lookup > rejects another chat's session [0.04ms]
+(pass) browser pane embed lookup > rejects another window's pane [0.02ms]
+(pass) browser pane embed lookup > rejects a tab the session's own inventory does not list [0.04ms]
+(pass) browser pane embed lookup > falls back to the tab the pane focused, such as a just-opened page [0.02ms]
+(pass) browser pane embed lookup > answers for a tab whose page the pane has not created yet [0.02ms]
+(pass) browser pane embed lookup > rejects a session with no focused tab and no tab named [0.02ms]
+(pass) browser pane embed lookup > creates the page of a restored tab only when the caller asks [0.05ms]
+(pass) browser pane embed lookup > cannot be made to create a page for a tab the lookup refuses [0.05ms]
+(pass) browser pane embed lookup > reports no page when the pane cannot create one [0.02ms]
+
+src\browser\policy.test.ts:
+(pass) allows cross-origin HTTP navigation but rejects unsafe destinations and embedded credentials [0.07ms]
+(pass) file documents load only from allowed workspace roots and never from a host [0.53ms]
+(pass) the pane names why it refuses an address, so the window can explain it [0.10ms]
+(pass) windows workspace roots match drive-letter file URLs [0.05ms]
+
+src\browser\popup-window.test.ts:
+(pass) popup toolbar actions > reads an action with its repeat counter [0.07ms]
+(pass) popup toolbar actions > ignores hashes that name no action [0.02ms]
+(pass) popup geometry > uses a compact default and clamps a page's request to the display [0.08ms]
+(pass) popup geometry > stays usable on a display smaller than the minimum [0.01ms]
+(pass) popup geometry > centers on the opener's display [0.03ms]
+(pass) popup toolbar markup > carries every control the popup promises [0.07ms]
+(pass) popup toolbar markup > is locked down and leaves room for the page below the toolbar [0.01ms]
+
+src\browser\refs.test.ts:
+(pass) element refs stay unique when the pane's main entry reloads over the same storage [0.35ms]
+
+src\browser\restore.test.ts:
+(pass) browser restore store > keeps the tabs and focus a session had [0.45ms]
+(pass) browser restore store > persists only identity, address and focus [0.08ms]
+(pass) browser restore store > drops anything in a stored row that is not tab identity or address [0.11ms]
+(pass) browser restore store > reads corrupt or half-written rows as no tabs instead of failing [0.38ms]
+(pass) browser restore store > does not rewrite a row that did not change [0.10ms]
+(pass) browser restore store > keeps each session's tabs apart [0.13ms]
+(pass) browser restore store > forgets a session's tabs when its browser is closed [0.07ms]
+
+src\browser\zoom-store.test.ts:
+(pass) browser zoom store > remembers a zoom per website [1.11ms]
+(pass) browser zoom store > keeps each website's choice when another changes [0.10ms]
+(pass) browser zoom store > forgets a website's zoom [0.12ms]
+(pass) browser zoom store > keeps profiles apart, so signing out does not inherit a choice [0.03ms]
+(pass) browser zoom store > writes under the profile's own key and reads it back [0.05ms]
+(pass) browser zoom store > drops a stored value it cannot decode [0.12ms]
+
+src\browser\zoom.test.ts:
+(pass) stepZoom > moves one 10% step in each direction [0.12ms]
+(pass) stepZoom > resets to 100% from anywhere [0.02ms]
+(pass) stepZoom > holds at the ends of the range [0.05ms]
+(pass) stepZoom > moves a factor that sits between steps onto the ladder [0.02ms]
+(pass) fitZoom > keeps 100% when the page already fits [0.03ms]
+(pass) fitZoom > starts at 80% for a page that does not fit in a narrow panel [0.01ms]
+(pass) fitZoom > steps lower while the layout still needs the room
+(pass) fitZoom > never shrinks past the 50% floor
+(pass) fitZoom > never zooms a page in
+(pass) fitZoom > ignores a document it cannot measure yet [0.01ms]
+(pass) zoomLevel > rounds onto the ladder inside the offered range [0.03ms]
+
+ 86 pass
+ 0 fail
+ 248 expect() calls
+Ran 86 tests across 15 files. [585.00ms]

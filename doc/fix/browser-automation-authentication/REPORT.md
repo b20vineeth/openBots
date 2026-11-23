@@ -287,3 +287,44 @@ claim depends on the suite exercising the code that ships.
 
 Companion: `doc/fix/browser-automation-authentication/DEFECT-TRACKER.md` and the appended section in
 `doc/p0/CONSOLIDATED-DEFECT-TRACKER.md`.
+
+---
+
+# WP-R05 — production browser, popups and authentication stabilization
+
+Base `origin/main@e8211fdf`, branch `fix/OB-browser-auth`, worktree `.worktrees/OB-browser-auth`, host Windows
+10.0.26300 x64 (Bun 1.4.4). This pass changed **no product code**: it re-ran the browser suites on current `main`,
+reconciled the reported 53/6/1 result, and recorded what is proven and what is not.
+
+## 16. Results
+
+| Suite | Command | Exit | Result |
+| --- | --- | --- | --- |
+| Browser E2E, non-packaged | `packages/desktop`: `bun run e2e/browser/build.ts && bun ../../node_modules/@playwright/test/cli.js test --config e2e/browser/playwright.config.ts --grep-invert "packaged\|installer"` | 0 | **54 passed, 0 failed**, 1.4 min |
+| Browser E2E, packaged | same, `--grep "packaged\|installer"` | 1 | 0 passed, **6 failed** — `openbots-cli.exe` ENOENT |
+| Pane/browser units | `packages/gui-extensions`: `bun test src/browser` | 0 | **86 pass, 0 fail**, 585 ms |
+| Browser plugin units | `packages/plugin-browser`: `bun test test` | 0 | **91 pass, 0 fail**, 357 ms |
+| Challenge detection | `packages/util`: `bun test src/authentication-challenge.test.ts` | 0 | **40 pass, 0 fail**, 11 ms |
+
+Reconciliation: the reported **53 passed / 6 failed / 1 skipped** becomes **54 passed / 0 failed / 0 skipped** for
+non-packaged scenarios, and **6 failed** for packaged ones that never reach browser code because
+`packages/desktop/dist/win-unpacked/resources/openbots-cli.exe` does not exist. The two previously flaky cases (typing +
+Enter; popup error/retry inside a full suite) passed in the full run — one clean run is not a stability claim.
+
+## 17. Coverage boundary (unchanged)
+
+The E2E drives the real page engine (`chromium.ts` → `createBrowserPage`) and the real popup manager
+(`popup.ts` → `createBrowserPopups`), but not `pane.ts` (`createBrowserPane`), `panel.tsx`, `ipc.ts`, `restore.ts` or
+`history.ts`; the harness keeps its own session map, layout and `harness-` partitions. F1 therefore remains open.
+
+## 18. Documents in this pass
+
+`PRODUCTION-BROWSER-VERIFICATION.md`, `POPUP-LIFECYCLE.md`, `AUTHENTICATION-MATRIX.md`, `BROWSER-SECURITY.md`,
+`AUTOMATION-VERIFICATION.md`, `SESSION-PERSISTENCE.md`, `PACKAGED-BROWSER-REPORT.md`, `STRESS-TEST-REPORT.md`,
+`READINESS.md`, plus the BR table appended to `DEFECT-TRACKER.md` and the raw logs in `evidence/.audit-r05-*.log`.
+
+## 19. Verdict
+
+**PARTIALLY VERIFIED.** Navigation, the page engine, the popup manager and unit-level security and isolation are verified
+on Windows. The production pane/panel/IPC layer, packaged browser, real identity providers, CAPTCHA continuation,
+automation cancellation, stress repetitions, macOS and Linux are not verified.
