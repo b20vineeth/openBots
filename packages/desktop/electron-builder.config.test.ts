@@ -73,6 +73,15 @@ test.each(channels)("channel identity for $channel", ({ channel, appId }) => {
   // fpm rejects flags after the first src=dest mapping, so the flag must come first.
   expect(config.rpm?.fpm?.[0]).toBe("--rpm-rpmbuild-define=_build_id_links none")
   expect(config.deb?.fpm).not.toContain("--rpm-rpmbuild-define=_build_id_links none")
+
+  // A published build installs an update only when it carries the publisher's signature; a
+  // development build is unsigned, so it could never satisfy that check.
+  expect(config.win?.verifyUpdateCodeSignature).toBe(channel !== "dev")
+
+  // A scheme is registered once; a repeated entry is an invalid protocol declaration.
+  const declared = config.protocols
+  const protocols = Array.isArray(declared) ? declared : declared ? [declared] : []
+  expect(protocols.flatMap((protocol) => protocol.schemes ?? [])).toEqual(["openbots"])
 })
 
 test("legacy Linux launcher stays hidden", async () => {
