@@ -276,7 +276,7 @@ const getBase = (appId: string, channel: Channel): Configuration => {
     },
     protocols: {
       name: "OpenBots Editor",
-      schemes: ["openbots", "openbots"],
+      schemes: ["openbots"],
     },
     win: {
       icon: `${icons}/icon.ico`,
@@ -290,7 +290,9 @@ const getBase = (appId: string, channel: Channel): Configuration => {
         sign: signWindows,
       },
       target: ["nsis"],
-      verifyUpdateCodeSignature: false,
+      // A published build must only install an update carrying the publisher's signature;
+      // a development build is unsigned, so it could never satisfy that check.
+      verifyUpdateCodeSignature: channel !== "dev",
     },
     nsis: {
       include: path.join(packageDir, "resources", "windows", "installer.nsh"),
@@ -340,7 +342,7 @@ export function getConfig() {
         ...base,
         appId,
         productName: "OpenBots Editor Beta",
-        protocols: { name: "OpenBots Editor Beta", schemes: ["openbots", "openbots"] },
+        protocols: { name: "OpenBots Editor Beta", schemes: ["openbots"] },
         publish: {
           provider: "generic",
           url: "https://openbots.ai/update/api/beta/desktop/openbots/",
@@ -356,7 +358,7 @@ export function getConfig() {
         ...base,
         appId,
         productName: "OpenBots Editor",
-        protocols: { name: "OpenBots Editor", schemes: ["openbots", "openbots"] },
+        protocols: { name: "OpenBots Editor", schemes: ["openbots"] },
         publish: {
           provider: "generic",
           url: "https://openbots.ai/update/api/latest/desktop/openbots/",
