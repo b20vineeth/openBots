@@ -103,6 +103,9 @@ No `git clean`, `git reset`, force removal, branch deletion or worktree deletion
 | Playwright | `packages/desktop/node_modules/.bin/playwright.exe` present in `OB-r11-closure` |
 | Live server | PID 2268 still running from `OB-r11-closure` |
 | Bun / Node | 1.4.4 / v24.14.1 |
+| Screenshot worktree recovery | `bun install --frozen-lockfile` → **2,163 packages in 70 s, exit 0** (the install that had failed with `ENOSPC`) |
+| Electron in that worktree | Bun skipped the package postinstall, so `node packages/desktop/node_modules/electron/install.js` was run explicitly → `dist/electron.exe`, 246,588,416 bytes |
+| Playwright in that worktree | `packages/desktop/node_modules/.bin/playwright.exe` present |
 
 **Not run:** full core and server suites, Electron E2E, and packaging. They were not required to prove the
 cleanup safe, and the full core suite alone takes ~30 minutes.
