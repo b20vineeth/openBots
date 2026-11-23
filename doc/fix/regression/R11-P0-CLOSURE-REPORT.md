@@ -228,7 +228,12 @@ which does not exist in this repository. This is recorded as an open defect, not
 
 ## 10. Remaining gaps
 
-1. Electron permission workflow E2E (section 8) is BLOCKED at renderer startup by the stale
+1. **Installed main code is not sandboxed (P0).** `module.ts` allows an installed bundle's
+   `imports.main` to name `electron` and Node builtins, and evaluates it inside the desktop main
+   process. A malicious archive can take a capability the person never approved by using those
+   modules directly, so the grant journal guards the extension SDK, not arbitrary installed code.
+   Fixing this needs process or worker isolation with a restricted loader (R11-P0-EXT-14).
+2. Electron permission workflow E2E (section 8) is BLOCKED at renderer startup by the stale
    backend/CLI version mismatch; it is NOT TESTED.
 2. Project grants are exercised through the main-process boundary. Installed extensions cannot
    load renderer bundles yet; when they can, the renderer host's file, browser, screenshot and

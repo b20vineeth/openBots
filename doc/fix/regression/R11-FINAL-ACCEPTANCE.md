@@ -3,7 +3,7 @@
 - **Branch:** `feature/OB-project-permissions`
 - **Base:** `origin/main` at `b11fac9d`
 - **Implementation commit:** `79b56869cf9afb5dd4455758fbd1f23ad2563b8d`
-- **Evidence commit:** recorded by the commit that adds this file
+- **Evidence commit:** `714879fd` (documentation and evidence)
 - **Date:** 2026-11-23
 - **Windows host:** Windows 11, `win32`
 - **macOS host:** unavailable — BLOCKED
@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | 1 | Explicit trusted execution context exists | **VERIFIED (unit + typecheck)** | `execution-context.ts`; `execution-context.test.ts` (9 tests) |
 | 2 | Project-scoped grants persist | **VERIFIED (unit)** | Version 2 journal; round-trip test; `bun run check` |
-| 3 | Backend capability enforcement works | **VERIFIED (unit + build)** | `host.allow`, `host.call` invocation gate; policy tests; production build |
+| 3 | Backend capability enforcement works | **PARTIAL** | Enforced for SDK access in `host.allow` / `host.call`; installed main bundles can bypass the SDK (see section 5, R11-P0-EXT-14) |
 | 4 | Cross-project access is denied | **VERIFIED (unit)** | Capability and context isolation tests |
 | 5 | Revocation takes effect | **VERIFIED (unit)** | Live `verify` closure; next access denied |
 | 6 | Extension updates cannot silently inherit new privileges | **VERIFIED (unit)** | New permission stays pending; project approvals reset per installation |
@@ -23,7 +23,7 @@
 | 9 | Audit records are generated | **VERIFIED (unit)** | Journal records scope, project, invocation, reason, time; bounded at 512 |
 | 10 | Focused security tests pass | **VERIFIED** | 41/41 focused; 103/103 extension suite; 4/4 app IPC |
 | 11 | Real Electron permission workflow passes | **BLOCKED / NOT TESTED** | Electron harness cannot reach renderer startup; see section 3 |
-| 12 | No unresolved P0 security defects remain | **PARTIAL** | See `DEFECT-TRACKER.md` |
+| 12 | No unresolved P0 security defects remain | **PARTIAL** | Open P0: installed main code can bypass the SDK; Electron harness blocked; macOS unverified. See `DEFECT-TRACKER.md` |
 
 **Project-scoped extension permissions: PARTIAL.** Backend model, persistence, enforcement,
 audit and UI code are implemented and pass unit/type/build checks. The required Electron
@@ -113,20 +113,30 @@ platform-specific, so macOS still needs an actual run.
 
 ## 5. Remaining gaps
 
-1. Electron permission workflow (grant A → allow → switch B → deny → approve B → revoke A → deny →
-   restart → persist → disable → deny) was not executed.
-2. The permission page is development-only; enabling it in packaged builds is a separate product
+1. **Trust boundary (P0).** `packages/desktop/src/main/extension/module.ts` evaluates an installed main
+   bundle in the desktop main process and allows `imports.main` to name `electron` and Node builtins
+   (`mainImportAllowed`). The manifest can therefore obtain `fs`, `child_process`, `ipcMain` or
+   `shell`, and `process.getBuiltinModule` / `module.constructor` can load a builtin even if the
+   import list were restricted. Capability grants constrain code that uses the extension SDK; they
+   are not a sandbox against a malicious installed main bundle. Real enforcement needs installed
+   code in an isolated utility process or worker with a restricted loader. This predates this
+   change and is recorded as R11-P0-EXT-14; it must be resolved before describing extension
+   capabilities as a security boundary.
+2. Electron permission workflow (grant A → allow → switch B → deny → approve B → revoke A → deny →
+   restart → persist → disable → deny) was not executed; the harness is blocked before startup.
+3. The permission page is development-only; enabling it in packaged builds is a separate product
    decision.
-3. Installed extensions cannot load renderer bundles yet. When they can, the renderer host must
+4. Installed extensions cannot load renderer bundles yet. When they can, the renderer host must
    apply the same project capability check to files, browser automation, screenshots and embeds.
-4. macOS verification.
-5. No PR was created from this host; `gh` is not installed. The branch is pushed and the compare
+5. macOS verification.
+6. No PR was created from this host; `gh` is not installed. The branch is pushed and the compare
    URL is below.
 
 ## 6. Delivery
 
-- **Commit:** `79b56869cf9afb5dd4455758fbd1f23ad2563b8d`
+- **Implementation commit:** `79b56869cf9afb5dd4455758fbd1f23ad2563b8d`
+- **Evidence commit:** `714879fd`
 - **Branch:** `feature/OB-project-permissions`
-- **Push:** attempted and recorded in the final report.
+- **Push:** succeeded; `origin/feature/OB-project-permissions` was created and tracks the local branch.
 - **PR:** not created by this run. Compare URL:
   `https://github.com/b20vineeth/openBots/compare/main...feature/OB-project-permissions?expand=1`
