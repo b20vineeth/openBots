@@ -193,6 +193,12 @@ escape and the cross-project traversal. macOS is **not tested** (no host).
 | root: `bun run check` | 34/34 tasks successful |
 | `packages/desktop`: `node node_modules/electron-vite/bin/electron-vite.js build` | exit 0 |
 
+`packages/gui-extensions` (the SDK package) was also run as a whole: **265 pass, 8 fail**. All eight are the
+built-in `src/debug/memory-page.test.ts` and `src/debug/memory-reader.test.ts` suites, and they are
+pre-existing: this branch changes no file in that package (`git diff --stat origin/main...HEAD --
+packages/gui-extensions` is empty). They are not counted as WP-FIX-03 verification and are not reported as
+fixed; investigating the built-in Memory page is outside this work package.
+
 ## 9. Remaining blockers (not defects in this change)
 
 1. **Production Electron extension E2E** — no harness exists; scenarios A–E of WP-FIX-03 are NOT TESTED.
