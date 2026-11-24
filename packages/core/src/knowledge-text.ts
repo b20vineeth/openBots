@@ -1,6 +1,7 @@
 export * as KnowledgeText from "./knowledge-text.js"
 
 import type { Knowledge } from "@openbots/schema/knowledge"
+import { readEntry } from "./document/zip.js"
 
 /**
  * Text extraction, chunking, and keyword retrieval for uploaded knowledge documents.
@@ -67,7 +68,7 @@ function decodeWith(decoder: TextDecoder, bytes: Uint8Array): Extraction {
 function extractDocx(bytes: Uint8Array): Extraction {
   let part: Uint8Array | undefined
   try {
-    part = zipEntry(bytes, "word/document.xml")
+    part = readEntry(bytes, "word/document.xml")
   } catch (cause) {
     return { ok: false, message: `This DOCX file could not be opened: ${describe(cause)}` }
   }
@@ -103,56 +104,6 @@ function decodeEntities(text: string) {
     .replace(/&amp;/g, "&")
 }
 
-/** Reads one entry out of a zip archive: stored or deflated, both common in DOCX writers. */
-function zipEntry(bytes: Uint8Array, wanted: string): Uint8Array | undefined {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const limit = Math.max(0, bytes.length - 66_000)
-  let eocd = -1
-  for (let offset = bytes.length - 22; offset >= limit; offset -= 1) {
-    if (view.getUint32(offset, true) === 0x06054b50) {
-      eocd = offset
-      break
-    }
-  }
-  if (eocd < 0) throw new Error("Not a zip archive")
-
-  const entries = view.getUint16(eocd + 10, true)
-  let offset = view.getUint32(eocd + 16, true)
-  for (let index = 0; index < entries; index += 1) {
-    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error("Corrupt zip central directory")
-    const method = view.getUint16(offset + 10, true)
-    const compressedSize = view.getUint32(offset + 20, true)
-    const nameLength = view.getUint16(offset + 28, true)
-    const extraLength = view.getUint16(offset + 30, true)
-    const commentLength = view.getUint16(offset + 32, true)
-    const localOffset = view.getUint32(offset + 42, true)
-    const name = new TextDecoder().decode(bytes.subarray(offset + 46, offset + 46 + nameLength))
-    offset += 46 + nameLength + extraLength + commentLength
-    if (name !== wanted) continue
-
-    if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Corrupt zip local header")
-    const localName = view.getUint16(localOffset + 26, true)
-    const localExtra = view.getUint16(localOffset + 28, true)
-    const start = localOffset + 30 + localName + localExtra
-    const data = bytes.subarray(start, start + compressedSize)
-    if (method === 0) return data
-    if (method === 8) return inflateRaw(data)
-    throw new Error(`Unsupported zip compression method ${method}`)
-  }
-  return undefined
-}
-
-function inflateRaw(bytes: Uint8Array) {
-  // Copy so the slice owns an ArrayBuffer: Bun's zlib input type rejects a shared backing store.
-  const copy = new Uint8Array(bytes)
-  try {
-    return Bun.inflateSync(copy, { windowBits: -15 })
-  } catch {
-    // Some writers emit a zlib-wrapped stream despite the method; accept either.
-    return Bun.inflateSync(copy)
-  }
-}
-
 function extractPdf(bytes: Uint8Array): Extraction {
   // Latin-1 decoding keeps a 1:1 byte-to-character mapping, so stream offsets stay valid.
   const source = new TextDecoder("latin1").decode(bytes)
@@ -173,7 +124,7 @@ function extractPdf(bytes: Uint8Array): Extraction {
     if (!dictionary.includes("/FlateDecode")) continue
     let decoded = ""
     try {
-      decoded = new TextDecoder("latin1").decode(Bun.inflateSync(new Uint8Array(bytes.subarray(start, end))))
+      decoded = new TextDecoder("latin1").decode(inflatePdf(bytes.subarray(start, end)))
     } catch {
       continue
     }
@@ -212,6 +163,16 @@ function contentStreamText(content: string) {
     if (current) lines.push(current)
   }
   return lines.filter((line) => line.trim()).join("\n")
+}
+
+/** PDF FlateDecode streams are zlib-wrapped; older fixtures may hold raw DEFLATE. */
+function inflatePdf(bytes: Uint8Array) {
+  const copy = new Uint8Array(bytes)
+  try {
+    return Bun.inflateSync(copy, { windowBits: 15 })
+  } catch {
+    return Bun.inflateSync(copy, { windowBits: -15 })
+  }
 }
 
 function pdfString(input: string) {
