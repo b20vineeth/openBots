@@ -71,10 +71,54 @@ The entries below are current. The older `8a5c2039` section further down is reta
 
 - `openConversation` now asserts the header title after the click. No production behaviour was changed for this.
 
+### D-R11-13 — AppContainer launcher absent (RESOLVED on this host, 2026-11-24)
+
+The launcher was never missing by design; it had not been built. It compiles from the checked-in
+`packages/core/native/windows-sandbox/launcher.cs` with the in-box .NET Framework compiler:
+
+```
+cd packages/core && bun run build:sandbox-launcher
+sha256: 94609570229a8bf3d00704c2da8ee2c60d819ef386a2cf4c304dbf06bd0a6b3b
+```
+
+`bin/` is gitignored, so no binary was committed. `RuntimeSandbox.verify` now completes its live
+self-test (`driver: windows-appcontainer`, `confinementVerified: true`). Measured consequences:
+
+- `packages/core` `bun test test/build-run.test.ts` → **8 pass, 0 fail** (D-R11-01's premise no longer
+  holds on a host with the launcher; the historical entry above is left as written).
+- `packages/desktop` `bun test src/main/extension` → **132 pass, 0 fail** (was 110 pass / 2 skipped); the
+  AppContainer execution test now runs instead of skipping.
+
+Still open for release: packaged/signed launcher provisioning. Out of scope for this work package.
+
+### WP-FIX-03 — extension runtime hardening (2026-11-24)
+
+Three confirmed gaps closed, evidence in `WP-FIX-03-REPORT.md` §5–6:
+
+1. `runtime.ts` read every mailbox frame before validating it; a bundle could make the trusted host
+   allocate an arbitrarily large request. The size is now checked with `stat` first and an oversized frame
+   is deleted unread, answered with a bounded `tooLarge` failure.
+2. Privileged calls had unbounded concurrency (one scan could start every pending call). Now at most 8 run
+   at once and the surplus waits for the next scan; the seen-name set is bounded.
+3. Windows path rules accepted device names (`NUL`, `COM1`), alternate data streams (`name:stream`) and
+   trailing dots/spaces, which Win32 resolves differently from the checked name. All three are now
+   `invalidPath`.
+
+New suites: `runtime/filesystem.test.ts` (8 tests) and `runtime/protocol.test.ts` (11 tests), both
+launcher-independent so the host-side boundary is verified on any host.
+
+Defect identifiers: EXT-14 **VERIFIED** (Windows, unsigned development launcher); EXT-08 **PARTIAL**
+(host-side project scoping and live revocation verified, production Electron permission workflow has no
+harness); EXT-15 **PARTIAL / not delivered** (installed renderer bundles are stored and served but never
+evaluated — `packages/app/src/runtime/extension/` loads built-ins only); EXT-16 **VERIFIED** (Windows;
+macOS NOT TESTED). The gate-a roadmap uses these identifiers for different work packages; both readings
+are recorded in the WP-FIX-03 report §7 and no duplicate defect record was created.
+
 ### Blocked gates carried forward
 
-- EXT-08 real project-scoped permission workflow and EXT-15 installed renderer: **BLOCKED**.
-- AppContainer confinement launcher absent; build/test/script execution fails closed: **BLOCKED**.
+- EXT-08 production Electron permission E2E: **NOT TESTED** (no extension E2E harness exists).
+- EXT-15 installed renderer host: **NOT IMPLEMENTED** (declarative/built-in renderer only).
+- AppContainer packaging and signing: **NOT DONE** (development launcher only; see D-R11-13).
 - Background scheduler execution with the application closed, notifications, checkpoints/revert, production
   document/artifact generation, Java semantic analysis, performance/soak, macOS: **BLOCKED / NOT RUN**.
 - GitHub Actions fails at job start on the account payment/spending-limit condition: **BLOCKED**.
