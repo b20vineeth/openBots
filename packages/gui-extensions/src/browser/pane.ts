@@ -769,8 +769,9 @@ export function createBrowserPane(input: {
   /**
    * Answers one application-capture request with the window this pane owns.
    *
-   * Electron's trusted `capturePage` is used instead of an OS screen grab, so a request cannot reach
-   * another application, the desktop or a window this attachment was not registered for.
+   * The window compositor includes this window's native browser views; a bare `webContents` capture
+   * would leave their region blank. Only this window's source is returned, so the request cannot reach
+   * another application or the desktop.
    */
   async function captureApplication(win: BrowserWindow, capture: Desktop.Capture): Promise<Desktop.Outcome> {
     if (win.isDestroyed() || win.webContents.isDestroyed())
@@ -788,7 +789,7 @@ export function createBrowserPane(input: {
       }
 
     try {
-      const image = await win.webContents.capturePage(undefined, { stayHidden: true, stayAwake: true })
+      const image = await captureWindow(win)
       const png = new Uint8Array(image.toPNG())
       const size = pngSize(png)
 
@@ -810,6 +811,24 @@ export function createBrowserPane(input: {
         message: `The application window could not be captured: ${error instanceof Error ? error.message : String(error)}`,
       }
     }
+  }
+
+  /** This window's composited image, including native child views, or its own renderer as a fallback. */
+  async function captureWindow(win: BrowserWindow) {
+    const [width = 0, height = 0] = win.getContentSize()
+
+    if (width > 0 && height > 0) {
+      const sources = await electron.desktopCapturer.getSources({
+        types: ["window"],
+        thumbnailSize: { width, height },
+        fetchWindowIcons: false,
+      })
+      const source = sources.find((item) => item.id === win.getMediaSourceId())
+
+      if (source?.thumbnail && !source.thumbnail.isEmpty()) return source.thumbnail
+    }
+
+    return win.webContents.capturePage(undefined, { stayHidden: true, stayAwake: true })
   }
 
   async function execute(entry: Entry, command: Browser.Command, signal: AbortSignal) {

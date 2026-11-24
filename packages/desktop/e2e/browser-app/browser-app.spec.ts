@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { createServer, type Server } from "node:http"
 import path from "node:path"
+import { captureEvidence } from "../support/evidence"
 import { createProviderFixture } from "../support/quote-provider"
 import { createQuoteHarness, type QuoteHarness } from "../quote/harness"
 
@@ -186,7 +187,18 @@ return { tab, shot };`,
   expect(capture?.metadata?.projectID).toBeTruthy()
   expect(capture?.metadata?.sessionID).toBe(session)
   expect(capture?.metadata?.path).toContain(".openbots")
-  expect(capture?.content?.some((part) => part.type === "file" && part.mime === "image/png")).toBe(true)
+  const uri = capture?.content?.find((part) => part.type === "file" && part.mime === "image/png")?.uri
+  expect(uri).toMatch(/^data:image\/png;base64,/u)
+  if (!uri) throw new Error("The application capture returned no PNG attachment")
+  await captureEvidence({
+    name: "agent-application-capture",
+    feature: "browser-app",
+    testCaseID: "BT-08",
+    executionID: test.info().testId,
+    base64: uri.slice(uri.indexOf(",") + 1),
+    source: "window",
+    note: "screenshot.capture output: the shipped window with the native browser view composited in",
+  })
 
   await harness.capture("agent-browser-tools", {
     testCaseID: "BT-08",

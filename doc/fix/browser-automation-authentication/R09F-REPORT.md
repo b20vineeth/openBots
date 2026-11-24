@@ -134,10 +134,11 @@ storage and task/evidence pipeline; it did not add a browser engine, database or
 1. **Application screenshot bridge (P0-06).** The server half in `packages/core/src/desktop/bridge.ts`
    and the schema in `packages/schema/src/desktop.ts` existed, but no Electron client attached to
    `Desktop.Definition`, so every real capture failed with `[desktop.unavailable]`. The browser pane now
-   attaches the window it owns, subscribes for `control` requests, and answers with Electron's trusted
-   `webContents.capturePage` image. Requests are accepted only for the attached session and that pane's
-   window; the PNG dimensions are read from its IHDR so they match the bytes the tool stores. Cancellation
-   and attachment teardown end the request; nothing falls back to an OS-wide screen grab.
+   attaches the window it owns,    subscribes for `control` requests, and answers with a window-compositor image that includes the
+   pane's native browser views (falling back to its own renderer only if the compositor has no frame).
+   Requests are accepted only for the attached session and that pane's window, and only that window's
+   source is returned. The PNG dimensions are read from its IHDR so they match the bytes the tool stores.
+   Cancellation and attachment teardown end the request; nothing falls back to an OS-wide screen grab.
 2. **Application screenshot evidence (P0-05/P0-07).** `screenshot.capture` now returns the inline PNG as
    `file` content (which also makes it available to vision-capable models), plus the screenshot ID,
    project/session/task/tab IDs, capture type, timestamp, dimensions, storage path, byte count,
@@ -157,7 +158,7 @@ storage and task/evidence pipeline; it did not add a browser engine, database or
 
 | Command (package directory) | Result |
 |---|---|
-| `packages/desktop`: `bun run test:e2e:browser-app` | **4 passed, 0 failed** (16.7 s) — BT-01, BT-05/BT-06, BT-08, BT-07 |
+| `packages/desktop`: `bun run test:e2e:browser-app` | **4 passed, 0 failed** (16.1 s) — BT-01, BT-05/BT-06, BT-08, BT-07 |
 | `packages/desktop`: `bun run test:e2e:browser` | **54 passed, 1 skipped, 5 failed** (1.5 m); all failures are packaged tests with `openbots-cli.exe ENOENT` |
 | `packages/desktop`: Settings browser config | **2 passed, 0 failed** (21.6 s) |
 | `packages/gui-extensions`: `bun test src/browser` | **86 passed, 0 failed** |
@@ -166,11 +167,12 @@ storage and task/evidence pipeline; it did not add a browser engine, database or
 | repo root: `bun run test:security` | **PASS** — 503 cases, 437 pass, 0 fail, 66 budgeted skips; report `doc/fix/security/fcc011541b0d/security-report.md` |
 | repo root: `bun run check` | **34/34 tasks successful**, lint 0 errors, all typechecks clean |
 
-Evidence: `doc/audit/screenshots/browser-app/20261124T054043Z-fcc0115/` contains `bt-01`, `bt-05`,
-`bt-07` and `bt-08` PNG/JSON pairs plus `manifest.json` and `run.json`. The `bt-08` image is the shipped
-window after the agent opened the fixture page and captured both kinds of evidence. The full browser
-run's screenshots are under `doc/audit/screenshots/browser/20261124T054131Z-fcc0115/`; the Settings run's
-are under `doc/audit/screenshots/settings/20261124T054101Z-fcc0115/`.
+Evidence: `doc/audit/screenshots/browser-app/20261124T055232Z-6ba301f/` contains `bt-01`, `bt-05`,
+`bt-07` and `bt-08` PNG/JSON pairs plus `manifest.json` and `run.json`. The `bt-08--agent-application-capture`
+image is the exact PNG returned by `screenshot.capture`; it shows the shipped window with the native
+browser page composited into the browser panel. The full browser run's screenshots are under
+`doc/audit/screenshots/browser/20261124T054131Z-fcc0115/`; the Settings run's are under
+`doc/audit/screenshots/settings/20261124T054101Z-fcc0115/`.
 
 ### Requirement status after this pass
 
@@ -181,7 +183,7 @@ are under `doc/audit/screenshots/settings/20261124T054101Z-fcc0115/`.
 | P0-03 popups and new tabs | **VERIFIED** for managed popup adoption | BT-07 proves a page `window.open` becomes a managed tab sharing the opener session, single window; live OAuth/SAML/Entra and nested popups are **BLOCKED** (no identity provider) |
 | P0-04 authentication sessions | **PARTIAL / BLOCKED** | Existing persistent partition, cookie clearing and expiry/ownership policy pass units; no live login or restart-reauthentication scenario on this host |
 | P0-05 browser screenshots | **VERIFIED** (capture and metadata) | 92 plugin tests, real Chromium full-page/viewport tests, structured metadata; element and popup capture use the same path |
-| P0-06 application screenshots | **VERIFIED** in the desktop app | BT-08 captured the shipped window through the new trusted bridge; surfaces are the same window observed at the requested moment |
+| P0-06 application screenshots | **VERIFIED** in the desktop app | BT-08 captured the shipped window through the new trusted bridge, including the native browser page in the browser area; surfaces are the same window observed at the requested moment |
 | P0-07 screenshot evidence UI | **VERIFIED** for inline evidence | Inline PNG appears in the conversation; metadata and storage path are recorded; before/after comparison is the existing `screenshot.compare` tool, retention/export remain existing policy |
 | P1-01 AI visual analysis | **PARTIAL** | Image bytes now reach the model as `file` content and protocols convert them; no paid vision request was authorized, so no visual claim is made |
 | P0-08 external agent control | **PARTIAL** | Existing MCP/agent tool surface reuses the same registered tools and authorization; no Codex/Claude/Copilot scenario was run in this pass |
