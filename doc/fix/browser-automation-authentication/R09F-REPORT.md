@@ -125,7 +125,7 @@ reused from an earlier commit.
 
 ## 7. Browser P0 completion — 2026-11-24
 
-Branch `feature/OB-browser-p0`, based on `origin/main@adac6f14`. Host Windows 11 x64, Bun 1.4.4,
+Branch `feature/OB-browser-p0`, based on `origin/main@9c1add58`. Host Windows 11 x64, Bun 1.4.4,
 Electron 44.9.1. This pass reused the existing pane, Playwright/CDP driver, `plugin-browser`, screenshot
 storage and task/evidence pipeline; it did not add a browser engine, database or service.
 
@@ -157,19 +157,20 @@ storage and task/evidence pipeline; it did not add a browser engine, database or
 
 | Command (package directory) | Result |
 |---|---|
-| `packages/desktop`: `bun run test:e2e:browser-app` | **4 passed, 0 failed** (19.1 s) — BT-01, BT-05/BT-06, BT-08, BT-07 |
-| `packages/desktop`: `bun run test:e2e:browser` | **54 passed, 1 skipped, 5 failed** (1.7 m); all failures are packaged tests with `openbots-cli.exe ENOENT` |
-| `packages/desktop`: Settings browser config | **2 passed, 0 failed** (26.4 s) |
+| `packages/desktop`: `bun run test:e2e:browser-app` | **4 passed, 0 failed** (16.7 s) — BT-01, BT-05/BT-06, BT-08, BT-07 |
+| `packages/desktop`: `bun run test:e2e:browser` | **54 passed, 1 skipped, 5 failed** (1.5 m); all failures are packaged tests with `openbots-cli.exe ENOENT` |
+| `packages/desktop`: Settings browser config | **2 passed, 0 failed** (21.6 s) |
 | `packages/gui-extensions`: `bun test src/browser` | **86 passed, 0 failed** |
 | `packages/plugin-browser`: `bun test` | **92 passed, 0 failed** |
 | `packages/core`: `bun test test/desktop-capture.test.ts` | **6 passed, 0 failed** |
-| repo root: `bun run test:security` | **PASS** — 503 cases, 437 pass, 0 fail, 66 budgeted skips; report `doc/fix/security/adac6f143079/security-report.md` |
+| repo root: `bun run test:security` | **PASS** — 503 cases, 437 pass, 0 fail, 66 budgeted skips; report `doc/fix/security/fcc011541b0d/security-report.md` |
 | repo root: `bun run check` | **34/34 tasks successful**, lint 0 errors, all typechecks clean |
 
-Evidence: `doc/audit/screenshots/browser-app/20261124T052851Z-adac6f1/` contains `bt-01`, `bt-05`,
+Evidence: `doc/audit/screenshots/browser-app/20261124T054043Z-fcc0115/` contains `bt-01`, `bt-05`,
 `bt-07` and `bt-08` PNG/JSON pairs plus `manifest.json` and `run.json`. The `bt-08` image is the shipped
 window after the agent opened the fixture page and captured both kinds of evidence. The full browser
-run's screenshots are under `doc/audit/screenshots/browser/20261124T053016Z-adac6f1/`.
+run's screenshots are under `doc/audit/screenshots/browser/20261124T054131Z-fcc0115/`; the Settings run's
+are under `doc/audit/screenshots/settings/20261124T054101Z-fcc0115/`.
 
 ### Requirement status after this pass
 

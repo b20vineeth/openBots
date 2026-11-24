@@ -66,7 +66,7 @@ claim depends on the suite exercising the code that ships, and today the pane, p
 
 ## P0 closure update — 2026-11-24
 
-Branch `feature/OB-browser-p0`, base `origin/main@adac6f14`. This table updates the existing IDs above; no new
+Branch `feature/OB-browser-p0`, base `origin/main@9c1add58`. This table updates the existing IDs above; no new
 tracking IDs were created. `Fixed` means the reproduction now passes on this host, not that every related
 scenario exists.
 
