@@ -100,15 +100,22 @@ async function resolve(context: ExecutionContext.Context, value: unknown, operat
   return canonical ?? target
 }
 
+/** Win32 resolves these names to devices in every directory, never to a file below it. */
+const devices = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?$/i
+
 function relativePath(value: unknown): Relative {
   if (typeof value !== "string") throw new ExtensionError("invalidPath")
   if (value.length === 0 || value.length > 4_096 || value.includes("\0")) throw new ExtensionError("invalidPath")
   if (path.isAbsolute(value) || /^[a-zA-Z]:/.test(value) || value.startsWith("\\\\")) throw new ExtensionError("invalidPath")
 
-  const parts = value.split(/[\\/]+/)
-  if (parts.some((part) => part === "..")) throw new ExtensionError("invalidPath")
+  const parts = value.split(/[\\/]+/).filter((part) => part.length > 0 && part !== ".")
 
-  return parts.filter((part) => part.length > 0 && part !== ".").join(path.sep)
+  // A colon names an alternate data stream, a device name reaches hardware outside the project, and
+  // a trailing dot or space is stripped by Win32, so the name checked would not be the name opened.
+  if (parts.some((part) => part === ".." || part.includes(":") || /[. ]$/.test(part) || devices.test(part)))
+    throw new ExtensionError("invalidPath")
+
+  return parts.join(path.sep)
 }
 
 function inside(root: string, target: string) {

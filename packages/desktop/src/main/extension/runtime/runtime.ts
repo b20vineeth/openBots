@@ -15,7 +15,7 @@ export * as ExtensionRuntime from "./runtime.js"
 
 import { spawn, type ChildProcess } from "node:child_process"
 import { createHash, randomUUID } from "node:crypto"
-import { access, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises"
+import { access, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { ExecutionContext } from "../execution-context.js"
@@ -28,6 +28,9 @@ const startTimeout = 20_000
 const requestTimeout = 30_000
 const shutdownTimeout = 2_000
 const jobLifetime = 24 * 60 * 60 * 1000 - 1_000
+
+/** Privileged calls one runtime serves at once; the rest wait on disk for the next scan. */
+const inFlightLimit = 8
 
 /** The privileged operations the trusted host answers for a runner. */
 export type Operations = {
@@ -122,6 +125,7 @@ async function launch(
   const context = new Map<string, ExecutionContext.Context>([[activation.invocationID, activation]])
   const pending = new Map<string, Pending>()
   const seenCalls = new Set<string>()
+  let inFlight = 0
   let stopping = false
   let exited = false
   let failure: string | undefined
@@ -252,16 +256,47 @@ async function launch(
   const tick = async () => {
     if (exited || stopping) return
 
-    for (const entry of await readdir(toHost).catch(() => [])) {
-      if (!entry.endsWith(".call.json") || seenCalls.has(entry)) continue
-      seenCalls.add(entry)
+    // A bundle can write mailbox entries faster than the host serves them. Taking only what fits
+    // under the in-flight limit leaves the surplus on disk for the next scan instead of starting an
+    // unbounded number of privileged operations at once.
+    const inbox = (await readdir(toHost).catch(() => [])).filter(
+      (entry) => entry.endsWith(".call.json") && !seenCalls.has(entry),
+    )
+
+    for (const entry of inbox.slice(0, Math.max(0, inFlightLimit - inFlight))) {
       const file = path.join(toHost, entry)
+      const bytes = await stat(file).then((value) => value.size, () => -1)
+      if (bytes < 0) continue
+      seenCalls.add(entry)
+
+      const stem = entry.slice(0, -".call.json".length)
+      // A frame the protocol would refuse is deleted before it is read, so its size cannot cost host
+      // memory; the refusal still names the request the frame declared.
+      if (bytes > Protocol.frameLimit) {
+        await rm(file, { force: true })
+
+        if (stem.length > 0 && stem.length <= 128)
+          await writeResponse({
+            protocol: Protocol.version,
+            id: stem,
+            ok: false,
+            error: { code: "tooLarge", message: "The extension request is too large." },
+          })
+        continue
+      }
+
       const parsed = await readFile(file, "utf8").then((text) => Protocol.call(text)).catch(() => undefined)
       await rm(file, { force: true })
-
       if (!parsed || parsed._tag === "None") continue
-      void answer(parsed.value)
+
+      inFlight++
+      void answer(parsed.value).finally(() => {
+        inFlight--
+      })
     }
+
+    // Names are only remembered to avoid reading a file twice; dropped files stay dropped.
+    if (seenCalls.size > 10_000) seenCalls.clear()
 
     for (const entry of await readdir(toChild).catch(() => [])) {
       if (!entry.endsWith(".response.json")) continue
