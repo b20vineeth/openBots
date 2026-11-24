@@ -93,6 +93,8 @@ import type {
   SessionRevertClearOutput,
   SessionRevertCommitInput,
   SessionRevertCommitOutput,
+  SessionRevertUndoInput,
+  SessionRevertUndoOutput,
   SessionContextInput,
   SessionContextOutput,
   SessionDiffInput,
@@ -1291,6 +1293,17 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        undo: (input: SessionRevertUndoInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: SessionRevertUndoOutput }>(
+            {
+              method: "POST",
+              path: `/api/session/${encodeURIComponent(input.sessionID)}/revert/undo`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
       },
       context: (input: SessionContextInput, requestOptions?: RequestOptions) =>
         request<{ readonly data: SessionContextOutput }>(

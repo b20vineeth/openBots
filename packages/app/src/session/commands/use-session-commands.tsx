@@ -35,7 +35,7 @@ export type SessionCommandContext = {
     move: () => Promise<void>
   }
   navigateMessageByOffset: (offset: number) => void
-  revert: Pick<SessionRevert, "undo" | "redo">
+      revert: Pick<SessionRevert, "undo" | "redo" | "undoCommitted">
   focusInput: () => void
   // The composer's model, which a compaction runs with.
   model: () => { id: string; providerID: string; variant?: string } | undefined
@@ -300,6 +300,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
 
   const undo = actions.revert.undo
   const redo = actions.revert.redo
+  const undoCommitted = actions.revert.undoCommitted
 
   const compact = async () => {
     const sessionID = actions.session.identity.params.id
@@ -344,6 +345,14 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
       slash: "redo",
       disabled: !actions.session.identity.params.id || !actions.session.data.revertMessageID(),
       onSelect: redo,
+    }),
+    sessionCommand({
+      id: "session.undoRevert",
+      title: language.t("command.session.undoRevert"),
+      description: language.t("command.session.undoRevert.description"),
+      slash: "undo-revert",
+      disabled: !actions.session.identity.params.id,
+      onSelect: undoCommitted,
     }),
     sessionCommand({
       id: "session.compact",

@@ -8,11 +8,11 @@ import { Instance } from "../instance/service.js"
 import { RelativePath } from "../schema.js"
 import { Snapshot } from "../snapshot.js"
 import { SessionEvent } from "./event.js"
-import { MessageNotFoundError } from "./error.js"
+import { MessageNotFoundError, RevertConflictError } from "./error.js"
 import { SessionMessage } from "./message.js"
 import { SessionSchema } from "./schema.js"
 import { SessionHistory } from "./history.js"
-import { SessionMessageTable } from "./sql.js"
+import { SessionMessageTable, SessionRevertUndoTable } from "./sql.js"
 
 interface BoundaryInput {
   readonly sessionID: SessionSchema.ID
@@ -50,13 +50,13 @@ export const stage = Effect.fn("SessionRevert.stage")(function* (input: {
     if (input.files !== false) for (const [file, tree] of chosen) restore.set(file, tree)
     if (restore.size) yield* snapshot.restore({ files: restore })
     const paths = input.files === false ? [] : Array.from(chosen.keys())
-    const files = original
-      ? yield* snapshot.diff({ from: original, to: (yield* snapshot.capture()) ?? original, paths })
-      : []
+    const result = original ? yield* snapshot.capture() : undefined
+    const files = original ? yield* snapshot.diff({ from: original, to: result ?? original, paths }) : []
     const revert = {
       messageID: input.messageID,
       snapshot: original,
       files,
+      ...(files.length > 0 && result ? { result } : {}),
     } satisfies SessionSchema.Info["revert"]
     yield* bus.publish(SessionEvent.RevertEvent.Staged, {
       sessionID: input.session.id,
@@ -83,12 +83,73 @@ export const clear = Effect.fn("SessionRevert.clear")(function* (session: Sessio
   }).pipe(instances.provide(session))
 })
 
-export const commit = Effect.fn("SessionRevert.commit")(function* (bus: Bus.Interface, session: SessionSchema.Info) {
+export const commit = Effect.fn("SessionRevert.commit")(function* (
+  bus: Bus.Interface,
+  session: SessionSchema.Info,
+) {
   if (!session.revert) return
+  const undo =
+    session.revert.result && session.revert.snapshot
+      ? { revert: session.revert, result: session.revert.result }
+      : undefined
   yield* bus.publish(SessionEvent.RevertEvent.Committed, {
     sessionID: session.id,
     to: session.revert.messageID,
+    ...(undo === undefined ? {} : { undo }),
   })
+})
+
+/**
+ * Reverses a committed revert from its pre-revert capture.
+ *
+ * The workspace is compared with the tree the revert produced, restricted to the files the
+ * revert touched. Any later edit to one of those files is a conflict: the undo refuses rather
+ * than overwrite work the person made after the rollback. Unrelated files are never compared
+ * or restored.
+ */
+export const undo = Effect.fn("SessionRevert.undo")(function* (session: SessionSchema.Info) {
+  const instances = yield* Instance.Service
+  const database = yield* Database.Service
+  const bus = yield* Bus.Service
+
+  return yield* Effect.gen(function* () {
+    const stored = yield* database.db
+      .select({ data: SessionRevertUndoTable.data })
+      .from(SessionRevertUndoTable)
+      .where(eq(SessionRevertUndoTable.session_id, session.id))
+      .get()
+      .pipe(Effect.orDie)
+    if (!stored) return []
+
+    const files = [...new Set((stored.data.revert.files ?? []).map((file) => file.file))]
+    const original = stored.data.revert.snapshot
+    if (files.length === 0 || !original) return []
+    const snapshot = yield* Snapshot.Service
+    const current = yield* snapshot.capture()
+    if (!current)
+      return yield* new Snapshot.Error({
+        operation: "capture",
+        message: "Could not capture the workspace before undoing the revert",
+      })
+    const changed = yield* snapshot.diff({
+      from: stored.data.result,
+      to: current,
+      paths: files.map((file) => RelativePath.make(file)),
+    })
+    if (changed.length > 0)
+      return yield* new RevertConflictError({ sessionID: session.id, files: changed.map((file) => file.file) })
+
+    yield* snapshot.restore({
+      files: new Map(files.map((file) => [RelativePath.make(file), original])),
+    })
+    yield* database.db
+      .delete(SessionRevertUndoTable)
+      .where(eq(SessionRevertUndoTable.session_id, session.id))
+      .run()
+      .pipe(Effect.orDie)
+    yield* bus.publish(SessionEvent.RevertEvent.Cleared, { sessionID: session.id })
+    return files
+  }).pipe(instances.provide(session))
 })
 
 const plan = Effect.fn("SessionRevert.plan")(function* (db: Database.Interface["db"], input: BoundaryInput) {

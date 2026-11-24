@@ -24,6 +24,7 @@ import {
   SessionTaskRevisionTable,
   SessionTaskTable,
   SessionTaskTimelineTable,
+  SessionRevertUndoTable,
 } from "./sql.js"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import type { Agent } from "@openbots/schema/agent"
@@ -1467,6 +1468,16 @@ const layer = Layer.effectDiscard(
           .where(eq(SessionTable.id, event.data.sessionID))
           .run()
           .pipe(Effect.orDie)
+        if (event.data.undo)
+          yield* db
+            .insert(SessionRevertUndoTable)
+            .values({ session_id: event.data.sessionID, data: event.data.undo, time_created: event.created })
+            .onConflictDoUpdate({
+              target: SessionRevertUndoTable.session_id,
+              set: { data: event.data.undo, time_created: event.created },
+            })
+            .run()
+            .pipe(Effect.orDie)
         yield* InstructionState.rewind(db, event.data.sessionID, boundary.seq)
       }),
     )

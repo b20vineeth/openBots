@@ -93,6 +93,12 @@ export class BusyError extends Schema.TaggedError<BusyError>()("Session.BusyErro
   sessionID: SessionSchema.ID,
 }) {}
 
+/** The workspace changed after a revert, so undoing it could overwrite work the person made. */
+export class RevertConflictError extends Schema.TaggedError<RevertConflictError>()("Session.RevertConflictError", {
+  sessionID: SessionSchema.ID,
+  files: Schema.Array(Schema.String),
+}) {}
+
 export class InboxConflictError extends Schema.TaggedError<InboxConflictError>()("Session.InboxConflictError", {
   sessionID: SessionSchema.ID,
   inboxID: SessionMessage.ID,
