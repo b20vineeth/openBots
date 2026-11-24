@@ -959,6 +959,7 @@ export type SessionRevert = {
   partID?: string
   snapshot?: SnapshotID
   files?: Array<FileDiffInfo>
+  result?: SnapshotID
 }
 
 export type SessionStatsTools =
@@ -1993,6 +1994,8 @@ export type ModelVariant = {
 
 export type PermissionRuleset = Array<PermissionRule>
 
+export type SessionRevertUndo = { revert: SessionRevert; result: SnapshotID }
+
 export type SessionMessageUser = {
   id: SessionMessageID
   metadata?: { [x: string]: JsonValue }
@@ -2564,16 +2567,6 @@ export type SessionRevertCleared = {
   durable: { aggregateID: string; seq: EventSeq; version: 1 }
   location?: LocationRef
   data: { sessionID: SessionID }
-}
-
-export type SessionRevertCommitted = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.revert.committed"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: { sessionID: SessionID; to: SessionMessageID }
 }
 
 export type SessionUsageRecorded = {
@@ -3745,6 +3738,16 @@ export type ConfigEntry =
       }
     }
   | { type: "directory"; path: AbsolutePath }
+
+export type SessionRevertCommitted = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.revert.committed"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; to: SessionMessageID; undo?: SessionRevertUndo }
+}
 
 export type SessionInboxUser = {
   id: SessionMessageID
@@ -6111,6 +6114,7 @@ export type SessionImportInput = {
           readonly deletions: number
           readonly status: "added" | "deleted" | "modified"
         }>
+        readonly result?: string
       }
       readonly location: { readonly directory: string }
     }
@@ -6165,6 +6169,7 @@ export type SessionImportInput = {
           readonly deletions: number
           readonly status: "added" | "deleted" | "modified"
         }>
+        readonly result?: string
       }
       readonly location: { readonly directory: string }
     }
@@ -6219,6 +6224,7 @@ export type SessionImportInput = {
           readonly deletions: number
           readonly status: "added" | "deleted" | "modified"
         }>
+        readonly result?: string
       }
       readonly location: { readonly directory: string }
     }
@@ -6878,6 +6884,10 @@ export type SessionRevertClearOutput = void
 export type SessionRevertCommitInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
 export type SessionRevertCommitOutput = void
+
+export type SessionRevertUndoInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type SessionRevertUndoOutput = { data: Array<RelativePath> }["data"]
 
 export type SessionContextInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 

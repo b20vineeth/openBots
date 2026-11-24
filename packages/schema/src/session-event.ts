@@ -11,7 +11,7 @@ import { SessionID } from "./session-id.js"
 import { SessionMetadata } from "./session-metadata.js"
 import { Location } from "./location.js"
 import { SessionMessage } from "./session-message.js"
-import { Revert } from "./session-revert.js"
+import { Revert, RevertUndo } from "./session-revert.js"
 import { Shell as ShellSchema } from "./shell.js"
 import { SessionError } from "./session-error.js"
 import { Instruction } from "./instruction.js"
@@ -801,7 +801,12 @@ export namespace RevertEvent {
   export const Committed = Event.durable({
     type: "session.revert.committed",
     ...options,
-    schema: { ...Base, to: SessionMessage.ID },
+    schema: {
+      ...Base,
+      to: SessionMessage.ID,
+      /** Present when the committer captured the post-revert tree, so the rollback can be undone. */
+      undo: RevertUndo.pipe(optional),
+    },
   })
 }
 

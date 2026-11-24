@@ -11,7 +11,20 @@ export const Revert = Schema.Struct({
   partID: Schema.String.pipe(optional),
   snapshot: Snapshot.ID.pipe(optional),
   files: Schema.Array(FileDiff.Info).pipe(optional),
+  /** The tree the staged revert produced, captured while the project location was already open. */
+  result: Snapshot.ID.pipe(optional),
 }).annotate({ identifier: "Session.Revert" })
+
+/**
+ * The state a committed revert can be undone from. `revert` is the pre-revert capture and
+ * `result` is the tree the revert produced, which is what an undo compares the workspace
+ * against before it overwrites anything.
+ */
+export interface RevertUndo extends Schema.Schema.Type<typeof RevertUndo> {}
+export const RevertUndo = Schema.Struct({
+  revert: Revert,
+  result: Snapshot.ID,
+}).annotate({ identifier: "Session.RevertUndo" })
 
 const FileDiffV1 = Schema.Struct({
   path: Schema.String,

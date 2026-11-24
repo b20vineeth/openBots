@@ -14,7 +14,7 @@ Open = confirmed against current source, not implemented. Partially reused = an 
 | QR-07 | Original prompt revision tracking | **Open** | `inbox.update`/`EditStash` cover queued rows only; delivered prompt has no revision chain |
 | QR-08 | Resume / Edit / Revert / Discard controls | **Open** | `queue-panel.tsx` handles pending rows; comment at :224 notes delivered work is unhandled |
 | QR-09 | External side-effect classification | **Open** | no reversibility model in tool metadata |
-| QR-10 | Undo task rollback | **Open** | `SessionRevert` has apply/clear only |
+| QR-10 | Undo task rollback | **Implemented** | committed revert keeps `session_revert_undo`; `session.revert.undo` refuses later edits and restores the pre-revert capture; real-file tests in `packages/core/test/session-revert.test.ts` |
 | QR-11 | Pause persistence after restart | **Open** | `execution/restart.ts:105` publishes `CONTINUE_AFTER_SERVER_RESTART` unconditionally |
 | QR-12 | Parent-child execution cancellation | **Partially reused** | interruption propagates through the Effect scope (subagent/tool/script cancellation exist); no test asserts a paused parent keeps a subagent from resuming work |
 
