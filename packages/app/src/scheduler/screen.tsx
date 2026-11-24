@@ -7,7 +7,7 @@ import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import { requireServerKey, schedulerHref } from "@/shell/routes/session"
 import { RunHistoryTable, ScheduleTable, SchedulerDashboard } from "./dashboard"
-import { statusOf, upcomingSchedules } from "./model"
+import { duplicateDraft, statusOf, upcomingSchedules, type Draft } from "./model"
 import { DialogSchedule } from "./schedule-dialog"
 
 type View = "dashboard" | "all" | "active" | "paused" | "upcoming" | "history"
@@ -134,13 +134,18 @@ export function SchedulerScreen() {
     }
   }
 
-  const openSchedule = (info?: ScheduleInfo) => {
+  const openSchedule = (info?: ScheduleInfo, draft?: Draft) => {
     const server = sdk()
     if (!server) return
     dialog.show(() => (
-      <DialogSchedule sdk={server} schedule={info} projects={projects()} onSaved={load} />
+      <DialogSchedule sdk={server} schedule={info} draft={draft} projects={projects()} onSaved={load} />
     ))
   }
+
+  const toggleEnabled = (info: ScheduleInfo) =>
+    void perform(`enabled:${info.id}`, (server) =>
+      server.api.schedule.update({ scheduleID: info.id, id: info.id, enabled: !info.enabled }),
+    )
 
   const openHistory = (info?: ScheduleInfo) => {
     if (!params.serverKey) return
@@ -236,6 +241,8 @@ export function SchedulerScreen() {
                     now={now()}
                     busy={busy()}
                     onEdit={(info) => openSchedule(info)}
+                    onDuplicate={(info) => openSchedule(undefined, duplicateDraft(info))}
+                    onToggleEnabled={toggleEnabled}
                     onRun={(info) =>
                       void perform(`run:${info.id}`, (server) => server.api.schedule.run({ scheduleID: info.id }))
                     }
@@ -296,6 +303,8 @@ export function SchedulerScreen() {
                     now={now()}
                     busy={busy()}
                     onEdit={(info) => openSchedule(info)}
+                    onDuplicate={(info) => openSchedule(undefined, duplicateDraft(info))}
+                    onToggleEnabled={toggleEnabled}
                     onRun={(info) =>
                       void perform(`run:${info.id}`, (server) => server.api.schedule.run({ scheduleID: info.id }))
                     }

@@ -5,7 +5,16 @@ import { useDialog } from "@openbots/ui/context/dialog"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@openbots/ui/dialog"
 import { Icon } from "@openbots/ui/icon"
 import type { ServerSDK } from "@/runtime/server/client"
-import { dirtyDraft, draftFields, draftFrom, emptyDraft, kindOf, parseModel, type Draft } from "./model"
+import {
+  dirtyDraft,
+  draftFields,
+  draftFrom,
+  emptyDraft,
+  kindOf,
+  parseModel,
+  scheduleTemplates,
+  type Draft,
+} from "./model"
 import "./schedule-dialog.css"
 
 const control =
@@ -268,6 +277,25 @@ export function DialogSchedule(props: {
               </Show>
 
               <Show when={draft().kind === "cron"}>
+                <label class="block sm:col-span-2">
+                  <span class={labelClass}>Common schedule</span>
+                  <select
+                    class={control}
+                    value={scheduleTemplates.find((template) => template.cron === draft().cron)?.id ?? ""}
+                    onChange={(event) => {
+                      const template = scheduleTemplates.find((item) => item.id === event.currentTarget.value)
+                      if (!template) return
+                      setDraft({ ...draft(), cron: template.cron })
+                    }}
+                  >
+                    <option value="">Custom cron expression</option>
+                    <For each={scheduleTemplates}>{(template) => <option value={template.id}>{template.label}</option>}</For>
+                  </select>
+                  <span class="mt-1 block text-[11px] text-v2-text-text-muted">
+                    Daily, weekly and monthly choices write a valid five-field expression.
+                  </span>
+                </label>
+
                 <label class="block sm:col-span-2">
                   <span class={labelClass}>Cron expression</span>
                   <input

@@ -2880,6 +2880,7 @@ export type ScheduleUpdateInput = {
   readonly everyMinutes?: number | null | undefined
   readonly cron?: string | null | undefined
   readonly timezone?: string | undefined
+  readonly enabled?: boolean | undefined
 }
 export type ScheduleUpdateOutput = Schedule.Info
 export type ScheduleUpdateOperation<E = never> = (input: ScheduleUpdateInput) => Effect.Effect<ScheduleUpdateOutput, E>

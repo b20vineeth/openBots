@@ -119,6 +119,7 @@ export const UpdateInput = Schema.Struct({
   everyMinutes: optional(Schema.NullOr(NonNegativeInt)),
   cron: optional(Schema.NullOr(Schema.String)),
   timezone: optional(Schema.String),
+  enabled: optional(Schema.Boolean),
 }).annotate({ identifier: "Schedule.UpdateInput" })
 export interface UpdateInput extends Schema.Schema.Type<typeof UpdateInput> {}
 
