@@ -236,7 +236,7 @@ Commands ran from the named package on Windows:
 | Planner, scheduler, delegation, context, history, lifecycle | `bun test test/planner.test.ts test/multi-agent-plan.test.ts test/task-scheduler.test.ts test/task-scheduler-lifecycle.test.ts test/tool-subagent.test.ts test/subagent-lifetime.test.ts test/task-history.test.ts test/task-control.test.ts test/task-context.test.ts` | 100 pass, 0 fail |
 | Model routing, fallback, transport, provider health, capability selection, delegation | `bun test src/model-routing.test.ts test/model-resolver.test.ts test/session-runner-fallback.test.ts test/session-runner-routing.test.ts test/session-model-transport.test.ts test/provider-health.test.ts test/capability-selection.test.ts test/tool-subagent.test.ts` | 154 pass, 0 fail |
 | Production Electron plan suite | `bun run test:e2e:plan` in `packages/desktop` | 10 pass, 0 fail; 41.6 s with the rebuilt renderer |
-| Production Electron agent management and history | `bun run test:e2e:settings` in `packages/desktop`, agent cases | 10 pass, 0 fail (create, edit, conflict, duplicate, enable/disable, delete, restart, recorded execution history) |
+| Production Electron agent management and history | `bun run test:e2e:settings` in `packages/desktop`, agent cases | 11 pass, 0 fail (9 agent-management cases plus 2 history cases: create, edit, conflict, duplicate, enable/disable, delete, restart, recorded execution history after restart) |
 | Full Settings suite | same command | 33 pass, 1 fail: `browser-settings.spec.ts` could not open the composer; browser work is separate from this package |
 | Lint and typecheck | `bun run check` from the repository root | 34/34 tasks successful, exit 0, 0 errors (anti-slop warnings remain non-fatal) |
 
@@ -268,7 +268,7 @@ row count, task text, status and timestamps are unchanged.
 | Sequential and dependency execution | VERIFIED | scheduler/session plan suites |
 | Parallel execution and resource limits | VERIFIED at scheduler level | `multi-agent-plan`, `concurrency`, scheduler suites |
 | Context/project isolation | VERIFIED at scheduler level | `task-context` and workspace-gate suites |
-| Agent history and restart persistence | VERIFIED | Electron agent-history cases, 10/10 agent settings cases |
+| Agent history and restart persistence | VERIFIED | 2 Electron agent-history cases and the 9 agent-management cases, all passing |
 | Cancellation and lifecycle | VERIFIED at scheduler level | `task-control`, `task-scheduler-lifecycle` |
 | Independent verification | VERIFIED as a specialist and evidence workflow | planner assignment + verification tests; no live provider |
 | Multi-provider selection and fallback | VERIFIED with fixtures | 154-test routing/fallback/transport batch |

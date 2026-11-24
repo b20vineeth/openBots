@@ -432,7 +432,7 @@ macOS are NOT TESTED.
 - **VERIFIED (Windows, this pass):** built-ins/catalogue/planner 42 pass; planner/scheduler/
   delegation/context/history/lifecycle 100 pass; model routing/fallback/transport/provider-health/
   capability selection/delegation 154 pass; production Electron plan suite 10 pass; Electron agent
-  management and history 10 pass; `bun run check` 34/34.
+  management and history 11 pass; `bun run check` 34/34.
 - **PARTIAL:** full Settings Electron run was 33 pass / 1 fail; the failure is
   `browser-settings.spec.ts` failing to open the composer and belongs to the separate browser work.
 - **NOT TESTED:** live paid providers and macOS (no host). Parallel execution, cancellation, project
