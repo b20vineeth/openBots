@@ -29,6 +29,17 @@ const UpdateInput = Schema.Struct({
 
 const DeleteInput = Schema.Struct({ path: Schema.String }).annotate({ identifier: "Skill.DeleteInput" })
 
+const ExportInput = Schema.Struct({
+  path: Schema.String,
+  destination: Schema.String,
+}).annotate({ identifier: "Skill.ExportInput" })
+
+const ExportResult = Schema.Struct({
+  name: Schema.String,
+  location: Schema.String,
+  files: Schema.Number,
+}).annotate({ identifier: "Skill.ExportResult" })
+
 const ImportSource = Schema.Union([
   Schema.Struct({ type: Schema.Literal("file"), path: Schema.String }),
   Schema.Struct({ type: Schema.Literal("folder"), path: Schema.String }),
@@ -168,6 +179,23 @@ export const SkillGroup = HttpApiGroup.make("server.skill")
           identifier: "skill.delete",
           summary: "Delete skill",
           description: "Delete an editable user-managed skill directory.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("skill.export", "/api/skill/export", {
+      query: LocationQuery,
+      payload: ExportInput,
+      success: ExportResult,
+      error: [InvalidRequestError, ConflictError, ForbiddenError, FileNotFoundError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "skill.export",
+          summary: "Export a skill",
+          description:
+            "Copy a discovered skill folder into a user-chosen destination so it can be imported again.",
         }),
       ),
   )

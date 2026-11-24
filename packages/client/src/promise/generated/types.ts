@@ -718,6 +718,8 @@ export type SkillOrigin = "builtin" | "global" | "project" | "external"
 
 export type SkillContent = { content: string; revision: string }
 
+export type SkillExportResult = { name: string; location: string; files: number }
+
 export type SkillImportInstalled = { description?: string | undefined; content: string; files: Array<string> }
 
 export type SkillImportInstalledSkill = { name: string; location: string }
@@ -11270,6 +11272,14 @@ export type SkillDeleteInput = {
 }
 
 export type SkillDeleteOutput = void
+
+export type SkillExportInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly path: { readonly path: string; readonly destination: string }["path"]
+  readonly destination: { readonly path: string; readonly destination: string }["destination"]
+}
+
+export type SkillExportOutput = SkillExportResult
 
 export type SkillImportPreviewInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
