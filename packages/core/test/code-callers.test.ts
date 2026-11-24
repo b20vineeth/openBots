@@ -106,6 +106,126 @@ public class UserController {
 `,
 }
 
+const impactFiles = {
+  "src/main/java/com/example/UserRepository.java": `package com.example;
+
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class UserRepository {
+  public String findById(String id) {
+    return id;
+  }
+}
+`,
+  "src/main/java/com/example/UserService.java": `package com.example;
+
+import com.example.UserRepository;
+import org.springframework.stereotype.Service;
+
+@Service
+public class UserService {
+  private final UserRepository repository;
+
+  public UserService(UserRepository repository) {
+    this.repository = repository;
+  }
+
+  public String load(String id) {
+    return repository.findById(id);
+  }
+}
+`,
+  "src/main/java/com/example/UserController.java": `package com.example;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+  private final UserService service;
+
+  public UserController(UserService service) {
+    this.service = service;
+  }
+
+  @GetMapping("/{id}")
+  public String get(String id) {
+    return service.load(id);
+  }
+}
+`,
+  "src/test/java/com/example/UserServiceTest.java": `package com.example;
+
+import com.example.UserService;
+
+public class UserServiceTest {
+  public String testLoad(UserService service) {
+    return service.load("1");
+  }
+}
+`,
+}
+
+describe("code impact", () => {
+  test("classifies direct callers, indirect callers, tests and Spring endpoints", async () => {
+    const result = await withProject({
+      files: impactFiles,
+      body: ({ index, projectID, directory }) =>
+        Effect.gen(function* () {
+          yield* index.indexProject({ projectID, directory })
+          return yield* index.analyzeImpact({
+            projectID,
+            directory,
+            name: "UserRepository.findById",
+            depth: 2,
+          })
+        }),
+    })
+
+    expect(result.indexed).toBe(true)
+    expect(result.target?.qualifiedName).toBe("UserRepository.findById")
+    expect(result.direct.map((item) => item.symbol?.qualifiedName)).toEqual(["UserService.load"])
+    expect(result.direct[0]?.classification).toBe("directly-affected")
+    expect(result.indirect.map((item) => item.symbol?.qualifiedName)).toEqual(["UserController.get"])
+    expect(result.indirect[0]?.classification).toBe("indirectly-affected")
+    expect(result.tests.map((item) => item.symbol?.qualifiedName)).toEqual(["UserServiceTest.testLoad"])
+    expect(result.tests[0]?.classification).toBe("requires-runtime-verification")
+    expect(result.endpoints).toContainEqual(
+      expect.objectContaining({
+        handler: "UserController.get",
+        httpMethod: "GET",
+        route: "/api/users/{id}",
+        depth: 2,
+      }),
+    )
+    expect(result.imports.map((item) => item.path)).toContain("src/main/java/com/example/UserService.java")
+    expect(result.unresolved).toBe(0)
+    expect(result.truncated).toBe(false)
+    expect(result.note).toContain("not an execution trace")
+  })
+
+  test("returns no impact for an unknown declaration instead of guessing", async () => {
+    const result = await withProject({
+      files: impactFiles,
+      body: ({ index, projectID, directory }) =>
+        Effect.gen(function* () {
+          yield* index.indexProject({ projectID, directory })
+          return yield* index.analyzeImpact({ projectID, directory, name: "UserRepository.deleteEverything" })
+        }),
+    })
+
+    expect(result.target).toBeUndefined()
+    expect(result.direct).toEqual([])
+    expect(result.indirect).toEqual([])
+    expect(result.tests).toEqual([])
+    expect(result.endpoints).toEqual([])
+    expect(result.note).toContain("No indexed definition")
+  })
+})
+
 describe("code callers", () => {
   test("lists the method that calls a declaration directly", async () => {
     const result = await withProject({

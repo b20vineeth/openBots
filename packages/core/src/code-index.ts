@@ -56,6 +56,9 @@ export interface Interface {
   readonly findCallers: (
     input: CodeIndexSchema.FindCallersInput,
   ) => Effect.Effect<CodeIndexSchema.CallerResult, CodeIndexSchema.Error>
+  readonly analyzeImpact: (
+    input: CodeIndexSchema.FindCallersInput,
+  ) => Effect.Effect<CodeIndexSchema.ImpactResult, CodeIndexSchema.Error>
   readonly getIndexStatus: (input: CodeIndexSchema.StatusInput) => Effect.Effect<CodeIndexSchema.Status, CodeIndexSchema.Error>
   readonly rebuildIndex: (
     input: CodeIndexSchema.IndexProjectInput,
@@ -970,6 +973,104 @@ const layer = Layer.effect(
       } satisfies CodeIndexSchema.CallerResult
     })
 
+    /**
+     * Groups confirmed call and reference evidence by impact class. Tests and Spring endpoints are
+     * surfaced separately so a caller list cannot be mistaken for a runtime trace or proof that a
+     * test covers the change.
+     */
+    const analyzeImpact = Effect.fn("CodeIndex.analyzeImpact")(function* (
+      input: CodeIndexSchema.FindCallersInput,
+    ) {
+      const depth = Math.min(Math.max(1, input.depth ?? 2), 4)
+      const limit = Math.min(Math.max(1, input.limit ?? 100), 500)
+      const callers = yield* findCallers({ ...input, depth, limit })
+      const references = yield* findReferences({ ...input, limit })
+      if (callers.target === undefined)
+        return {
+          indexed: callers.indexed,
+          direct: [],
+          indirect: [],
+          potential: [],
+          tests: [],
+          endpoints: [],
+          imports: references.imports,
+          unresolved: references.unresolved,
+          depth,
+          truncated: callers.truncated,
+          note:
+            references.note ??
+            `No indexed definition of "${input.name}" was found. No impact is inferred from a name alone.`,
+        } satisfies CodeIndexSchema.ImpactResult
+
+      const callerKeys = new Set(
+        callers.callers.map((caller) => `${caller.path}:${caller.callSite.line}:${caller.callSite.column}`),
+      )
+      const toNode = (
+        caller: CodeIndexSchema.CallerNode,
+        classification: CodeIndexSchema.ImpactClassification,
+      ): CodeIndexSchema.ImpactNode => ({
+        ...(caller.symbol === undefined ? {} : { symbol: caller.symbol }),
+        path: caller.path,
+        line: caller.line,
+        column: caller.column,
+        depth: caller.depth,
+        classification,
+        reason: "caller",
+        callSite: caller.callSite,
+      })
+      const isTest = (caller: CodeIndexSchema.CallerNode) =>
+        /(^|\/)(?:src\/test|test|tests)(\/|$)/.test(caller.path) ||
+        /(?:Test|Tests|IT)\.(?:java|kt|cs)$/.test(caller.path) ||
+        /\.(?:test|spec)\.(?:[cm]?[jt]sx?|py)$/.test(caller.path)
+      const tests = callers.callers.filter(isTest).map((caller) => toNode(caller, "requires-runtime-verification"))
+      const direct = callers.callers
+        .filter((caller) => !isTest(caller) && caller.depth === 1)
+        .map((caller) => toNode(caller, "directly-affected"))
+      const indirect = callers.callers
+        .filter((caller) => !isTest(caller) && caller.depth > 1)
+        .map((caller) => toNode(caller, "indirectly-affected"))
+      const potential = references.references
+        .filter((reference) => !callerKeys.has(`${reference.path}:${reference.line}:${reference.column}`))
+        .slice(0, limit)
+        .map(
+          (reference): CodeIndexSchema.ImpactNode => ({
+            path: reference.path,
+            line: reference.line,
+            column: reference.column,
+            depth: 0,
+            classification: "potentially-affected",
+            reason: "reference",
+          }),
+        )
+      const endpoints = [
+        ...callers.callers.flatMap((caller) => endpointsOf(caller.symbol, caller.depth)),
+        ...endpointsOf(callers.target, 0),
+      ].filter(
+        (endpoint, index, all) =>
+          all.findIndex(
+            (candidate) =>
+              candidate.handler === endpoint.handler &&
+              candidate.httpMethod === endpoint.httpMethod &&
+              candidate.route === endpoint.route,
+          ) === index,
+      )
+      return {
+        indexed: callers.indexed,
+        target: callers.target,
+        direct,
+        indirect,
+        potential,
+        tests,
+        endpoints,
+        imports: references.imports,
+        unresolved: references.unresolved,
+        depth,
+        truncated: callers.truncated,
+        note:
+          "Impact is built only from references that resolve through an import or the enclosing scope. Direct and indirect callers, test call sites, Spring endpoints and non-call references are classified separately. Reflection, dependency-injection containers, proxies, dynamic dispatch and runtime configuration are not resolved; this is not an execution trace and tests still need to run.",
+      } satisfies CodeIndexSchema.ImpactResult
+    })
+
     const getIndexStatus = Effect.fn("CodeIndex.getIndexStatus")(function* (input: CodeIndexSchema.StatusInput) {
       const directory = yield* authorize(input.projectID, input.directory)
       const meta = yield* metaRow(input.projectID)
@@ -1126,6 +1227,7 @@ const layer = Layer.effect(
       findImports,
       findReferences,
       findCallers,
+      analyzeImpact,
       getIndexStatus,
       rebuildIndex,
       cancelIndexing,
@@ -1136,6 +1238,27 @@ const layer = Layer.effect(
 )
 
 export const node = makeGlobalNode({ service: Service, layer, deps: [Database.node, FSUtil.node, Watcher.node] })
+
+function endpointsOf(
+  symbol: CodeIndexSchema.SymbolRecord | undefined,
+  depth: number,
+): CodeIndexSchema.ImpactEndpoint[] {
+  const framework = symbol?.framework
+  if (symbol === undefined || framework?.framework !== "spring-boot") return []
+  return (framework.endpoints ?? []).map((endpoint) => ({
+    path: symbol.filePath,
+    line: symbol.line,
+    handler: symbol.qualifiedName,
+    className: symbol.qualifiedName.includes(".")
+      ? symbol.qualifiedName.slice(0, symbol.qualifiedName.lastIndexOf("."))
+      : symbol.qualifiedName,
+    annotation: `@${endpoint.annotation}`,
+    httpMethod: endpoint.httpMethod,
+    ...(endpoint.path === undefined ? {} : { route: endpoint.path }),
+    resolved: endpoint.resolved,
+    depth,
+  }))
+}
 
 function relativePath(directory: string, absolute: string) {
   const relative = path.relative(directory, absolute)
