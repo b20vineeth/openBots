@@ -2379,6 +2379,7 @@ export function make(options: ClientOptions) {
               everyMinutes: input["everyMinutes"],
               cron: input["cron"],
               timezone: input["timezone"],
+              enabled: input["enabled"],
             },
             successStatus: 200,
             declaredStatuses: [400, 401],

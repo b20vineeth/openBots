@@ -101,8 +101,10 @@ export function SchedulerDashboard(props: {
   now: number
   busy?: string
   onEdit: (info: ScheduleInfo) => void
+  onDuplicate: (info: ScheduleInfo) => void
   onRun: (info: ScheduleInfo) => void
   onToggle: (info: ScheduleInfo) => void
+  onToggleEnabled: (info: ScheduleInfo) => void
   onDelete: (info: ScheduleInfo) => void
   onHistory: (info?: ScheduleInfo) => void
   onRetry: (run: ScheduleRun) => void
@@ -218,8 +220,10 @@ export function SchedulerDashboard(props: {
           now={props.now}
           busy={props.busy}
           onEdit={props.onEdit}
+          onDuplicate={props.onDuplicate}
           onRun={props.onRun}
           onToggle={props.onToggle}
+          onToggleEnabled={props.onToggleEnabled}
           onDelete={props.onDelete}
           onHistory={props.onHistory}
         />
@@ -326,8 +330,10 @@ export function ScheduleTable(props: {
   now: number
   busy?: string
   onEdit: (info: ScheduleInfo) => void
+  onDuplicate: (info: ScheduleInfo) => void
   onRun: (info: ScheduleInfo) => void
   onToggle: (info: ScheduleInfo) => void
+  onToggleEnabled: (info: ScheduleInfo) => void
   onDelete: (info: ScheduleInfo) => void
   onHistory: (info: ScheduleInfo) => void
 }) {
@@ -396,7 +402,14 @@ export function ScheduleTable(props: {
                       />
                       <Menu.Portal>
                         <Menu.Content>
+                          <Menu.Item onSelect={() => props.onDuplicate(info)}>Duplicate</Menu.Item>
+                          <Show when={statusOf(info) === "disabled"}>
+                            <Show when={info.kind !== "once" || (info.at !== undefined && info.at > props.now)}>
+                              <Menu.Item onSelect={() => props.onToggleEnabled(info)}>Enable</Menu.Item>
+                            </Show>
+                          </Show>
                           <Show when={statusOf(info) !== "disabled"}>
+                            <Menu.Item onSelect={() => props.onToggleEnabled(info)}>Disable</Menu.Item>
                             <Menu.Item onSelect={() => props.onToggle(info)}>
                               {statusOf(info) === "paused" ? "Resume" : "Pause"}
                             </Menu.Item>

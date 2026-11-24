@@ -1861,6 +1861,7 @@ const EndpointScheduleUpdate = (raw: RawClient["server.schedule"]) => (input: Sc
         everyMinutes: input["everyMinutes"],
         cron: input["cron"],
         timezone: input["timezone"],
+        enabled: input["enabled"],
       },
     }).pipe(
       Effect.mapError(mapClientError),

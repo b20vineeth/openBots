@@ -201,6 +201,21 @@ export const draftFrom = (info: ScheduleInfo): Draft => ({
   timezone: info.timezone,
 })
 
+/** A copy is a new unsaved schedule: it keeps the cadence and target, but not the server identity or history. */
+export const duplicateDraft = (info: ScheduleInfo): Draft => ({
+  ...draftFrom(info),
+  id: undefined,
+  title: `${info.title} copy`,
+})
+
+/** Common wall-clock schedules use the same cron engine; these only seed a valid expression. */
+export const scheduleTemplates = [
+  { id: "daily", label: "Every day at 09:00", cron: "0 9 * * *" },
+  { id: "weekdays", label: "Every weekday at 09:00", cron: "0 9 * * 1-5" },
+  { id: "weekly", label: "Every Monday at 09:00", cron: "0 9 * * 1" },
+  { id: "monthly", label: "First day of each month at 09:00", cron: "0 9 1 * *" },
+] as const
+
 /**
  * The fields every draft sends. Optional kind fields are omitted rather than sent empty, so switching a
  * schedule from interval to cron cannot leave a stale interval behind.
