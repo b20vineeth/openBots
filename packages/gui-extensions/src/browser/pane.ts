@@ -1,6 +1,7 @@
 import { NodeHttpClient } from "@effect/platform-node"
 import { Browser } from "@openbots/plugin-browser/rpc"
 import { OpenCode } from "@openbots/client/effect"
+import { Desktop } from "@openbots/schema/desktop"
 import { SessionID } from "@openbots/schema/session-id"
 import electron, { type BrowserWindow } from "electron"
 import { Deferred, Effect, ManagedRuntime, Queue, Schedule, Schema, Stream } from "effect"
@@ -222,6 +223,33 @@ export function createBrowserPane(input: {
 
             const attachment = { sessionID, connectionID: crypto.randomUUID() }
             const rpc = client.rpc(Browser.Definition)
+            // The application-capture bridge is attached with the pane: it is the only process that
+            // owns this window, and a capture request can only ever reach a window this attachment
+            // already authorized. Without it a tool would be offered with no desktop to answer.
+            const desktopAttachment = { sessionID, connectionID: crypto.randomUUID() }
+            const desktopRpc = client.rpc(Desktop.Definition)
+
+            const captureWindow = (requestID: string) =>
+              desktopRpc.request({ ...desktopAttachment, requestID }, options).pipe(
+                Effect.flatMap((capture) => Effect.promise(() => captureApplication(entry.win, capture))),
+                Effect.flatMap((outcome) =>
+                  desktopRpc.result(
+                    {
+                      ...desktopAttachment,
+                      requestID,
+                      outcome: Schema.encodeSync(Desktop.Outcome)(outcome),
+                    },
+                    options,
+                  ),
+                ),
+                Effect.catchCause((cause) => Effect.logWarning("Desktop capture failed", cause)),
+              )
+
+            yield* Effect.forkScoped(
+              desktopRpc.attach({ ...desktopAttachment, version: 1 }, options).pipe(
+                Effect.catchCause((cause) => Effect.logWarning("Desktop capture attachment failed", cause)),
+              ),
+            )
             entry.control = (state, tabID) =>
               runtime.runPromise(rpc.ownership({ ...attachment, state, ...(tabID ? { tabID } : {}) }))
             entry.network = yield* createBrowserNetwork({
@@ -271,6 +299,20 @@ export function createBrowserPane(input: {
                 Effect.gen(function* () {
                   if (event.type === "server.connected") {
                     yield* Deferred.succeed(connected, undefined)
+
+                    return
+                  }
+
+                  if (
+                    event.type === "rpc.experimental.desktop.control" &&
+                    event.data.connectionID === desktopAttachment.connectionID
+                  ) {
+                    const message = yield* Schema.decodeUnknownEffect(Desktop.Control)(event.data).pipe(
+                      Effect.catchCause(() => Effect.succeed({ type: "attached" as const, connectionID: desktopAttachment.connectionID })),
+                    )
+
+                    if (message.type === "request")
+                      yield* captureWindow(message.requestID).pipe(Effect.forkScoped)
 
                     return
                   }
@@ -724,6 +766,52 @@ export function createBrowserPane(input: {
     return page
   }
 
+  /**
+   * Answers one application-capture request with the window this pane owns.
+   *
+   * Electron's trusted `capturePage` is used instead of an OS screen grab, so a request cannot reach
+   * another application, the desktop or a window this attachment was not registered for.
+   */
+  async function captureApplication(win: BrowserWindow, capture: Desktop.Capture): Promise<Desktop.Outcome> {
+    if (win.isDestroyed() || win.webContents.isDestroyed())
+      return {
+        type: "failure",
+        code: "window.destroyed",
+        message: "The application window was closed before it could be captured.",
+      }
+
+    if (capture.windowID !== undefined && capture.windowID !== win.id)
+      return {
+        type: "failure",
+        code: "window.invalid",
+        message: "That window does not belong to this conversation's desktop attachment.",
+      }
+
+    try {
+      const image = await win.webContents.capturePage(undefined, { stayHidden: true, stayAwake: true })
+      const png = new Uint8Array(image.toPNG())
+      const size = pngSize(png)
+
+      if (!size)
+        return { type: "failure", code: "capture.invalid", message: "The application window returned no PNG image." }
+
+      return {
+        type: "success",
+        png,
+        width: size.width,
+        height: size.height,
+        capturedAt: Date.now(),
+        presented: win.isVisible() && !win.isMinimized(),
+      }
+    } catch (error) {
+      return {
+        type: "failure",
+        code: "window.capture_failed",
+        message: `The application window could not be captured: ${error instanceof Error ? error.message : String(error)}`,
+      }
+    }
+  }
+
   async function execute(entry: Entry, command: Browser.Command, signal: AbortSignal) {
     const action = command.action
 
@@ -791,4 +879,14 @@ export function createBrowserPane(input: {
     publishState(entry)
     report(entry, { type: "focus", tabID })
   }
+}
+
+/** Dimensions from a PNG's IHDR chunk, matching the bytes the tool will validate. */
+function pngSize(bytes: Uint8Array) {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+  if (bytes.byteLength < 24 || signature.some((value, index) => bytes[index] !== value)) return
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
+  return { width: view.getUint32(16), height: view.getUint32(20) }
 }
