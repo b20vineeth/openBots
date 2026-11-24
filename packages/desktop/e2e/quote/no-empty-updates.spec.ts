@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import path from "node:path"
 import { createQuoteHarness } from "../quote/harness"
 import { createProviderFixture } from "../support/quote-provider"
 
@@ -18,7 +19,7 @@ test.beforeAll(async () => {
   await provider.start()
   harness = createQuoteHarness(provider)
   await harness.launch()
-  await harness.createProject(project)
+  await harness.createProjectAt(project, path.join(harness.backend.home, "projects", "empty-updates"))
 })
 
 test.afterAll(async () => {

@@ -27,7 +27,7 @@ export function Composer(props: {
 
   return (
     <div class="flex flex-col gap-3">
-      <ComposerQuotes />
+      <ComposerQuotes state={props.model.draft} />
       <ComposerEditor
         controller={props.model}
         borderUnderlay={props.borderUnderlay}

@@ -26,9 +26,12 @@ import { createComposerHistory } from "./history/store"
 import { createComposerSubmit } from "./submit"
 import { useAttachmentDestination } from "./attachments/destination"
 import { parseClientSlashCommand } from "./client-slash-command"
+import type { ComposerStateTarget } from "./submission-state"
 
 export type ComposerModel = ComposerEditorModel & {
   readonly model: ComposerControls["model"]
+  /** The prompt draft this editor writes, exposed so every part of the composer reads one scope. */
+  readonly draft: ComposerStateTarget
 }
 
 const sendFailedTitle = {
@@ -440,6 +443,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
   })
 
   Object.defineProperty(controller, "model", { get: () => adapter.controls().model })
+  Object.defineProperty(controller, "draft", { get: () => prompt })
 
   command.register("composer-editor", () => [
     {

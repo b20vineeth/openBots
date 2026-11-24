@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import path from "node:path"
 import { createProviderFixture } from "../support/quote-provider"
 import { createQuoteHarness, type QuoteHarness, type SessionMessageView } from "./harness"
 
@@ -103,6 +104,9 @@ const sendButton = () => page().locator('[data-action="composer-submit"]')
 
 const activeComponent = () => page().evaluate(() => document.activeElement?.getAttribute("data-component") ?? "")
 
+const projectDirectory = (name: string) =>
+  path.join(harness.backend.home, "projects", name.toLowerCase().replaceAll(" ", "-"))
+
 const messageText = (message: SessionMessageView) =>
   message.text ??
   (message.content ?? []).flatMap((part) => (part.type === "text" && part.text ? [part.text] : [])).join("\n")
@@ -131,7 +135,7 @@ const sourceText = "How does the payment API charge a card?"
 
 test("OB33-E2E-01 Quote adds a composer reference without sending", async () => {
   project = `Quote composer ${++sequence}`
-  await harness.createProject(project)
+  await harness.createProjectAt(project, projectDirectory(project))
   provider.setChat("Quote source recorded.")
   sourceSession = await harness.ask(project, sourceText)
 
@@ -201,7 +205,7 @@ test("OB33-E2E-09 a sentence quote sends only the selected excerpt with its sour
   const answerText = "The API validates every request. Validation rejects blank names."
   provider.setChat(answerText)
   const excerptProject = `Quote excerpt ${++sequence}`
-  await harness.createProject(excerptProject)
+  await harness.createProjectAt(excerptProject, projectDirectory(excerptProject))
   const session = await harness.ask(excerptProject, "Explain validation in the Employee API")
   const answer = (await harness.messages(session)).find(
     (message) => message.type === "assistant" && messageText(message).includes("Validation rejects blank names."),
@@ -363,7 +367,7 @@ test("OB33-E2E-07 quotes are authorized per project and allowed across sessions 
   const quote = { sessionID: injectionSession, messageID: source.id, role: "user", text: source.text }
 
   const otherProject = `Quote isolation ${++sequence}`
-  await harness.createProject(otherProject)
+  await harness.createProjectAt(otherProject, projectDirectory(otherProject))
   const otherSession = await harness.openNewSession(otherProject)
 
   const cross = await harness.client().post(`/api/session/${otherSession}/prompt`, {

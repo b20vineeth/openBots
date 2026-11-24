@@ -173,6 +173,7 @@ function createPromptController(input: {
     controller: {
       ...interaction,
       model: { selection: modelSelection, paid: true, loading: false },
+      draft: createMemoryComposerState().capture(),
     } satisfies ComposerModel,
     setValue(value: string) {
       draft[1]("prompt", [{ type: "text", content: value, start: 0, end: value.length }])

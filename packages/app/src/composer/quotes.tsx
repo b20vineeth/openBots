@@ -1,6 +1,6 @@
 import { For, Show, createMemo, createSignal } from "solid-js"
-import { useComposerState } from "./persistence"
 import { quoteAuthor, quoteKey, removeQuote } from "./quote-model"
+import type { ComposerStateTarget } from "./submission-state"
 import type { QuotePart } from "./state"
 import "./quotes.css"
 
@@ -13,23 +13,23 @@ const QUOTE_PREVIEW_CHARS = 220
  * so it renders even when the message it came from has files that are no longer available. Each card
  * is removable on its own; the rest of the draft is never touched.
  */
-export function ComposerQuotes() {
-  const composer = useComposerState()
+export function ComposerQuotes(props: { state: ComposerStateTarget }) {
   const [expanded, setExpanded] = createSignal<Record<string, boolean>>({})
-  const quotes = createMemo(() => composer.current().filter((part): part is QuotePart => part.type === "quote"))
+  // The cards belong to the draft the editor is editing, not to a route-scoped draft that can lag a tab switch.
+  const quotes = createMemo(() => props.state.current().filter((part): part is QuotePart => part.type === "quote"))
 
   const focusEditor = () =>
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-component="composer-editor"]')?.focus())
 
   const remove = (quote: QuotePart) => {
-    composer.set(removeQuote(composer.current(), quote), composer.cursor())
+    props.state.set(removeQuote(props.state.current(), quote), props.state.cursor())
     focusEditor()
   }
 
   const clear = () => {
-    composer.set(
-      composer.current().filter((part) => part.type !== "quote"),
-      composer.cursor(),
+    props.state.set(
+      props.state.current().filter((part) => part.type !== "quote"),
+      props.state.cursor(),
     )
     focusEditor()
   }
