@@ -36,6 +36,7 @@ import type { Model } from "@openbots/schema/model"
 import type { SessionError } from "@openbots/schema/session-error"
 import { MAX_STEPS_PROMPT } from "./max-steps.js"
 import { ProjectV2 } from "../../project-v2.js"
+import { ContextOrchestrator } from "../../context-orchestrator.js"
 import { projectFolderParts } from "./project-folders-prompt.js"
 
 const CONTINUE_AFTER_INCOMPLETE_STREAM =
@@ -57,6 +58,7 @@ const layer = Layer.effect(
     const plugins = yield* Plugin.Service
     const title = yield* SessionTitle.Service
     const projects = yield* ProjectV2.Service
+    const retrieval = yield* ContextOrchestrator.Service
     const steps = yield* SessionStep.make
     // Title generation starts once input is visible and must not delay model execution.
     const titles = yield* FiberMap.make<SessionSchema.ID, void, never>()
@@ -225,6 +227,12 @@ const layer = Layer.effect(
         messages: input.loaded.messages,
       })
       const projectInstructions = input.project?.instructions?.slice(0, 8_000)
+      // Automatic retrieval uses the admitted user request and the Session's trusted project identity.
+      // It runs for the primary request only: compaction, titles and auxiliary generation stay lean.
+      const request = input.loaded.messages.findLast((message) => message.type === "user")
+      const retrieved = request
+        ? yield* retrieval.retrieve({ text: request.text, projectID: input.loaded.session.projectV2ID })
+        : undefined
       return yield* context.request.primary({
         session: input.loaded.session,
         agent: input.loaded.agent.id,
@@ -232,6 +240,7 @@ const layer = Layer.effect(
         tools: input.loaded.tools,
         system: [
           ...transcript.system,
+          ...(retrieved?.text ? [SystemPart.make(retrieved.text)] : []),
           ...(projectInstructions
             ? [SystemPart.make(`<project_instructions>\n${projectInstructions}\n</project_instructions>`)]
             : []),
@@ -494,5 +503,6 @@ export const node = makeLocationNode({
     ToolOutput.node,
     Database.node,
     ProjectV2.node,
+    ContextOrchestrator.node,
   ],
 })
