@@ -192,7 +192,7 @@ test("production Settings manages extensions and reports the execution boundary"
 
   const artifacts = path.join(import.meta.dirname, "artifacts")
   mkdirSync(artifacts, { recursive: true })
-  await page.screenshot({ path: path.join(artifacts, "extensions-settings-production.png") })
+  await page.screenshot({ path: path.join(artifacts, "extensions-settings-production.png"), fullPage: true })
 })
 
 test("no renderer reported a context-provider error", () => {
