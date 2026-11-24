@@ -199,6 +199,31 @@ pre-existing: this branch changes no file in that package (`git diff --stat orig
 packages/gui-extensions` is empty). They are not counted as WP-FIX-03 verification and are not reported as
 fixed; investigating the built-in Memory page is outside this work package.
 
+## 8b. `bun run verify:local` — FAILED (4 of 12 stages)
+
+The repository's CI mirror was run on this branch after the commits above.
+
+| Step | Status | Cause |
+|---|---|---|
+| environment | FAILED | `bun script/environment-doctor.ts` exits 1; host preflight, not this change |
+| lint-changed | FAILED | anti-slop diagnostics in two files this branch edited — see below |
+| unit-tests | FAILED | `@openbots/schema` 3 failures; `git diff origin/main...HEAD -- packages/schema` is empty |
+| security-suite | FAILED | 503 cases, 1 failure in the `mcp` group; the same file passes alone (71 pass / 1 skip / 0 fail), so it is order-dependent in the suite |
+
+Passed: dependencies, lint (full repo), typecheck-tsc, integration (3/3), isolation, search, and the other security groups.
+
+### `lint-changed` is pre-existing anti-slop debt in the files this branch touched
+
+The gate lints a whole file as soon as a branch touches it. Running `bunx oxlint` on the **`origin/main`
+copy** of the two edited runtime files already reports **55 diagnostics** (12 `no-unknown-parameters`,
+34 `require-readable-spacing`, 3 `no-runtime-typeof`, 1 each of `no-unknown-returns`,
+`no-conditional-empty-object-spread`, `require-safety-comment-for-type-assertion`,
+`no-unsafe-dictionary-type`, 2 `no-manual-tag-comparison`). The branch reduced the total to 57 in those
+two files by making both added test files clean and rewriting the one conditional spread; the remainder is
+pre-existing code that would need a separate typing refactor (parsing operation parameters into named
+domain types at the host boundary) to clear. That refactor is not part of this work package, so the step is
+reported as failing rather than suppressed.
+
 ## 9. Remaining blockers (not defects in this change)
 
 1. **Production Electron extension E2E** — no harness exists; scenarios A–E of WP-FIX-03 are NOT TESTED.
@@ -209,6 +234,9 @@ fixed; investigating the built-in Memory page is outside this work package.
 5. **GitHub Actions** — still fails at job start on the account payment/spending-limit condition; local
    results above are unaffected but CI cannot corroborate them.
 6. **Smart App Control** — not exercised; no Windows security control was disabled.
+7. **`lint-changed`** — blocked on pre-existing anti-slop debt in the two edited runtime files (§8b); a
+   separate typing refactor clears it.
+8. **`@openbots/schema` unit failures** — 3 pre-existing failures in a package this branch does not touch.
 
 ## 10. Storage
 
