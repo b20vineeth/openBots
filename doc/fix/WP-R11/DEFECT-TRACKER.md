@@ -1,5 +1,72 @@
 # WP-R11 — defect tracker
 
+## Current integration pass (2026-11-24)
+
+Baseline `origin/main@9c1add58`, integration branch `feature/OB-r11-integration`, repair head `23165ba9`.
+The entries below are current. The older `8a5c2039` section further down is retained as historical evidence.
+
+### D-R11-05 — quote draft appears in the wrong conversation (P0, OPEN)
+
+- **Module:** Advanced Chat Navigation / OB-33 composer quote persistence.
+- **Reproduction:** `packages/desktop`: `bunx playwright test --config e2e/quote/playwright.config.ts`.
+  `OB33-E2E-05` adds a quote to the injection conversation, types `Draft with quote`, opens the source
+  conversation, and waits for `[data-component="composer-quotes"]` to have count 0.
+- **Expected:** the source conversation keeps its own empty draft; only the injection conversation carries the
+  quote.
+- **Actual:** a quote card for the source conversation's own user message appears asynchronously, while the
+  injection conversation also holds the correct quote. The error counts 1 quote group for 30 s.
+- **Evidence:** `packages/desktop/e2e/quote/artifacts/results/quote-OB33-E2E-05-a-quoted-b6e40--chat-switching-and-restart/`
+  (`error-context.md`, `test-failed-1.png`); `R11-WINDOWS-REGRESSION.md`.
+- **Correction attempted:** quote cards now read the editor's active draft; quote insertion captures the source
+  session's draft explicitly; composer/story fixtures were updated. Unit 182/182 and typecheck pass, but the
+  scenario still fails.
+- **Remaining risk:** a user can be shown a quote draft that belongs to another conversation. Not a demonstrated
+  authorization bypass, but a P0 navigation/data-scope defect.
+
+### D-R11-06 — quote fixtures bypassed project roots (RESOLVED)
+
+- **Class:** test infrastructure. Projects created without a root correctly block the composer with
+  `Project Folder Required`, so three quote specs never reached their assertions.
+- **Correction:** `createProjectAt(name, directory)` with a real temporary root in `quote.spec.ts`,
+  `code-block.spec.ts` and `no-empty-updates.spec.ts`.
+- **Verification:** the suites now reach the composer; 9 quote tests pass.
+
+### D-R11-07 — pre-existing session-runner failures (P1, OPEN)
+
+- Eight `packages/core` `session-runner` failures remain after the integration repair: `"cancelled"` vs
+  `"aborted"` error types and injected capability context. They exist on the baseline; no assertion was weakened.
+
+### D-R11-08 — merged log tool missing from inventory (RESOLVED)
+
+- `code_log_analyze` was added to both expected lists in `packages/core/test/location-layer.test.ts`.
+  Verification: 16 pass, 5 skip, 0 fail.
+
+### D-R11-09 — stale generated client (RESOLVED)
+
+- `bun run generate` in `packages/client` after Protocol/HttpApi merges; one generated type line committed.
+  `check:generated` passes and root check is 34/34.
+
+### D-R11-10 — quote scope read a lagging route composer (PARTIAL)
+
+- Quote cards now consume the active editor draft and insertion addresses the session explicitly. The unit layer
+  and typecheck pass; D-R11-05 still reproduces end-to-end.
+
+### D-R11-11 — quote navigation helper could report the previous conversation (RESOLVED IN TEST)
+
+- `openConversation` now asserts the header title after the click. No production behaviour was changed for this.
+
+### Blocked gates carried forward
+
+- EXT-08 real project-scoped permission workflow and EXT-15 installed renderer: **BLOCKED**.
+- AppContainer confinement launcher absent; build/test/script execution fails closed: **BLOCKED**.
+- Background scheduler execution with the application closed, notifications, checkpoints/revert, production
+  document/artifact generation, Java semantic analysis, performance/soak, macOS: **BLOCKED / NOT RUN**.
+- GitHub Actions fails at job start on the account payment/spending-limit condition: **BLOCKED**.
+
+---
+
+## Historical candidate `8a5c2039`
+
 Candidate `8a5c2039` (unmodified `origin/main`), Windows 11 x64, 2026-11-23. Every entry was reproduced on this
 candidate. Severity uses §38. "Class" separates a product defect from an environment limitation so a release
 decision cannot hide one inside the other.

@@ -1,0 +1,87 @@
+# WP-R11 — consolidated feature inventory
+
+Baseline: `origin/main@9c1add58f7d4e9a2fa9838df1b34208df380ae2e`.
+Integration branch: `feature/OB-r11-integration`, repair head `23165ba9091de4320f7364551bf8979b39788480`.
+Platform: Windows 11 x64. macOS: **BLOCKED** (no host).
+
+Status meanings: `VERIFIED` has executed evidence from the named suite or production flow; `PARTIAL` has some
+implemented and executed surface but a required path is unverified; `IMPLEMENTED BUT NOT VERIFIED` has source
+only; `BLOCKED` has a named external or platform dependency; `NOT IMPLEMENTED` / `DEFERRED` are P1 gaps.
+
+The request lists 57 rows but the supplied table contains 58; this inventory keeps all 58 so nothing is dropped.
+
+| # | Feature area | Priority | Implementation | Integration | Windows | macOS | Final status |
+|---|---|---|---|---|---|---|---|
+| 1 | Application Startup | P0 | Main + R11 | Yes | Lifecycle 2/2 | BLOCKED | VERIFIED (Windows production) |
+| 2 | Project Management | P0 | Main | Yes | Create/open/switch in E2E | BLOCKED | PARTIAL |
+| 3 | Workspace Security | P0 | Main | Yes | Folder-required dialog; no traversal suite | BLOCKED | PARTIAL |
+| 4 | Chat Management | P0 | Main | Yes | Quote suite; long-chat not measured | BLOCKED | PARTIAL |
+| 5 | Advanced Chat Navigation (OB-33) | P0 | Main | Yes | 9/15 quote tests pass; E2E-05 fails | BLOCKED | PARTIAL / FAILED scenario |
+| 6 | Provider Management | P0 | Main | Yes | Fixture provider only | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 7 | Model Selector | P0 | Main | Yes | Fixture model label observed | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 8 | Multi-Agent Runtime | P0 | PR #173 merged | Yes | No production E2E | BLOCKED | PARTIAL |
+| 9 | Agent Management | P0 | PR #173 merged | Yes | No production E2E | BLOCKED | PARTIAL |
+| 10 | Automatic To-Do | P0 | WP-R07 + PR #174 | Yes | Plan suite 10/10 | BLOCKED | VERIFIED (Windows production) |
+| 11 | Task Lifecycle | P0 | WP-R07 + PR #174 | Yes | Plan suite 10/10 | BLOCKED | VERIFIED (Windows production) |
+| 12 | Conversation Queue | P0 | WP-R07 + PR #174 | Yes | Plan/queue restart scenarios | BLOCKED | PARTIAL |
+| 13 | Checkpoints | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 14 | Selective Revert | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 15 | Undo Revert | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 16 | File Activity | P0 | Main + PR #174 | Yes | File Activity 5/5 | BLOCKED | VERIFIED (Windows production) |
+| 17 | Secure Extension Runtime | P0 | PR #171 | Yes | EXT-08/EXT-15 open | BLOCKED | BLOCKED |
+| 18 | Common Services SDK | P0 | PR #171 / WP-R08 | Yes | SDK unit surface only | BLOCKED | PARTIAL |
+| 19 | Extension Permissions | P0 | PR #171 | Yes | Settings boundary screen only | BLOCKED | BLOCKED |
+| 20 | Extension Renderer | P0 | PR #171 | Yes | Installed renderer unsupported | BLOCKED | BLOCKED |
+| 21 | OB-ENV | P0 | Main | Yes | Unit environment tests only | BLOCKED | PARTIAL |
+| 22 | Skills Management | P0 | PR #175 merged | Yes | Scheduler/skill export tests | BLOCKED | PARTIAL |
+| 23 | MCP | P0 | Main | Yes | Fixture/unit only | BLOCKED | PARTIAL |
+| 24 | UTCP | P0 | Main | Yes | Fixture/unit only | BLOCKED | PARTIAL |
+| 25 | Automatic Tool Discovery | P0 | Main | Yes | Tool inventory 57 tools | BLOCKED | PARTIAL |
+| 26 | Discover Infrastructure | P0 | Main | Yes | No production catalog run | BLOCKED | PARTIAL |
+| 27 | Browser Automation | P0 | PR #172 + #171 | Yes | Browser-app 4/4, plugin-browser 92 | BLOCKED | VERIFIED (Windows production) |
+| 28 | Browser Popups and Tabs | P0 | PR #172 | Yes | Browser-app popup/tab test | BLOCKED | VERIFIED (Windows production) |
+| 29 | Browser Screenshots | P0 | PR #172 | Yes | Browser-app screenshot test | BLOCKED | VERIFIED (Windows production) |
+| 30 | Application Screenshots | P0 | PR #171 | Yes | Not exercised for Electron window | BLOCKED | PARTIAL |
+| 31 | Scheduler | P0 | PR #176 merged | Yes | Scheduler model 13/13 | BLOCKED | PARTIAL |
+| 32 | Background Execution | P0 | PR #176 | Yes | Closed-app execution not run | BLOCKED | BLOCKED |
+| 33 | Notifications | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 34 | Workflow Automation | P0 | Main | Yes | Not exercised end-to-end | BLOCKED | PARTIAL |
+| 35 | AI Self-Review (OB-70) | P0 | Main | Yes | Dashboard/verification unit only | BLOCKED | PARTIAL |
+| 36 | Build and Test Verification | P0 | Main | Yes | Confinement launcher missing | BLOCKED | BLOCKED |
+| 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged | Yes | Log analysis unit | BLOCKED | PARTIAL |
+| 38 | Code Intelligence | P0 | PR #178 merged | Yes | Code index/references unit | BLOCKED | PARTIAL |
+| 39 | Java Semantic Analysis | P0 | PR #178 | Yes | JDT LS not exercised | BLOCKED | BLOCKED |
+| 40 | Knowledge Base | P0 | PR #179 merged | Yes | Context orchestrator unit | BLOCKED | PARTIAL |
+| 41 | Automatic Context Retrieval | P0 | PR #179 | Yes | Runner fixtures only | BLOCKED | PARTIAL |
+| 42 | Context7 | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 43 | Conversation Memory | P0 | Main/PR #179 | Yes | Not exercised | BLOCKED | PARTIAL |
+| 44 | Document Intelligence | P0 | PR #180 merged | Yes | DOCX/PDF unit tests | BLOCKED | PARTIAL |
+| 45 | Artifact Generation | P0 | PR #180 | Yes | No production export run | BLOCKED | PARTIAL |
+| 46 | Mermaid | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
+| 47 | Apache ECharts | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
+| 48 | Onboarding | P0 | Main | Yes | Not re-run in this pass | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 49 | Security Sandbox (OB-40) | P0 | Main | Yes | AppContainer launcher missing | BLOCKED | BLOCKED |
+| 50 | Application Reliability | P0 | Main + PR #176 | Yes | Lifecycle crash/quit only | BLOCKED | PARTIAL |
+| 51 | Performance | P0 | Main | Yes | No benchmark suite run | BLOCKED | NOT MEASURED |
+| 52 | Storage Management | P0 | Main | Yes | Audit measured; cleanup not added | BLOCKED | PARTIAL |
+| 53 | Semantic Search | P1 | None | No | — | — | NOT IMPLEMENTED |
+| 54 | GraphRAG | P1 | None | No | — | — | NOT IMPLEMENTED |
+| 55 | OCR | P1 | None | No | — | — | NOT IMPLEMENTED |
+| 56 | Voice Interaction | P1 | Partial surfaces | Yes | Not exercised | BLOCKED | DEFERRED |
+| 57 | Agent Task Replay | P1 | Partial | Yes | Not exercised | BLOCKED | DEFERRED |
+| 58 | Production Electron E2E | P0 | This pass | Yes | 5 suites green, quote fails | BLOCKED | PARTIAL |
+
+## Source and evidence references
+
+- Startup/lifecycle: `packages/desktop/e2e/lifecycle/` — 2/2.
+- Settings/extension boundary: `packages/desktop/e2e/settings/` — 7/7.
+- Plan/TODO/queue restart: `packages/desktop/e2e/plan/` — 10/10.
+- File Activity: `packages/desktop/e2e/file-activity/` — 5/5.
+- Browser automation, popups and screenshots: `packages/desktop/e2e/browser-app/` — 4/4.
+- Quote/navigation: `packages/desktop/e2e/quote/` — 9 pass, 1 fail, 5 did not run.
+- Tool inventory: `packages/core/test/location-layer.test.ts`, both expected lists now include `code_log_analyze`.
+- Integrated intelligence: `packages/core/src/context-orchestrator.ts`, `packages/core/src/document/*`,
+  `packages/core/src/tool/plugin/document.ts`, `packages/plugin-browser/src/tools.ts`.
+
+Rows marked PARTIAL or IMPLEMENTED BUT NOT VERIFIED are not release evidence; they require the named production
+flow before they can be promoted.

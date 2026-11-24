@@ -1,4 +1,7 @@
-# WP-R11 — regression and release-readiness verification
+# WP-R11 — regression and release-readiness verification (historical candidate)
+
+> **Historical:** this report covers candidate `8a5c2039`. The current integration pass is recorded in
+> `R11-WINDOWS-REGRESSION.md`, `R11-INTEGRATION-REPORT.md` and `R11-FINAL-ACCEPTANCE.md`.
 
 Branch `feature/OB-release-regression`, base `origin/main@8a5c2039`. Executed 2026-11-23.
 **Release readiness: NOT READY.** This report records what was executed, what failed, and what could not run.
