@@ -4,6 +4,14 @@ export * from "./registries"
 
 export * from "./host-apis"
 
+export type {
+  IsolatedContext,
+  IsolatedFilesystem,
+  IsolatedLog,
+  IsolatedProject,
+  IsolatedStorage,
+} from "./isolated"
+
 export * from "./solid"
 
 export * from "./reactive"

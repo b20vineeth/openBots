@@ -56,7 +56,6 @@ import { ExtensionError } from "./error"
 import { createLifecycle, type ErrorLog, type Instance, type Revision } from "./lifecycle"
 import { createManager } from "./manager"
 import { Isolation } from "./isolation"
-import { evaluateMain } from "./module"
 import { getStore } from "../storage/store"
 import { createStorage, namespace } from "./storage"
 import { createEmbeds } from "./embeds"
@@ -64,6 +63,8 @@ import { Capabilities } from "./capabilities"
 import { ExecutionContext } from "./execution-context"
 import * as Policy from "./policy"
 import { Projects } from "./projects"
+import { ExtensionRuntime } from "./runtime/runtime"
+import { ExtensionFilesystem } from "./runtime/filesystem"
 
 export type ExtensionHost = ReturnType<typeof createHost>
 
@@ -131,9 +132,8 @@ export function createHost(input: {
   const definitions: readonly Definition[] = builtins
   const local = definitions.filter((definition) => !definition.os || definition.os.includes(os))
 
-  // Installed code is only ever run behind a boundary that can confine it. The current build has
-  // none, so archives stay visible and manageable but never execute in the privileged main process.
-  const isolation = Isolation.status()
+  // Installed code runs only behind the verified AppContainer runtime. Until that self-test passes,
+  // archives stay visible and manageable but never execute in the privileged main process.
   const manager = createManager(
     input.db,
     (id) => id.startsWith("openbots") || definitions.some((definition) => definition.id === id),
@@ -425,6 +425,147 @@ export function createHost(input: {
     write: (level, message, data) => input.write(level, message, data ?? {}),
   } satisfies Log
 
+  /** One isolated process per installed extension, created on first activation. */
+  const runtimes = new Map<string, Promise<ExtensionRuntime.Runtime>>()
+
+  const runtimeFor = (id: string) => {
+    const existing = runtimes.get(id)
+
+    if (existing) return existing
+    const created = ExtensionRuntime.create({ operations: { call: bridgeCall } })
+      .then((runtime) => {
+        Isolation.set(runtime.status)
+        changed()
+
+        return runtime
+      })
+      .catch((cause: unknown) => {
+        const reason = cause instanceof Error ? cause.message : String(cause)
+        Isolation.block(reason)
+        changed()
+
+        throw cause
+      })
+
+    runtimes.set(id, created)
+
+    return created
+  }
+
+  /** Activation needs every application-scoped declaration approved; project grants are checked per call. */
+  const assertActivatable = (id: string) => {
+    const unknown = declared(id).find((permission) => Policy.classify(permission) === undefined)
+
+    if (unknown !== undefined) throw new Capabilities.Denied(id, unknown, "unknown_permission")
+
+    const missing = Capabilities.pending(
+      journal,
+      id,
+      declared(id).filter((permission) => Policy.classify(permission) === "application"),
+    )
+
+    missing.forEach((permission) =>
+      persist(
+        Capabilities.record(journal, {
+          extension: id,
+          permission,
+          action: "denied",
+          at: Date.now(),
+          scope: "application",
+          reason: "missing_grant",
+        }),
+      ),
+    )
+
+    if (missing[0] !== undefined) throw new Capabilities.Denied(id, missing[0], "missing_grant")
+  }
+
+  /** The context an activation runs under: application grants only, never a project. */
+  const activationContext = (id: string) => {
+    const controller = new AbortController()
+
+    return ExecutionContext.create({
+      extension: { id, version: installationOf(id), installation: installationOf(id) },
+      invocationID: randomUUID(),
+      declared: declared(id),
+      granted: Capabilities.granted(journal, id),
+      signal: controller.signal,
+      verify: (permission) => Capabilities.granted(journal, id).includes(permission),
+      lifetimeMs: 5 * 60_000,
+    })
+  }
+
+  /**
+   * Answers one operation the isolated runner asks for. The invocation context was created here, so a
+   * forged project, grant or expiry in the runner has no effect; each privileged method is checked and
+   * journaled again against the live journal before it reads or writes anything.
+   */
+  const bridgeCall = async (context: ExecutionContext.Context, method: string, params: unknown): Promise<unknown> => {
+    const id = context.extension.id
+
+    if (method === "log.write") {
+      const value = isLog(params) ? params : undefined
+      if (!value) throw new ExtensionError("input")
+      input.write(value.level, value.message, value.data ?? {})
+      return true
+    }
+
+    if (method === "storage.get") {
+      allow(id, "storage")
+      const key = storageKey(params)
+      const stored = input.state.get(namespace(id), key)
+
+      return stored === null ? null : JSON.parse(stored)
+    }
+
+    if (method === "storage.set") {
+      allow(id, "storage")
+      if (!isStorageSet(params)) throw new ExtensionError("input")
+      const key = storageKey(params)
+      const value = JSON.stringify(params.value)
+
+      if (value.length > 1024 * 1024) throw new ExtensionError("tooLarge")
+      input.state.set(namespace(id), key, value)
+      input.state.flush()
+      return true
+    }
+
+    if (method === "storage.remove") {
+      allow(id, "storage")
+      const key = storageKey(params)
+      input.state.delete(namespace(id), key)
+      input.state.flush()
+      return true
+    }
+
+    if (method === "filesystem.read") {
+      allow(id, "filesystemRead")
+      return ExtensionFilesystem.read(context, readPath(params))
+    }
+
+    if (method === "filesystem.write") {
+      allow(id, "filesystemWrite")
+      return ExtensionFilesystem.write(context, params)
+    }
+
+    if (method === "filesystem.delete") {
+      allow(id, "filesystemDelete")
+      return ExtensionFilesystem.remove(context, readPath(params))
+    }
+
+    if (method === "filesystem.list") {
+      allow(id, "filesystemRead")
+      return ExtensionFilesystem.list(context, readPath(params))
+    }
+
+    if (method === "project.info") {
+      allow(id, "projectInfo")
+      return ExtensionFilesystem.project(context)
+    }
+
+    throw new ExtensionError("method", { message: method })
+  }
+
   const lifecycle = createLifecycle({
     loader: (id) => loader(id),
     enabled: (id) => manager.enabled(id),
@@ -456,18 +597,33 @@ export function createHost(input: {
     const entry = manifest?.main
 
     if (!manifest || !entry) return undefined
-    // Never evaluate an untrusted bundle in the main process. A rejection here is reported as the
-    // extension's activation failure and the extension stays disabled for execution.
-    if (!isolation.available)
-      return () => Promise.reject(new ExtensionError("unavailable", { message: isolation.reason }))
+    // Never evaluate an untrusted bundle in the main process. The isolated runtime owns the process;
+    // a boundary that has not verified itself leaves the extension inactive with its reason recorded.
+    if (!Isolation.available())
+      return () =>
+        Promise.reject(
+          new ExtensionError("unavailable", { message: Isolation.status().reason ?? "The runtime is unavailable." }),
+        )
 
-    return () => {
-      const source = manager.file(id, entry)
+    const source = manager.file(id, entry)
 
-      if (!source) return Promise.reject(new ExtensionError("invalidManifest"))
+    if (!source) return () => Promise.reject(new ExtensionError("invalidManifest"))
+    const code = source.toString("utf8")
 
-      return evaluateMain(source.toString("utf8"), manifest.imports.main ?? []).then((loaded) => prepare(id, loaded))
-    }
+    return () =>
+      Promise.resolve((instance) => {
+        instance.scope.addFinalizer(() => runtimeFor(id).then((runtime) => runtime.stop(), () => undefined))
+
+        return {
+          ready: Promise.resolve(),
+          setup: async () => {
+            assertActivatable(id)
+            const runtime = await runtimeFor(id)
+
+            await runtime.start({ id, version: manifest.version, bundle: code }, activationContext(id))
+          },
+        }
+      })
   }
 
   const resolveMessages = async (catalog?: Catalog): Promise<Messages> => {
@@ -771,8 +927,8 @@ export function createHost(input: {
           [...Capabilities.denied(journal, item.id, project)],
         ]),
       ),
-      isolation: isolation.available ? ("isolated" as const) : ("blocked" as const),
-      ...(isolation.available ? {} : { isolationReason: isolation.reason }),
+      isolation: Isolation.available() ? ("isolated" as const) : ("blocked" as const),
+      ...(Isolation.available() ? {} : { isolationReason: Isolation.status().reason }),
       ...revision(item.revision),
       ...failure(item.manifest ? lifecycle.failure(item.id) : "invalidManifest"),
     })),
@@ -827,8 +983,43 @@ export function createHost(input: {
   return {
     /** Activates every enabled main extension. The app calls this once its first window is up. */
     async start() {
-      const ids = [...local.map((definition) => definition.id), ...manager.installed().map((item) => item.id)]
+      // The boundary is verified once before any installed archive is activated, so Settings can
+      // report the real state even when no archive is installed yet.
+      await ExtensionRuntime.verify().then(
+        (verification) => {
+          if (verification.available) Isolation.set(verification)
+          else Isolation.block(verification.reason)
+        },
+        (cause: unknown) => Isolation.block(cause instanceof Error ? cause.message : String(cause)),
+      )
+      changed()
+
+      const installed = manager.installed()
+      await Promise.all(
+        installed.map((item) =>
+          runtimeFor(item.id).catch((cause: unknown) => {
+            input.log("extension runtime unavailable", { id: item.id, error: cause })
+          }),
+        ),
+      )
+
+      const ids = [...local.map((definition) => definition.id), ...installed.map((item) => item.id)]
       await Promise.all(ids.map((id) => lifecycle.activate(id)))
+    },
+    /** Runs one operation of an activated installed extension under a caller's trusted context. */
+    async invoke(
+      id: string,
+      name: string,
+      value: unknown,
+      caller: Caller,
+    ): Promise<unknown> {
+      if (!known(id) || builtin(id)) throw new ExtensionError("notFound")
+      const runtime = await runtimeFor(id)
+      const context = await authorize(id, caller)
+
+      ExecutionContext.validate(context)
+
+      return runtime.invoke({ id, version: installationOf(id) }, name, value, context)
     },
     /** Activates the declared provider ahead of `start`, falling back to the Ipc id's extension prefix. */
     demand(ipc: string) {
@@ -861,8 +1052,8 @@ export function createHost(input: {
       const provider = ipcs.get(request.ipc)
 
       if (!provider) throw new ExtensionError("unavailable")
-      if (!builtin(provider.extension) && !isolation.available)
-        throw new ExtensionError("unavailable", { message: isolation.reason })
+      if (!builtin(provider.extension) && !Isolation.available())
+        throw new ExtensionError("unavailable", { message: Isolation.status().reason })
       const method = provider.methods.get(request.method)
       const spec = method ? provider.spec.methods[request.method] : undefined
 
@@ -1030,8 +1221,37 @@ export function createHost(input: {
       stopLocale()
       // The menu is not rebuilt from here on (`publishMenubar`), so a kept extension's items stay in it.
       await lifecycle.dispose()
+      await Promise.all(
+        [...runtimes.values()].map((runtime) => runtime.then((value) => value.stop(), () => undefined)),
+      )
     },
   }
+}
+
+function isLog(value: unknown): value is { level: "debug" | "info" | "warn" | "error"; message: string; data?: Record<string, unknown> } {
+  if (typeof value !== "object" || value === null) return false
+  if (!("level" in value) || !("message" in value)) return false
+  if (typeof value.message !== "string" || value.message.length > 4_096) return false
+
+  return value.level === "debug" || value.level === "info" || value.level === "warn" || value.level === "error"
+}
+
+function readPath(value: unknown) {
+  if (typeof value !== "object" || value === null || !("path" in value)) throw new ExtensionError("input")
+
+  return value.path
+}
+
+function storageKey(value: unknown) {
+  if (typeof value !== "object" || value === null || !("key" in value) || typeof value.key !== "string")
+    throw new ExtensionError("input")
+  if (value.key.length === 0 || value.key.length > 512) throw new ExtensionError("input")
+
+  return value.key
+}
+
+function isStorageSet(value: unknown): value is { key: string; value: unknown } {
+  return typeof value === "object" && value !== null && "key" in value && "value" in value
 }
 
 function read(entry: Entry) {

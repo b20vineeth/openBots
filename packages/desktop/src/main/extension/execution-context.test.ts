@@ -17,15 +17,15 @@ describe("extension execution context", () => {
   test("an approved project capability is admitted and an undeclared one is refused", () => {
     const value = context({ project: { id: "project-a", root: "/work/a" } })
 
-    expect(() => ExecutionContext.require(value, "filesystem.read", "project")).not.toThrow()
-    expect(() => ExecutionContext.require(value, "shell.execute", "project")).toThrow(Capabilities.Denied)
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "project")).not.toThrow()
+    expect(() => ExecutionContext.requireCapability(value, "shell.execute", "project")).toThrow(Capabilities.Denied)
   })
 
   test("a project capability needs a project-authorized context", () => {
     const value = context()
 
     expect(value.origin).toBe("application")
-    expect(() => ExecutionContext.require(value, "filesystem.read", "project")).toThrow(Capabilities.Denied)
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "project")).toThrow(Capabilities.Denied)
   })
 
   test("an application capability may be used from a project-authorized context", () => {
@@ -34,16 +34,16 @@ describe("extension execution context", () => {
       verify: (permission) => permission === "storage.extension",
     })
 
-    expect(() => ExecutionContext.require(value, "storage.extension", "application")).not.toThrow()
+    expect(() => ExecutionContext.requireCapability(value, "storage.extension", "application")).not.toThrow()
   })
 
   test("a revoked capability is refused by a live context", () => {
     let held = true
     const value = context({ verify: () => held })
 
-    expect(() => ExecutionContext.require(value, "filesystem.read", "application")).not.toThrow()
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "application")).not.toThrow()
     held = false
-    expect(() => ExecutionContext.require(value, "filesystem.read", "application")).toThrow(Capabilities.Denied)
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "application")).toThrow(Capabilities.Denied)
   })
 
   test("an expired invocation is refused", () => {

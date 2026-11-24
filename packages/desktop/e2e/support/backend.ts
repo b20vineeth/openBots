@@ -71,6 +71,12 @@ export function createIsolatedBackend(
     openbots_DESKTOP_TEST_ROOT: root,
     openbots_DESKTOP_TEST_ID: testId,
     openbots_TEST_HOME: home,
+    // The development app runs from `out/`, so the packaged-beside-executable lookup cannot see
+    // the workspace launcher. Point the runtime at the verified workspace artifact explicitly.
+    OPENBOTS_SANDBOX_LAUNCHER: path.resolve(
+      import.meta.dirname,
+      "../../../core/native/windows-sandbox/bin/openbots-sandbox.exe",
+    ),
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),

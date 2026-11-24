@@ -112,7 +112,7 @@ export function validate(context: Context, at = Date.now()) {
  * scope it needs. A project permission needs a project-authorized invocation; an application
  * permission may be used from either scope.
  */
-export function require(context: Context, permission: string, scope: Scope) {
+export function requireCapability(context: Context, permission: string, scope: Scope) {
   validate(context)
 
   if (scope === "project" && context.project === undefined)

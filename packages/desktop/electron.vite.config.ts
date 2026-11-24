@@ -75,7 +75,11 @@ export default defineConfig(({ command }) => {
         "import.meta.env.openbots_BUILD_TIME": JSON.stringify(build.time),
       },
       build: {
-        minify: command === "build",
+        // The CommonJS shim banner below declares `require`. Rolldown's minifier renames one of the
+        // extension host's top-level module functions to `t`, colliding with the renamed shim and
+        // producing a chunk that cannot be parsed. Keep the main process unminified until the
+        // minifier preserves banner bindings.
+        minify: false,
         rolldownOptions: {
           input: { index: "src/main/index.ts" },
           // Keep this identical to electron-vite's Node 20.11+ shim. Its regex insertion can
