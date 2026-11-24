@@ -99,6 +99,8 @@ import type {
   SessionRevertClearOutput,
   SessionRevertCommitInput,
   SessionRevertCommitOutput,
+  SessionRevertUndoInput,
+  SessionRevertUndoOutput,
   SessionContextInput,
   SessionContextOutput,
   SessionDiffInput,
@@ -365,6 +367,8 @@ import type {
   SkillUpdateOutput,
   SkillDeleteInput,
   SkillDeleteOutput,
+  SkillExportInput,
+  SkillExportOutput,
   SkillImportPreviewInput,
   SkillImportPreviewOutput,
   SkillImportInstallInput,
@@ -983,6 +987,14 @@ const EndpointSessionRevertCommit = (raw: RawClient["server.session"]) => (input
     raw["session.revert.commit"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointSessionRevertUndo = (raw: RawClient["server.session"]) => (input: SessionRevertUndoInput) =>
+  preserveEffect<SessionRevertUndoOutput>()(
+    raw["session.revert.undo"]({ params: { sessionID: input["sessionID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
 const EndpointSessionContext = (raw: RawClient["server.session"]) => (input: SessionContextInput) =>
   preserveEffect<SessionContextOutput>()(
     raw["session.context"]({ params: { sessionID: input["sessionID"] } }).pipe(
@@ -1283,6 +1295,7 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
     stage: EndpointSessionRevertStage(raw),
     clear: EndpointSessionRevertClear(raw),
     commit: EndpointSessionRevertCommit(raw),
+    undo: EndpointSessionRevertUndo(raw),
   },
   context: EndpointSessionContext(raw),
   diff: EndpointSessionDiff(raw),
@@ -1861,6 +1874,7 @@ const EndpointScheduleUpdate = (raw: RawClient["server.schedule"]) => (input: Sc
         everyMinutes: input["everyMinutes"],
         cron: input["cron"],
         timezone: input["timezone"],
+        enabled: input["enabled"],
       },
     }).pipe(
       Effect.mapError(mapClientError),
@@ -2406,6 +2420,14 @@ const EndpointSkillDelete = (raw: RawClient["server.skill"]) => (input: SkillDel
     ),
   )
 
+const EndpointSkillExport = (raw: RawClient["server.skill"]) => (input: SkillExportInput) =>
+  preserveEffect<SkillExportOutput>()(
+    raw["skill.export"]({
+      query: { location: input["location"] },
+      payload: { path: input["path"], destination: input["destination"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointSkillImportPreview = (raw: RawClient["server.skill"]) => (input: SkillImportPreviewInput) =>
   preserveEffect<SkillImportPreviewOutput>()(
     raw["skill.importPreview"]({
@@ -2428,6 +2450,7 @@ const adaptGroupSkill = (raw: RawClient["server.skill"]) => ({
   create: EndpointSkillCreate(raw),
   update: EndpointSkillUpdate(raw),
   delete: EndpointSkillDelete(raw),
+  export: EndpointSkillExport(raw),
   importPreview: EndpointSkillImportPreview(raw),
   importInstall: EndpointSkillImportInstall(raw),
 })

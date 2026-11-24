@@ -117,13 +117,37 @@ describe("desktop capture bridge", () => {
 
       const result = yield* executeTool(
         app.registry,
-        call(app.session.id, "screenshot_capture", { surface: "settings" }),
+        call(app.session.id, "screenshot_capture", { surface: "settings", taskID: "task_capture" }),
       )
 
       expect(result.status).toBe("completed")
-      expect(result.output).toMatchObject({ surface: "settings", width: 8, height: 6, bytes: png.byteLength })
+      expect(result.output).toMatchObject({
+        surface: "settings",
+        captureType: "settings",
+        width: 8,
+        height: 6,
+        bytes: png.byteLength,
+        taskID: "task_capture",
+        tabID: null,
+        verificationStatus: "not_run",
+      })
+      expect(result.output.sessionID).toBe(app.session.id)
+      expect(result.output.projectID).toBeTruthy()
+      expect(result.output.id).toMatch(/^shot_/u)
       expect(result.output.path).toContain(".openbots")
-      expect(result.metadata).toEqual({ screenshot: result.output.path })
+      // The conversation receives the terminal event's metadata, not the typed output, so the
+      // evidence record is repeated there with its storage path and screenshot ID.
+      expect(result.metadata).toMatchObject({
+        ...result.output,
+        screenshot: result.output.path,
+        screenshotID: result.output.id,
+      })
+      expect(result.content).toContainEqual({
+        type: "file",
+        uri: expect.stringMatching(/^data:image\/png;base64,/u),
+        mime: "image/png",
+        name: expect.stringMatching(/\.png$/u),
+      })
       // The desktop was asked for the surface the person named, and nothing broader.
       expect(pane.seen).toEqual([{ surface: "settings" }])
 

@@ -1,4 +1,5 @@
 import { Session } from "@openbots/core/session"
+import { RelativePath } from "@openbots/core/schema"
 import { ProjectRoots } from "@openbots/core/project-roots"
 import { ProjectV2 } from "@openbots/core/project-v2"
 import { Location } from "@openbots/core/location"
@@ -807,6 +808,29 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
               Effect.catchTag("Session.BusyError", busySession),
             )
           return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "session.revert.undo",
+        Effect.fn(function* (ctx) {
+          yield* Effect.log("session.revert.undo", { sessionID: ctx.params.sessionID })
+          const files = yield* session.revert
+            .undo(ctx.params.sessionID)
+            .pipe(
+                Effect.catchTag("Session.NotFoundError", missingSession),
+                Effect.catchTag("Session.BusyError", busySession),
+                Effect.catchTag(
+                  "Session.RevertConflictError",
+                  (error) =>
+                    new ConflictError({
+                      message: `The revert cannot be undone because these files changed afterwards: ${error.files.join(", ")}`,
+                      resource: ctx.params.sessionID,
+                    }),
+                ),
+              Effect.catchTag("Snapshot.Error", failedSnapshot("undo session revert", ctx.params.sessionID)),
+              locationErrors,
+            )
+          return { data: files.map((file) => RelativePath.make(file)) }
         }),
       )
       .handle(

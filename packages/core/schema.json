@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "efd1c30a-7282-4703-bbdf-8a7a1df22e6e",
-  "prevIds": ["2a4a5862-7ff5-4184-bc96-a37ac8be9859"],
+  "id": "742b614e-7d04-4209-b653-1e431d13d75e",
+  "prevIds": ["efd1c30a-7282-4703-bbdf-8a7a1df22e6e"],
   "ddl": [
     {
       "name": "project_approval",
@@ -126,6 +126,10 @@
     },
     {
       "name": "session_pending",
+      "entityType": "tables"
+    },
+    {
+      "name": "session_revert_undo",
       "entityType": "tables"
     },
     {
@@ -2888,6 +2892,36 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
+      "name": "session_id",
+      "entityType": "columns",
+      "table": "session_revert_undo"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "data",
+      "entityType": "columns",
+      "table": "session_revert_undo"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_created",
+      "entityType": "columns",
+      "table": "session_revert_undo"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
       "name": "id",
       "entityType": "columns",
       "table": "session_v2"
@@ -4274,6 +4308,17 @@
       "table": "session_pending"
     },
     {
+      "columns": ["session_id"],
+      "tableTo": "session_v2",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_session_revert_undo_session_id_session_v2_id_fk",
+      "entityType": "fks",
+      "table": "session_revert_undo"
+    },
+    {
       "columns": ["project_id"],
       "tableTo": "project",
       "columnsTo": ["id"],
@@ -4674,6 +4719,13 @@
       "nameExplicit": false,
       "name": "session_pending_pk",
       "table": "session_pending",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["session_id"],
+      "nameExplicit": false,
+      "name": "session_revert_undo_pk",
+      "table": "session_revert_undo",
       "entityType": "pks"
     },
     {

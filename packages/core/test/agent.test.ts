@@ -197,6 +197,7 @@ describe("Agent", () => {
           "summary",
           "testing",
           "title",
+          "verification",
         ].sort(),
       )
       expect((yield* agent.get(Agent.defaultID))?.system).toBeUndefined()

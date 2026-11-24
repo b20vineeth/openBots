@@ -1,0 +1,150 @@
+name: release-desktop
+
+# Desktop releases are dispatch-only: no branch push can package or publish a build. Signing
+# credentials are never exposed to pull-request workflows; the draft job runs in the protected
+# `release` environment and publication remains a separate, manual approval.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, for example 2.2.0-beta.1"
+        required: true
+        type: string
+      channel:
+        description: "Release channel"
+        required: true
+        default: beta
+        type: choice
+        options:
+          - beta
+          - prod
+      create_draft:
+        description: "Create a draft GitHub Release after packaging"
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: release-desktop-${{ inputs.channel }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  openbots_VERSION: ${{ inputs.version }}
+  openbots_CHANNEL: ${{ inputs.channel }}
+  openbots_RELEASE: "true"
+
+jobs:
+  windows:
+    name: windows-x64
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Bun and dependencies
+        uses: ./.github/actions/setup-bun
+
+      - name: Release preflight
+        run: bun run verify:release
+
+      - name: Build CLI
+        working-directory: packages/cli
+        run: bun run script/build.ts --single --skip-install
+
+      - name: Prepare desktop
+        working-directory: packages/desktop
+        env:
+          openbots_CLI_DIST: ${{ github.workspace }}/packages/cli/dist
+        run: bun ./scripts/prepare.ts
+
+      - name: Build desktop
+        working-directory: packages/desktop
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          openbots_CLI_DIST: ${{ github.workspace }}/packages/cli/dist
+        run: bun run build
+
+      - name: Package Windows installer
+        working-directory: packages/desktop
+        env:
+          openbots_CLI_DIST: ${{ github.workspace }}/packages/cli/dist
+        run: npx electron-builder --win --x64 --publish never --config electron-builder.config.ts
+
+      - name: Verify package contents and checksums
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "${{ github.workspace }}\packages\desktop\dist\*.exe" |
+            Where-Object { $_.Name -notlike "*unpacked*" } |
+            Select-Object -First 1
+          if (-not $installer) { throw "No Windows installer was produced" }
+
+          $unpacked = Get-ChildItem "${{ github.workspace }}\packages\desktop\dist\win-unpacked" -ErrorAction Stop
+          foreach ($relative in @("resources\openbots-cli.exe", "resources\openbots-cli.version", "openbots-sandbox.exe")) {
+            $file = Join-Path $unpacked.FullName $relative
+            if (-not (Test-Path $file)) { throw "Packaged runtime is missing $relative" }
+          }
+
+          Get-FileHash $installer.FullName -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $($installer.Name)" } |
+            Set-Content "${{ github.workspace }}\packages\desktop\dist\SHA256SUMS.txt" -Encoding ascii
+          Get-Content "${{ github.workspace }}\packages\desktop\dist\SHA256SUMS.txt"
+
+      - name: Verify Authenticode signatures
+        if: ${{ inputs.channel == 'prod' }}
+        shell: pwsh
+        run: |
+          $unsigned = Get-ChildItem "${{ github.workspace }}\packages\desktop\dist\*.exe" |
+            Where-Object { $_.Name -notlike "*unpacked*" } |
+            Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne "Valid" }
+          if ($unsigned) { throw "A production installer is not validly signed: $($unsigned.Name -join ', ')" }
+          Write-Host "Production installer signature is valid"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: openbots-windows-${{ inputs.version }}
+          path: |
+            packages/desktop/dist/*.exe
+            packages/desktop/dist/*.blockmap
+            packages/desktop/dist/latest*.yml
+            packages/desktop/dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  draft-release:
+    name: draft GitHub Release
+    needs: windows
+    if: ${{ inputs.create_draft }}
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: openbots-windows-${{ inputs.version }}
+          path: release
+
+      - name: Verify checksum manifest
+        working-directory: release
+        run: sha256sum --check SHA256SUMS.txt
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ inputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
+          gh release create "$TAG" \
+            --draft \
+            --title "OpenBots ${{ inputs.version }}" \
+            --generate-notes \
+            --target "$GITHUB_SHA" \
+            release/*

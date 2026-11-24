@@ -6,12 +6,14 @@ import {
   dirtyDraft,
   draftFields,
   draftFrom,
+  duplicateDraft,
   folderName,
   folderOf,
   nextRunLabel,
   parseModel,
   recentRuns,
   runEntries,
+  scheduleTemplates,
   statusOf,
   upcomingSchedules,
 } from "./model"
@@ -152,6 +154,37 @@ describe("scheduler view model", () => {
     const later = { ...base, id: "sch_3" as ScheduleInfo["id"], nextRunAt: 200 }
     const paused = { ...base, id: "sch_4" as ScheduleInfo["id"], paused: true, nextRunAt: 50 }
     expect(upcomingSchedules([later, paused, base, soon]).map((item) => item.id)).toEqual(["sch_2", "sch_3"])
+  })
+
+  test("a duplicate keeps its target and cadence but gets a new identity and name", () => {
+    const source = {
+      ...base,
+      title: "Weekly report",
+      projectID: "prj_one" as NonNullable<ScheduleInfo["projectID"]>,
+      agent: "build" as NonNullable<ScheduleInfo["agent"]>,
+      model: { providerID: "anthropic", id: "claude" },
+      nextRunAt: 123,
+      sessionID: "ses_existing",
+    }
+    const draft = duplicateDraft(source)
+    expect(draft).toMatchObject({
+      title: "Weekly report copy",
+      prompt: source.prompt,
+      projectID: "prj_one",
+      agent: "build",
+      model: "anthropic/claude",
+      kind: "interval",
+      everyMinutes: "60",
+      timezone: "UTC",
+    })
+    expect(draft.id).toBeUndefined()
+  })
+
+  test("daily, weekly and monthly schedules are backed by cron expressions", () => {
+    expect(scheduleTemplates.map((template) => template.id)).toEqual(["daily", "weekdays", "weekly", "monthly"])
+    expect(scheduleTemplates.find((template) => template.id === "daily")?.cron).toBe("0 9 * * *")
+    expect(scheduleTemplates.find((template) => template.id === "weekly")?.cron).toBe("0 9 * * 1")
+    expect(scheduleTemplates.find((template) => template.id === "monthly")?.cron).toBe("0 9 1 * *")
   })
 
   test("a folder is the project root, with no schedule-level override", () => {

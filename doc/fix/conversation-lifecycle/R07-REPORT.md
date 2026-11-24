@@ -242,3 +242,17 @@ Task Replay consistency, and crash/restart workflow evidence remain open. **No E
 hold**, because no spec drives a long-running turn; that test is the next piece of work, not a completed one.
 
 Because Gate A requires conflict detection and undo as well, WP-R07 is **not** closed and WP-R08 was not started.
+
+---
+
+## 2026-11-24 continuation — committed-revert undo
+
+Branch `feature/OB-task-lifecycle`, base `origin/main@9c1add58`. QR-10 is now implemented at the
+core/API/client/command layers: a committed revert writes a `session_revert_undo` record, and
+`session.revert.undo` compares the affected paths with the tree the rollback produced before
+restoring the pre-revert capture. A later edit is a `ConflictError` and nothing is overwritten.
+Details, commands and remaining limits are in [R07-REPORT-UNDO.md](./R07-REPORT-UNDO.md).
+
+Conflict detection before the initial selective revert (QR-05), checkpoint recovery, prompt revision
+history, File Activity attribution, external side-effect tracking and the Electron E/F/G/J workflows
+remain open. WP-R07 is still **PARTIAL**.

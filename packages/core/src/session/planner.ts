@@ -4,6 +4,7 @@ import { Agent } from "@openbots/schema/agent"
 import { Model } from "@openbots/schema/model"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { Data, Result } from "effect"
+import { AgentSelection } from "../agent-selection.js"
 import { Permission } from "../permission.js"
 
 /**
@@ -17,10 +18,7 @@ import { Permission } from "../permission.js"
  */
 
 /** The parts of a registered agent the planner needs. */
-export interface Candidate {
-  readonly id: Agent.ID
-  readonly mode: "primary" | "subagent" | "all"
-  readonly hidden: boolean
+export type Candidate = AgentSelection.Selectable & {
   readonly permissions: Permission.Ruleset
   readonly model?: Model.Ref
 }
@@ -716,11 +714,38 @@ function assign(draft: Draft, input: Input, multi: boolean): Result.Result<Agent
       // A project that denies this agent to the primary cannot be worked around by planning.
       .filter((agent) => Permission.evaluate("subagent", agent.id, input.primary.permissions).effect !== "deny")
       .filter((agent) => agent.model === undefined || input.models.some((model) => matches(agent.model!, model)))
-      .toSorted((left, right) => left.id.localeCompare(right.id))
-    if (eligible.length > 0) return Result.succeed(eligible[0]!.id)
+      .map((agent) => ({ agent, score: affinity(draft, agent) }))
+      .toSorted((left, right) => right.score - left.score || left.agent.id.localeCompare(right.agent.id))
+    if (eligible.length > 0) return Result.succeed(eligible[0]!.agent.id)
   }
   if (permitted(needs, input.primary.permissions)) return Result.succeed(input.primary.id)
   return Result.fail(Failure.Unassignable({ task: draft.id, capabilities: needs }))
+}
+
+/** A specialist a task type should prefer, weighted so a task-specific specialist wins a tie. */
+const preference: Readonly<Record<TaskPlan.Type, Readonly<Record<string, number>>>> = {
+  investigation: { debugging: 2, security: 2, database: 2, research: 1, "business-analyst": 1, "browser-automation": 1 },
+  review: { "code-review": 4, security: 1 },
+  implementation: { coding: 4, devops: 2, database: 2, "browser-automation": 2, "document-excel": 4 },
+  documentation: { "document-excel": 4, "business-analyst": 2 },
+  verification: { testing: 4, verification: 2, "code-review": 1, devops: 1 },
+  other: {},
+}
+
+/**
+ * Ranks one eligible agent for one task. The catalog's declared capabilities, tools and skills are
+ * scored by the same selector delegation uses; the task type then breaks ties toward the specialist
+ * that owns that kind of work. Generic agents are only a fallback when no specialist matches.
+ */
+function affinity(draft: Draft, agent: Candidate) {
+  const id = String(agent.id)
+  const semantic = AgentSelection.score({
+    text: draft.text,
+    agent,
+  })
+  const preferred = preference[draft.type][id] ?? 0
+  const generic = id === "general" ? 0.5 : id === "explore" && (draft.type === "investigation" || draft.type === "review") ? 0.5 : 0
+  return semantic + preferred + generic
 }
 
 function permitted(capabilities: readonly string[], rules: Permission.Ruleset): boolean {

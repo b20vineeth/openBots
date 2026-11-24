@@ -221,3 +221,15 @@ proxy, in that order.
 4. Configuration schema, declarative actions, UI contribution validation, update/rollback, context
    provider contract, scheduler surface — all still open.
 5. Real application verification and macOS — not executed; macOS BLOCKED (no host).
+
+---
+
+# WP-R08 continuation — Skills Management visibility and export
+
+Branch `feature/OB-skill-export` (`origin/main@9c1add58`). Existing `SkillManager` hid built-in and
+read-only skills and the protocol had no export route. The continuation lists every discovered skill,
+marks non-writable origins read-only, and adds a controlled folder export through
+`packages/core/src/skill/export.ts` and `POST /api/skill/export`. The endpoint accepts only a path
+that `Skill.Service` currently reports as discovered. Real-filesystem tests cover copy, standalone
+conversion, overwrite refusal, unsafe destinations and missing sources. See
+`R08-SKILL-EXPORT.md` for commands, results and the remaining Electron/macOS limits.

@@ -120,6 +120,46 @@ describe("Planner.analyze", () => {
     expect(analysis.delegatable).toBe(true)
   })
 
+  test("routes each task to the specialist that owns its kind of work", () => {
+    const specialists = [
+      "coding",
+      "testing",
+      "code-review",
+      "debugging",
+      "security",
+      "devops",
+      "database",
+      "browser-automation",
+      "document-excel",
+      "business-analyst",
+      "research",
+      "verification",
+    ].map((id) => candidate(id, "all"))
+    const analysis = plan(
+      "Implement a Spring Boot API, investigate a Java exception, analyze a SQL query, review the code changes, run the automated tests, create an Excel report, and verify the fix independently.",
+      { agents: [build, ...specialists], maxTasks: 12 },
+    )
+
+    expect(types(analysis)).toEqual([
+      "implementation",
+      "investigation",
+      "investigation",
+      "review",
+      "verification",
+      "implementation",
+      "verification",
+    ])
+    expect(assigned(analysis)).toEqual([
+      "coding",
+      "debugging",
+      "database",
+      "code-review",
+      "testing",
+      "document-excel",
+      "verification",
+    ])
+  })
+
   test("reads one verb over a list of objects as independent work on each", () => {
     const analysis = plan("Analyze authentication security, database performance, UI architecture, and unit test coverage.")
 

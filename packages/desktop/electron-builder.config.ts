@@ -143,7 +143,7 @@ const getBase = (appId: string, channel: Channel): Configuration => {
   const icons = `icons/${channel}`
 
   return {
-    artifactName: "openbots-desktop-${os}-${arch}.${ext}",
+    artifactName: "OpenBots-${version}-${os}-${arch}.${ext}",
     directories: {
       output: "dist",
       buildResources: "resources",

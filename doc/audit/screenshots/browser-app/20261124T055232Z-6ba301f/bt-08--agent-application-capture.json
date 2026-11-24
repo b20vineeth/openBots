@@ -1,0 +1,15 @@
+{
+  "testCaseID": "BT-08",
+  "executionID": "6dcbcda632d818ada191-0211b418f38c4f153b10",
+  "commit": "6ba301fd9a65c80c03ca79f87ccaf9c30ba2596e",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T05:52:46.744Z",
+  "outcome": "passed",
+  "feature": "browser-app",
+  "testRunID": "20261124T055232Z-6ba301f",
+  "file": "doc/audit/screenshots/browser-app/20261124T055232Z-6ba301f/bt-08--agent-application-capture.png",
+  "source": "window",
+  "step": "agent-application-capture",
+  "phase": "step",
+  "note": "screenshot.capture output: the shipped window with the native browser view composited in"
+}

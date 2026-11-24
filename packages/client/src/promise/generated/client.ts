@@ -93,6 +93,8 @@ import type {
   SessionRevertClearOutput,
   SessionRevertCommitInput,
   SessionRevertCommitOutput,
+  SessionRevertUndoInput,
+  SessionRevertUndoOutput,
   SessionContextInput,
   SessionContextOutput,
   SessionDiffInput,
@@ -363,6 +365,8 @@ import type {
   SkillUpdateOutput,
   SkillDeleteInput,
   SkillDeleteOutput,
+  SkillExportInput,
+  SkillExportOutput,
   SkillImportPreviewInput,
   SkillImportPreviewOutput,
   SkillImportInstallInput,
@@ -1291,6 +1295,17 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        undo: (input: SessionRevertUndoInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: SessionRevertUndoOutput }>(
+            {
+              method: "POST",
+              path: `/api/session/${encodeURIComponent(input.sessionID)}/revert/undo`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409, 500],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
       },
       context: (input: SessionContextInput, requestOptions?: RequestOptions) =>
         request<{ readonly data: SessionContextOutput }>(
@@ -2379,6 +2394,7 @@ export function make(options: ClientOptions) {
               everyMinutes: input["everyMinutes"],
               cron: input["cron"],
               timezone: input["timezone"],
+              enabled: input["enabled"],
             },
             successStatus: 200,
             declaredStatuses: [400, 401],
@@ -3143,6 +3159,19 @@ export function make(options: ClientOptions) {
             successStatus: 204,
             declaredStatuses: [400, 401, 403, 404, 409],
             empty: true,
+          },
+          requestOptions,
+        ),
+      export: (input: SkillExportInput, requestOptions?: RequestOptions) =>
+        request<SkillExportOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/export`,
+            query: { location: input["location"] },
+            body: { path: input["path"], destination: input["destination"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
           },
           requestOptions,
         ),

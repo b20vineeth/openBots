@@ -595,6 +595,12 @@ export type SessionRevertCommitOperation<E = never> = (
   input: SessionRevertCommitInput,
 ) => Effect.Effect<SessionRevertCommitOutput, E>
 
+export type SessionRevertUndoInput = { readonly sessionID: Session.ID }
+export type SessionRevertUndoOutput = ReadonlyArray<RelativePath>
+export type SessionRevertUndoOperation<E = never> = (
+  input: SessionRevertUndoInput,
+) => Effect.Effect<SessionRevertUndoOutput, E>
+
 export type SessionContextInput = { readonly sessionID: Session.ID }
 export type SessionContextOutput = ReadonlyArray<SessionMessage.Info>
 export type SessionContextOperation<E = never> = (input: SessionContextInput) => Effect.Effect<SessionContextOutput, E>
@@ -1586,7 +1592,11 @@ export type SessionLogOutput =
           readonly location?:
             | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
             | undefined
-          readonly data: { readonly sessionID: Session.ID; readonly to: SessionMessage.ID }
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly to: SessionMessage.ID
+            readonly undo?: { readonly revert: Session.Revert; readonly result: Snapshot.ID } | undefined
+          }
         }
       | {
           readonly id: Event.ID
@@ -2192,6 +2202,7 @@ export interface SessionApi<E = never> {
     readonly stage: SessionRevertStageOperation<E>
     readonly clear: SessionRevertClearOperation<E>
     readonly commit: SessionRevertCommitOperation<E>
+    readonly undo: SessionRevertUndoOperation<E>
   }
   readonly context: SessionContextOperation<E>
   readonly diff: SessionDiffOperation<E>
@@ -2869,6 +2880,7 @@ export type ScheduleUpdateInput = {
   readonly everyMinutes?: number | null | undefined
   readonly cron?: string | null | undefined
   readonly timezone?: string | undefined
+  readonly enabled?: boolean | undefined
 }
 export type ScheduleUpdateOutput = Schedule.Info
 export type ScheduleUpdateOperation<E = never> = (input: ScheduleUpdateInput) => Effect.Effect<ScheduleUpdateOutput, E>
@@ -3432,6 +3444,14 @@ export type SkillDeleteInput = {
 export type SkillDeleteOutput = void
 export type SkillDeleteOperation<E = never> = (input: SkillDeleteInput) => Effect.Effect<SkillDeleteOutput, E>
 
+export type SkillExportInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly path: string
+  readonly destination: string
+}
+export type SkillExportOutput = { readonly name: string; readonly location: string; readonly files: number }
+export type SkillExportOperation<E = never> = (input: SkillExportInput) => Effect.Effect<SkillExportOutput, E>
+
 export type SkillImportPreviewInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly source:
@@ -3509,6 +3529,7 @@ export interface SkillApi<E = never> {
   readonly create: SkillCreateOperation<E>
   readonly update: SkillUpdateOperation<E>
   readonly delete: SkillDeleteOperation<E>
+  readonly export: SkillExportOperation<E>
   readonly importPreview: SkillImportPreviewOperation<E>
   readonly importInstall: SkillImportInstallOperation<E>
 }

@@ -173,6 +173,7 @@ test("Agents opens from the AI navigation group and lists built-in and custom ag
     await expect(agentRow(id)).toBeVisible()
   for (const id of ["browser-automation", "document-excel", "business-analyst", "research", "orchestrator"])
     await expect(agentRow(id)).toBeVisible()
+  await expect(agentRow("verification")).toBeVisible()
 
   await setScheme("dark")
   await page.screenshot({ path: path.join(artifacts, "agents-list-dark.png") })

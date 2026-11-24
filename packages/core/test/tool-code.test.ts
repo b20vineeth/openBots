@@ -60,6 +60,7 @@ const names = [
   "code_get_symbol_context",
   "code_index_project",
   "code_list_symbols",
+  "code_log_analyze",
   "code_parse_file",
   "code_repository_overview",
   "code_sql_analyze",
@@ -626,6 +627,36 @@ describe("code tools", () => {
               findings: [expect.objectContaining({ title: "Full scan in the supplied plan" })],
             })
             expect(text(plan)).toContain("plan only")
+          }),
+      })
+    }),
+  )
+
+  it.live("analyzes application logs and separates confirmed facts from an RCA hypothesis", () =>
+    Effect.gen(function* () {
+      const tmp = yield* tmpdirScoped()
+      yield* write(tmp.path, {
+        "logs/app.log": `2026-11-24T10:00:00Z ERROR [checkout] [trace=abc123] Payment failed: card_declined token=sk-abcdefghijklmnopqrstuvwx\n    at com.shop.PaymentService.charge(PaymentService.java:42)\n    at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1)\n2026-11-24T10:00:01Z INFO [checkout] [trace=abc123] retrying payment\n2026-11-24T10:00:02Z ERROR [checkout] [trace=abc123] Payment failed: card_declined token=sk-abcdefghijklmnopqrstuvwx\n`,
+      })
+      yield* withCodeTools({
+        directory: tmp.path,
+        body: ({ registry }) =>
+          Effect.gen(function* () {
+            const analysis = yield* executeTool(registry, call("code_log_analyze", { path: "logs/app.log" }))
+            expect(analysis.status).toBe("completed")
+            expect(analysis.output).toMatchObject({ counts: { total: 3, errors: 2, groups: 1 } })
+            expect(analysis.output.groups[0]).toMatchObject({
+              count: 2,
+              correlationIDs: ["abc123"],
+              relatedLines: [4],
+            })
+            const rca = analysis.output.rca
+            if (rca === undefined) throw new Error("expected an RCA")
+            expect(rca.confirmed.length).toBeGreaterThan(0)
+            expect(rca.sourceReferences).toContain("PaymentService.java:42")
+            expect(rca.hypotheses[0]?.confidence).toBe("high")
+            expect(text(analysis)).toContain("RCA:")
+            expect(text(analysis)).not.toContain("sk-abcdefghijklmnopqrstuvwx")
           }),
       })
     }),

@@ -92,6 +92,7 @@ import { ReadTool } from "../tool/plugin/read.js"
 import { ScriptTool } from "../tool/plugin/script.js"
 import { ShellTool } from "../tool/plugin/shell.js"
 import { SkillTool } from "../tool/plugin/skill.js"
+import { DocumentTool } from "../tool/plugin/document.js"
 import { SpreadsheetTool } from "../tool/plugin/spreadsheet.js"
 import { SubagentTool } from "../tool/plugin/subagent.js"
 import { TodoTool } from "../tool/plugin/todo.js"
@@ -292,6 +293,7 @@ const pre = [
   SubagentTool.Plugin,
   RequirementPlugin.Plugin,
   PlanningPlugin.Plugin,
+  DocumentTool.Plugin,
   SpreadsheetTool.Plugin,
   TodoTool.Plugin,
   PlaywrightTool.Plugin,

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { createServer, type Server } from "node:http"
 import path from "node:path"
+import { captureEvidence } from "../support/evidence"
 import { createProviderFixture } from "../support/quote-provider"
 import { createQuoteHarness, type QuoteHarness } from "../quote/harness"
 
@@ -17,6 +18,7 @@ const provider = createProviderFixture()
 const screenshots = path.join(import.meta.dirname, "..", "..", "..", "..", "doc", "audit", "browser-app", "screenshots")
 
 let harness: QuoteHarness
+let session = ""
 let site: Server
 let origin = ""
 
@@ -47,7 +49,7 @@ test.beforeAll(async () => {
   harness = createQuoteHarness(provider)
   await harness.launch()
   await harness.createProjectAt("browser acceptance", path.join(harness.backend.root, "workspace", "browser"))
-  await harness.openNewSession("browser acceptance")
+  session = await harness.openNewSession("browser acceptance")
 })
 
 test.afterAll(async () => {
@@ -64,6 +66,31 @@ const views = async () =>
       .map((contents) => contents.getURL())
       .filter((url) => url.startsWith("http://") || url === "about:blank"),
   )
+
+/** The tools the backend recorded for a conversation, with their model-facing evidence. */
+async function toolParts() {
+  const messages = await harness.messages(session)
+
+  return messages.flatMap((message) =>
+    (message.content ?? []).flatMap((part) => {
+      const value = part as unknown as {
+        type?: string
+        t?: string
+        name?: string
+        state?: {
+          status?: string
+          error?: { message?: string }
+          content?: ReadonlyArray<{ type: string; mime?: string; uri?: string }>
+          metadata?: { toolCalls?: ReadonlyArray<{ tool: string }>; projectID?: string; sessionID?: string }
+        }
+      }
+
+      return value.type === "tool" || value.t === "tool"
+        ? [{ name: value.name ?? "", status: value.state?.status ?? "", ...value.state }]
+        : []
+    }),
+  )
+}
 
 test("BT-01: the shipped application opens its browser and loads a page", async () => {
   const page = harness.page
@@ -116,6 +143,68 @@ test("BT-05/BT-06: the pane navigates back and reloads through its own controls"
     )
     .toBe(true)
   await harness.capture("browser-history", { testCaseID: "BT-05", feature: "browser-app", note: "back and reload through the pane's own controls" })
+})
+
+test("BT-08: agent tools drive the shipped browser and capture both screenshot kinds", async () => {
+  provider.setChat("Agent browser actions completed.")
+  provider.setScript([
+    {
+      toolCalls: [
+        {
+          name: "execute",
+          args: {
+            code: `const tab = await tools.browser.tabs.open({ url: ${JSON.stringify(`${origin}/agent`)}, focus: true });
+const shot = await tools.browser.screenshot({ tabID: tab.id, fullPage: false, format: "png" });
+return { tab, shot };`,
+          },
+        },
+      ],
+    },
+    { toolCalls: [{ name: "screenshot_capture", args: { surface: "window" } }] },
+  ])
+
+  await harness.type("Open the browser fixture and capture the page and the application.")
+  await harness.send()
+  await expect(harness.page.locator("body")).toContainText("Agent browser actions completed.", { timeout: 120_000 })
+
+  // The browser tool opened a real page in the shipped application, not a second engine.
+  await expect.poll(async () => (await views()).some((url) => url.includes("/agent")), { timeout: 30_000 }).toBe(true)
+
+  const parts = await toolParts()
+  const execute = parts.find((part) => part.name === "execute")
+  expect(execute?.status).toBe("completed")
+  expect(execute?.metadata?.toolCalls?.map((call) => call.tool)).toContain("browser.tabs.open")
+  expect(execute?.metadata?.toolCalls?.map((call) => call.tool)).toContain("browser.screenshot")
+  expect(execute?.content?.some((part) => part.type === "file" && part.mime === "image/png")).toBe(true)
+
+  const capture = parts.find((part) => part.name === "screenshot_capture")
+  expect(capture?.status, capture?.error?.message ?? "no tool error recorded").toBe("completed")
+  expect(capture?.metadata).toMatchObject({
+    captureType: "window",
+    verificationStatus: "not_run",
+    tabID: null,
+  })
+  expect(capture?.metadata?.projectID).toBeTruthy()
+  expect(capture?.metadata?.sessionID).toBe(session)
+  expect(capture?.metadata?.path).toContain(".openbots")
+  const uri = capture?.content?.find((part) => part.type === "file" && part.mime === "image/png")?.uri
+  expect(uri).toMatch(/^data:image\/png;base64,/u)
+  if (!uri) throw new Error("The application capture returned no PNG attachment")
+  await captureEvidence({
+    name: "agent-application-capture",
+    feature: "browser-app",
+    testCaseID: "BT-08",
+    executionID: test.info().testId,
+    base64: uri.slice(uri.indexOf(",") + 1),
+    source: "window",
+    note: "screenshot.capture output: the shipped window with the native browser view composited in",
+  })
+
+  await harness.capture("agent-browser-tools", {
+    testCaseID: "BT-08",
+    feature: "browser-app",
+    note: "a registered agent tool opened a page and both screenshot tools returned image evidence",
+  })
 })
 
 test("BT-07: a popup opened by the page becomes a managed tab", async () => {

@@ -223,8 +223,9 @@ Default to read-only analysis. Make code changes only when the caller explicitly
     "code_find_spring_endpoints",
     "code_repository_overview",
     "code_sql_analyze",
+    "code_log_analyze",
   ],
-  skills: ["unit-tests", "build-test-verification", "codebase-java-analysis", "sql-schema-analysis"],
+  skills: ["unit-tests", "build-test-verification", "codebase-java-analysis", "sql-schema-analysis", "log-diagnostics"],
   keywords: ["review", "pull request", "pr", "quality", "best practice", "maintainability", "diff"],
   mode: "all",
   routing: automatic,
@@ -273,8 +274,9 @@ Workflow:
     "code_get_symbol_context",
     "code_repository_overview",
     "code_sql_analyze",
+    "code_log_analyze",
   ],
-  skills: ["unit-tests", "build-test-verification", "codebase-java-analysis", "sql-schema-analysis"],
+  skills: ["unit-tests", "build-test-verification", "codebase-java-analysis", "sql-schema-analysis", "log-diagnostics"],
   keywords: ["debug", "exception", "stack trace", "error", "failure", "logs", "production", "root cause", "regression", "deadlock"],
   mode: "all",
   routing: automatic,
@@ -325,8 +327,9 @@ Rules:
     "code_get_symbol_context",
     "code_repository_overview",
     "code_sql_analyze",
+    "code_log_analyze",
   ],
-  skills: ["codebase-java-analysis", "sql-schema-analysis"],
+  skills: ["codebase-java-analysis", "sql-schema-analysis", "log-diagnostics"],
   keywords: ["security", "vulnerability", "owasp", "secret", "auth", "injection", "xss", "csrf", "cve", "scan"],
   mode: "all",
   routing: automatic,
@@ -504,7 +507,8 @@ const documentExcel: Definition = {
 Rules:
 - Preserve source files unless overwrite is approved.
 - Keep formulas and formatting intact; validate generated artifacts before reporting success.
-- Use the existing document and spreadsheet tools instead of duplicating them.
+- Use the document tool for DOCX and PDF reports and the spreadsheet tool for XLSX workbooks.
+- Both tools reopen what they write; report a failed verification instead of claiming success.
 - Report unsupported formats accurately rather than producing a broken file.`,
   capabilities: [
     "Excel workbook creation",
@@ -516,11 +520,11 @@ Rules:
     "data validation",
     "report formatting",
     "charts and summaries",
-    "template-based generation",
-    "document comparison",
+    "structured report generation",
+    "document verification",
     "business report generation",
   ],
-  tools: ["read", "edit", "write", "grep", "glob", "spreadsheet"],
+  tools: ["read", "edit", "write", "grep", "glob", "spreadsheet", "document"],
   skills: [],
   keywords: ["excel", "spreadsheet", "xlsx", "csv", "word", "pdf", "report", "chart", "document", "template"],
   mode: "all",
@@ -608,6 +612,57 @@ Rules:
   delegation: { maxDepth: 1, allow: [] },
 }
 
+const verification: Definition = {
+  id: "verification",
+  name: "Verification",
+  icon: "check-circle",
+  description: "Checks a completed result independently against the request and the execution evidence.",
+  prompt: `You are the verification specialist. Decide whether the work actually satisfies the request, using evidence rather than a completion claim.
+
+Rules:
+- Read the accepted requirements, the changed code, and the recorded build, test and runtime results.
+- Distinguish source changes created, build succeeded, tests passed, tests failed, tests not executed, runtime verified, security verified, and user acceptance pending.
+- A missing or unreadable result is not a pass; report it as not run or blocked.
+- Never modify the implementation you are verifying, and never weaken a check to make it pass.
+- Summarize the evidence, the remaining gaps, and whether the request can be reported as verified.`,
+  capabilities: [
+    "independent verification",
+    "acceptance criteria validation",
+    "execution evidence review",
+    "build result verification",
+    "test result verification",
+    "runtime verification",
+    "security result review",
+    "requirement coverage analysis",
+    "regression evidence review",
+    "completion claim validation",
+  ],
+  tools: [
+    "read",
+    "grep",
+    "glob",
+    "shell",
+    "script_execute",
+    "build_verify",
+    "code_find_symbol",
+    "code_find_references",
+    "code_find_callers",
+    "code_get_symbol_context",
+    "code_repository_overview",
+    "code_sql_analyze",
+  ],
+  skills: ["build-test-verification", "unit-tests", "codebase-java-analysis", "sql-schema-analysis"],
+  keywords: ["verify", "verification", "validate", "evidence", "acceptance", "confirmed", "passed", "failed"],
+  mode: "all",
+  routing: automatic,
+  permissions: [
+    ...readOnly,
+    { action: "shell", resource: "*", effect: "ask" },
+    { action: "subagent", resource: "*", effect: "allow" },
+  ],
+  delegation: { maxDepth: 1, allow: ["testing"] },
+}
+
 const orchestrator: Definition = {
   id: "orchestrator",
   name: "Orchestrator",
@@ -656,6 +711,7 @@ Rules:
       "document-excel",
       "business-analyst",
       "research",
+      "verification",
     ],
     auto: true,
   },
@@ -673,6 +729,7 @@ export const definitions: ReadonlyArray<Definition> = [
   documentExcel,
   businessAnalyst,
   research,
+  verification,
   orchestrator,
 ]
 

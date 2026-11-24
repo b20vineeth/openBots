@@ -39,6 +39,7 @@ import {
   MessageNotFoundError,
   NotFoundError,
   PromptConflictError,
+  RevertConflictError,
   QueueOrderConflictError,
   SkillNotFoundError,
   SyntheticConflictError,
@@ -116,6 +117,7 @@ export {
   MessageNotFoundError,
   NotFoundError,
   PromptConflictError,
+  RevertConflictError,
   SkillNotFoundError,
   SyntheticConflictError,
 }
@@ -284,6 +286,13 @@ export interface Interface {
       sessionID: SessionSchema.ID,
     ) => Effect.Effect<void, NotFoundError | BusyError | Snapshot.Error | FileSystem.DirectoryNotFoundError>
     readonly commit: (sessionID: SessionSchema.ID) => Effect.Effect<void, NotFoundError | BusyError>
+    /** Restores the pre-revert content when no later edit conflicts with the committed revert. */
+    readonly undo: (
+      sessionID: SessionSchema.ID,
+    ) => Effect.Effect<
+      readonly string[],
+      NotFoundError | BusyError | RevertConflictError | Snapshot.Error | FileSystem.DirectoryNotFoundError
+    >
   }
 }
 
@@ -571,6 +580,7 @@ const layer = Layer.effect(
         stage: (input) => sessions.forSession(input.sessionID).revert.stage(input),
         clear: (sessionID) => sessions.forSession(sessionID).revert.clear(),
         commit: (sessionID) => sessions.forSession(sessionID).revert.commit(),
+        undo: (sessionID) => sessions.forSession(sessionID).revert.undo(),
       },
     })
 

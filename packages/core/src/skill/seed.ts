@@ -18,6 +18,7 @@ import chartTypes from "./seed/chart-generator/references/chart-types.md" with {
 import chart from "./seed/chart-generator/SKILL.md" with { type: "text" }
 import diagramTypes from "./seed/diagram-generator/references/diagram-types.md" with { type: "text" }
 import diagram from "./seed/diagram-generator/SKILL.md" with { type: "text" }
+import logDiagnostics from "./seed/log-diagnostics/SKILL.md" with { type: "text" }
 import releaseNotes from "./seed/release-notes/SKILL.md" with { type: "text" }
 import sqlSchema from "./seed/sql-schema-analysis/SKILL.md" with { type: "text" }
 import sqlSchemaDialects from "./seed/sql-schema-analysis/references/dialect-playbook.md" with { type: "text" }
@@ -46,6 +47,11 @@ const seeds: ReadonlyArray<Seed> = [
     id: "build-test-verification",
     title: "Build, Test & Verification",
     files: { "SKILL.md": buildTestVerification },
+  },
+  {
+    id: "log-diagnostics",
+    title: "Log Diagnostics",
+    files: { "SKILL.md": logDiagnostics },
   },
   {
     id: "diagram-generator",

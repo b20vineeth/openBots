@@ -39,6 +39,7 @@ const builtinIDs = [
   "document-excel",
   "business-analyst",
   "research",
+  "verification",
   "orchestrator",
 ]
 

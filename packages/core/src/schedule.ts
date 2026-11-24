@@ -309,10 +309,11 @@ export const layer = Layer.effect(
         everyMinutes: valid.everyMinutes ?? undefined,
         cron: valid.cron ?? undefined,
         timezone: valid.timezone,
+        enabled: input.enabled ?? current.enabled,
         time: { ...current.time, updated: Date.now() },
       }
       if (input.projectID !== undefined) yield* directoryFor(next.projectID)
-      const due = next.paused ? null : nextRunAt(next, Date.now())
+      const due = !next.enabled || next.paused ? null : nextRunAt(next, Date.now())
 
       yield* db
         .update(ScheduleTable)
@@ -327,6 +328,7 @@ export const layer = Layer.effect(
           every_minutes: next.everyMinutes ?? null,
           cron: next.cron ?? null,
           timezone: next.timezone,
+          enabled: next.enabled,
           next_run_at: due,
           time_updated: next.time.updated,
         })
@@ -344,8 +346,9 @@ export const layer = Layer.effect(
 
     const setPaused = Effect.fn("Schedule.setPaused")(function* (id: string, paused: boolean) {
       const current = yield* get(id)
-      // Resuming replans from now: a pause must not produce a burst of missed occurrences.
-      const next = paused ? null : nextRunAt(current, Date.now())
+      // Resuming replans from now: a pause must not produce a burst of missed occurrences. A disabled
+      // schedule stays unscheduled until it is enabled, even if its pause flag is cleared.
+      const next = paused || !current.enabled ? null : nextRunAt(current, Date.now())
       const updated = Date.now()
       yield* db
         .update(ScheduleTable)

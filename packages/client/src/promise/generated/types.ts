@@ -718,6 +718,8 @@ export type SkillOrigin = "builtin" | "global" | "project" | "external"
 
 export type SkillContent = { content: string; revision: string }
 
+export type SkillExportResult = { name: string; location: string; files: number }
+
 export type SkillImportInstalled = { description?: string | undefined; content: string; files: Array<string> }
 
 export type SkillImportInstalledSkill = { name: string; location: string }
@@ -959,6 +961,7 @@ export type SessionRevert = {
   partID?: string
   snapshot?: SnapshotID
   files?: Array<FileDiffInfo>
+  result?: SnapshotID
 }
 
 export type SessionStatsTools =
@@ -1993,6 +1996,8 @@ export type ModelVariant = {
 
 export type PermissionRuleset = Array<PermissionRule>
 
+export type SessionRevertUndo = { revert: SessionRevert; result: SnapshotID }
+
 export type SessionMessageUser = {
   id: SessionMessageID
   metadata?: { [x: string]: JsonValue }
@@ -2564,16 +2569,6 @@ export type SessionRevertCleared = {
   durable: { aggregateID: string; seq: EventSeq; version: 1 }
   location?: LocationRef
   data: { sessionID: SessionID }
-}
-
-export type SessionRevertCommitted = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.revert.committed"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: { sessionID: SessionID; to: SessionMessageID }
 }
 
 export type SessionUsageRecorded = {
@@ -3745,6 +3740,16 @@ export type ConfigEntry =
       }
     }
   | { type: "directory"; path: AbsolutePath }
+
+export type SessionRevertCommitted = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.revert.committed"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; to: SessionMessageID; undo?: SessionRevertUndo }
+}
 
 export type SessionInboxUser = {
   id: SessionMessageID
@@ -6111,6 +6116,7 @@ export type SessionImportInput = {
           readonly deletions: number
           readonly status: "added" | "deleted" | "modified"
         }>
+        readonly result?: string
       }
       readonly location: { readonly directory: string }
     }
@@ -6165,6 +6171,7 @@ export type SessionImportInput = {
           readonly deletions: number
           readonly status: "added" | "deleted" | "modified"
         }>
+        readonly result?: string
       }
       readonly location: { readonly directory: string }
     }
@@ -6219,6 +6226,7 @@ export type SessionImportInput = {
           readonly deletions: number
           readonly status: "added" | "deleted" | "modified"
         }>
+        readonly result?: string
       }
       readonly location: { readonly directory: string }
     }
@@ -6878,6 +6886,10 @@ export type SessionRevertClearOutput = void
 export type SessionRevertCommitInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
 export type SessionRevertCommitOutput = void
+
+export type SessionRevertUndoInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type SessionRevertUndoOutput = { data: Array<RelativePath> }["data"]
 
 export type SessionContextInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
@@ -9445,6 +9457,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["id"]
   readonly title?: {
     readonly id: string
@@ -9458,6 +9471,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["title"]
   readonly prompt?: {
     readonly id: string
@@ -9471,6 +9485,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["prompt"]
   readonly agent?: {
     readonly id: string
@@ -9484,6 +9499,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["agent"]
   readonly model?: {
     readonly id: string
@@ -9497,6 +9513,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["model"]
   readonly projectID?: {
     readonly id: string
@@ -9510,6 +9527,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["projectID"]
   readonly kind?: {
     readonly id: string
@@ -9523,6 +9541,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["kind"]
   readonly at?: {
     readonly id: string
@@ -9536,6 +9555,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["at"]
   readonly everyMinutes?: {
     readonly id: string
@@ -9549,6 +9569,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["everyMinutes"]
   readonly cron?: {
     readonly id: string
@@ -9562,6 +9583,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["cron"]
   readonly timezone?: {
     readonly id: string
@@ -9575,7 +9597,22 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["timezone"]
+  readonly enabled?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+    readonly enabled?: boolean
+  }["enabled"]
 }
 
 export type ScheduleUpdateOutput = { data: ScheduleInfo }["data"]
@@ -11270,6 +11307,14 @@ export type SkillDeleteInput = {
 }
 
 export type SkillDeleteOutput = void
+
+export type SkillExportInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly path: { readonly path: string; readonly destination: string }["path"]
+  readonly destination: { readonly path: string; readonly destination: string }["destination"]
+}
+
+export type SkillExportOutput = SkillExportResult
 
 export type SkillImportPreviewInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]

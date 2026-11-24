@@ -1,0 +1,14 @@
+{
+  "testCaseID": "take control and return to AI switch ownership",
+  "executionID": "37c1d1218f46a85b0363-7651885df0e6cc914ad7",
+  "commit": "fcc011541b0de986f8e38cc9b1c049e77e2799cd",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T05:41:55.067Z",
+  "outcome": "passed",
+  "feature": "browser",
+  "testRunID": "20261124T054131Z-fcc0115",
+  "file": "doc/audit/screenshots/browser/20261124T054131Z-fcc0115/take-control-and-return-to-ai-switch-ownership--user-control.png",
+  "source": "component",
+  "step": "user-control",
+  "phase": "step"
+}

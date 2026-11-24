@@ -203,6 +203,47 @@ not run and is not claimed.
 
 ---
 
+# WP-R10 continuation — production log analysis and RCA (2026-11-24)
+
+Branch `feature/OB-log-diagnostics`, base `origin/main@9c1add58`. Worktree `.w/verify`.
+
+## 1. Confirmed gap closed
+
+The earlier tracker correctly recorded INT-16/INT-17 and R10-07 as not started: no production-log
+parser, no stack analysis, no grouped-error correlation and no evidence-based RCA existed in
+`packages/core/src`. The existing verification service, build subsystem, `Investigation` hypotheses
+and `SecretScrub` were reused instead of creating a parallel stack.
+
+`code_log_analyze` is now registered in `packages/core/src/tool/plugin/code.ts`, backed by
+`packages/core/src/log-analysis.ts` and the contract in `packages/schema/src/log-analysis.ts`.
+The `log-diagnostics` skill is seeded and recommended to the debugging, code-review and security
+agents. Full behavior and limits are documented in `doc/fix/intelligence/LOG-DIAGNOSTICS.md`.
+
+## 2. Tracker correction
+
+| Requirement | State on this branch | Evidence |
+| --- | --- | --- |
+| INT-16 production log analysis | **VERIFIED (generic infrastructure)** | Text/JSON parsing, timestamps, levels, services, IDs, redaction, grouping, correlation and bounds |
+| INT-17 root cause analysis | **VERIFIED (evidence-based)** | Confirmed facts and hypotheses are separate; no cause is claimed without evidence |
+| R10-07 production log RCA | **VERIFIED on branch, not yet on `main`** | `code_log_analyze`, 18 focused tests pass; core typecheck clean |
+
+Marketplace log integrations (Kibana, CloudWatch, Splunk, etc.) remain out of scope and were not
+implemented. Source lookup, reproduction and correction remain separate authorized steps; the
+analysis itself is read-only.
+
+## 3. Verification
+
+| Command (package directory) | Result |
+| --- | --- |
+| `packages/core`: `bun test test/log-analysis.test.ts test/tool-code.test.ts` | **18 pass, 0 fail**, 115 assertions |
+| `packages/core`: `bun run typecheck` | no type errors in 2,153 files across 2 projects |
+| repo root: `bun run check` | recorded in the delivery report for this branch |
+
+No Electron workflow was run in this worktree and macOS remains **BLOCKED** (no host). These are
+not claimed as verified by the focused tests.
+
+---
+
 # WP-R10 continuation — agent-reachable impact analysis (2026-11-24)
 
 Branch `feature/OB-code-impact`, base `origin/main@9c1add58`. Worktree `.w/verify`.

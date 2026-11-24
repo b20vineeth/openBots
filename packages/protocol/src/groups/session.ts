@@ -563,6 +563,22 @@ export const makeSessionGroup = <
         .annotateMerge(OpenApi.annotations({ identifier: "session.revert.commit", summary: "Commit staged revert" })),
     )
     .add(
+      HttpApiEndpoint.post("session.revert.undo", "/api/session/:sessionID/revert/undo", {
+        params: { sessionID: Session.ID },
+        success: Schema.Struct({ data: Schema.Array(RelativePath) }),
+        error: [SessionNotFoundError, SessionBusyError, ConflictError, UnknownError],
+      })
+        .middleware(sessionInstanceMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.revert.undo",
+            description:
+              "Restore the files a committed revert changed. The workspace is compared with the tree the revert produced first; a later edit to any affected file is reported as a conflict and nothing is overwritten.",
+            summary: "Undo a committed revert",
+          }),
+        ),
+    )
+    .add(
       HttpApiEndpoint.get("session.context", "/api/session/:sessionID/context", {
         params: { sessionID: Session.ID },
         success: Schema.Struct({ data: Schema.Array(PublicSessionMessage) }),

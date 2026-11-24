@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import path from "node:path"
 import { createQuoteHarness } from "../quote/harness"
 import { createProviderFixture } from "../support/quote-provider"
 
@@ -34,7 +35,9 @@ test.beforeAll(async () => {
   provider.setChat(`Here is the site: ${link}`)
   harness = createQuoteHarness(provider)
   await harness.launch()
-  await harness.createProject(project)
+  // A project created without a root falls back to the home directory for its sessions, and the Git
+  // snapshot of a real home directory can outlast the composer wait, so the project gets a fixture root.
+  await harness.createProjectAt(project, path.join(harness.backend.root, "workspace", "browser-settings"))
   await harness.ask(project, "Give me a link to the example site")
 })
 

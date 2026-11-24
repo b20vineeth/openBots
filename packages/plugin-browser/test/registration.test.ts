@@ -34,6 +34,7 @@ const context: Tool.Context = {
 /** What the desktop answers with for each operation the tests below drive. */
 const pageValue = (action: Browser.Action) => {
   if (action.type === "tabs.list") return { tabs: [tab], focusedTabID: tabID }
+  if (action.type === "screenshot") return { tab }
   if (action.type === "snapshot" || action.type === "find") return { tab, content: "Example form", truncated: false }
 
   return tab
@@ -57,7 +58,12 @@ afterEach(() => defaultSecurityController.dispose(sessionID))
  * authorization and result shaping are the production ones; only the page is replaced.
  */
 async function register(
-  options: { deny?: boolean; target?: () => Effect.Effect<unknown, Tool.Error>; directory?: string } = {},
+  options: {
+    deny?: boolean
+    target?: () => Effect.Effect<unknown, Tool.Error>
+    directory?: string
+    files?: (action: Browser.Action) => readonly Browser.File[]
+  } = {},
 ) {
   const tools = new Map<string, Tool.Info>()
   const namespaces: string[] = []
@@ -76,7 +82,10 @@ async function register(
         request: () => {
           dispatched.push(action)
 
-          return Effect.succeed({ value: pageValue(action), files: [] }) as Effect.Effect<Browser.Result>
+          return Effect.succeed({
+            value: pageValue(action),
+            files: options.files?.(action) ?? [],
+          }) as Effect.Effect<Browser.Result>
         },
       }))
     },
@@ -87,6 +96,7 @@ async function register(
     location: {
       directory: options.directory ?? tmpdir(),
       workspace: options.directory ?? tmpdir(),
+      project: { id: projectID, directory: options.directory ?? tmpdir(), canonical: options.directory ?? tmpdir() },
     } as unknown as Parameters<typeof BrowserTools.register>[0]["location"],
     permission: {
       assert: (input: { action: string; resources: readonly string[] }) =>
@@ -137,6 +147,46 @@ test("a page action runs once and reports the tab it used, for the chat card", a
   if (Exit.isSuccess(result)) expect(result.value.metadata).toEqual({ tabID })
   // Clicking is ordinary page work: no prompt stands between the agent and the page.
   expect(approvals).toEqual([])
+})
+
+test("a screenshot records structured evidence and attaches the pixels", async () => {
+  // A one-pixel PNG: the desktop owns the capture, so its bytes are what the metadata must describe.
+  const png = Uint8Array.from(
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  )
+  const file = {
+    id: Browser.FileID.make(`file_${crypto.randomUUID()}`),
+    name: "screenshot.png",
+    mime: "image/png",
+    data: png,
+  }
+  const { tools } = await register({ files: (action) => (action.type === "screenshot" ? [file] : []) })
+  const result = await run(tools.get("browser_screenshot")!, { tabID, fullPage: true })
+
+  expect(Exit.isSuccess(result)).toBe(true)
+  if (Exit.isFailure(result)) return
+  expect(result.value.content).toContainEqual(
+    expect.objectContaining({ type: "file", mime: "image/png", name: "screenshot.png" }),
+  )
+  expect(result.value.metadata).toMatchObject({
+    tabID,
+    screenshots: [
+      {
+        id: file.id,
+        projectID,
+        sessionID,
+        tabID,
+        type: "full_page",
+        width: 1,
+        height: 1,
+        mime: "image/png",
+        verificationStatus: "not_run",
+      },
+    ],
+  })
 })
 
 test("an operation that leaves the page asks before the desktop sees it", async () => {
