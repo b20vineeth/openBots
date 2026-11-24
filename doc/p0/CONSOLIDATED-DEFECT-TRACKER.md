@@ -414,3 +414,29 @@ macOS are NOT TESTED.
 - NOT VERIFIED: production-panel behaviour, Google/Microsoft/Okta/SAML sign-in (no accounts),
   MFA/CAPTCHA intervention in the app, packaging, the 50×/20× repetition runs, macOS, CI.
 - Release decision: **not ready**. Report: `doc/fix/browser-automation-authentication/REPORT.md`.
+
+## 16. Multi-agent routing and verification completion (2026-11-24)
+
+- Base: `origin/main` `9c1add58`; branch `feature/OB-multi-agent`; existing worktree `.w/r09f`.
+- Reused the existing planner, scheduler, delegation, Agent Management, task history, verification,
+  provider routing and fallback code. No second task queue, agent runtime or configuration store was
+  added.
+- **FIXED (routing):** `Planner.assign` sorted eligible specialists by agent id and took the first,
+  so multi-task requests were assigned to `business-analyst` regardless of task text. Eligibility
+  now keeps the existing permission, hidden/mode and model filters, then ranks with
+  `AgentSelection.score` plus a task-type preference and a small generic-agent fallback. Ties stay
+  deterministic.
+- **FIXED (verification owner):** added the 13th built-in, `verification`, with read/evidence tools
+  and a `testing` delegation target; added it to the orchestrator allow-list, App Agent Management,
+  the desktop fixture list and the Electron agent list.
+- **VERIFIED (Windows, this pass):** built-ins/catalogue/planner 42 pass; planner/scheduler/
+  delegation/context/history/lifecycle 100 pass; model routing/fallback/transport/provider-health/
+  capability selection/delegation 154 pass; production Electron plan suite 10 pass; Electron agent
+  management and history 10 pass; `bun run check` 34/34.
+- **PARTIAL:** full Settings Electron run was 33 pass / 1 fail; the failure is
+  `browser-settings.spec.ts` failing to open the composer and belongs to the separate browser work.
+- **NOT TESTED:** live paid providers and macOS (no host). Parallel execution, cancellation, project
+  isolation and resource limits are verified against the real scheduler with scripted turns, not a
+  live prompt/provider.
+- Evidence and the detailed status table: `doc/architecture/multi-agent/WP-27-MULTI-AGENT-VERIFICATION.md`
+  section 10. No duplicate defect IDs were created.

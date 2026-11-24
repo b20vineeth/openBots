@@ -1,0 +1,14 @@
+{
+  "testCaseID": "TODO-E2E-07 the checklist is restored after an application restart",
+  "executionID": "0bcf17a0c6512d46058b-5b79429550074581c67b",
+  "commit": "9c1add58f7d4e9a2fa9838df1b34208df380ae2e",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T06:10:45.049Z",
+  "outcome": "passed",
+  "feature": "plan",
+  "testRunID": "20261124T061007Z-9c1add5",
+  "file": "doc/audit/screenshots/plan/20261124T061007Z-9c1add5/todo-e2e-07-the-checklist-is-restored-after-an-application-restart--todo-05-restored-light.png",
+  "source": "window",
+  "step": "todo-05-restored-light",
+  "phase": "step"
+}

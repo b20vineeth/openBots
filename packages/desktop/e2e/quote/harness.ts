@@ -466,12 +466,19 @@ export function createQuoteHarness(provider: QuoteProvider, _options: { readonly
     return owner
   }
 
-  /** Reopens a conversation by the title the sidebar gives it. */
-  async function openConversation(name: string) {
+  /**
+   * Reopens a conversation by the title the sidebar gives it. A session ID scopes the lookup when
+   * two conversations legitimately share a title, which a fixture-generated title can do.
+   */
+  async function openConversation(name: string, sessionID?: string) {
     const shell = page!
     // The row carries the stored title verbatim; a leading-text match collides as soon as two
     // conversations share their first words, which real titles do.
-    const row = shell.getByTitle(name, { exact: true })
+    const scope =
+      sessionID === undefined
+        ? shell
+        : shell.locator(`[data-session-id="${sessionID}"]`)
+    const row = scope.getByTitle(name, { exact: true })
 
     // A plan runs its tasks in child sessions, which the sidebar lists after their parent, so an
     // older conversation can sit behind "Show more" instead of being rendered at all.

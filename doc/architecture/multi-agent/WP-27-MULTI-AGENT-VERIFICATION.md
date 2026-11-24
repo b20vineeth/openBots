@@ -122,18 +122,19 @@ constrained show no gain over a single agent. All of those held in both recorded
 
 ## 5. Remaining defects
 
-1. **Nothing runs a plan yet.** The planner proposes and the scheduler executes, but no tool or
-   workflow turns a proposal into `TaskScheduler.start`, so a user's prompt still runs as a single
-   agent. This is the largest gap in WP-27 and it is why scenario 1 is verified at the planner and
-   orchestration layers rather than from a live prompt.
+1. **Plan entry point — resolved 2026-11-24.** The planner proposes and the scheduler executes;
+   `PlanningPlugin.prepare` now starts the proposal through `TaskScheduler.start`, so a prompt's plan
+   runs instead of being display-only. The real Electron suite records the resulting checklist and
+   its completed child tasks (section 10). This item was still open when the original WP-27J report
+   was written.
 2. **Plan state is in-memory per run.** A process that dies mid-plan leaves its child sessions and
    jobs behind, which restart recovery resumes individually; the graph itself is not restored, so a
    restart can repeat a partially finished plan. `resume` covers this for callers that kept a
    snapshot, and nothing does yet.
 3. **The multi-agent card can only show what the task projection carries.** It renders state,
-   activity, elapsed time and errors; dependency edges and real result summaries would need the
-   plan graph exposed to the client. With no plan entry point (defect 1) it lights up mainly for
-   `subagent` tool calls today.
+   activity, elapsed time and errors, and now receives real plan tasks through the entry point. It
+   still does not render dependency edges or result summaries, which would need the plan graph
+   exposed to the client.
 4. **No live provider was exercised.** Provider-specific tool-calling differences, rate limits and
    long-turn behaviour are unverified; only the provider-agnostic selection rules are.
 5. **Cancellation of a queued-but-not-admitted child** relies on the governor dropping it from its
@@ -190,6 +191,90 @@ constrained show no gain over a single agent. All of those held in both recorded
 tested. It is not yet reachable from a user's prompt, and provider and macOS behaviour are
 unverified.** Finish WP-27 with the plan entry point, then re-run this benchmark against a real
 provider to replace the simulated turn with measured latency.
+
+> **Update 2026-11-24:** the plan entry point and the specialist-routing defect below are now fixed
+> and covered in the real Electron application. The provider and macOS limitations still stand.
+
+## 10. Multi-agent completion pass (2026-11-24)
+
+Base: `origin/main` `9c1add58`; branch `feature/OB-multi-agent`; Windows 11 / Bun 1.4.4. This pass
+audited the existing planner, scheduler, delegation, history, verification and Agent Management
+code before changing anything. Two confirmed gaps were fixed; the rest of the WP-27 surface was
+reused.
+
+### 10.1 Specialist routing defect
+
+`Planner.assign` ranked every eligible specialist by `id.localeCompare`, then took the first. A
+multi-task request therefore assigned every task to the alphabetically first eligible agent
+(`business-analyst` in the common case), regardless of the task text or type. A request for an
+implementation, a Java investigation, a SQL investigation, a review, tests, an Excel report and an
+independent verification had no capability-based owner.
+
+The fix reuses the selector that delegation already uses:
+
+- `AgentSelection.score` is exported and ranks an agent by its declared capabilities, tools, skills
+  and built-in keywords.
+- `Planner.affinity` adds a task-type preference (for example `coding` for implementation,
+  `code-review` for review, `testing` for verification) and a small generic-agent fallback.
+- Ties stay deterministic by agent id; disabled, unauthorized and model-ineligible agents remain
+  filtered out exactly as before.
+- `verification` is now a built-in specialist (13 built-ins) and is in the orchestrator delegation
+  allow-list, so independent verification has a real owner.
+
+Regression: `packages/core/test/planner.test.ts` "routes each task to the specialist that owns its
+kind of work" expects `coding`, `debugging`, `database`, `code-review`, `testing`,
+`document-excel`, `verification` for the seven task types. `builtin-agent.test.ts` and
+`agent.test.ts` now expect 13 built-ins including `verification`.
+
+### 10.2 Verification evidence
+
+Commands ran from the named package on Windows:
+
+| Check | Command | Result |
+|---|---|---|
+| Built-ins, catalogue and planner | `bun test test/builtin-agent.test.ts test/builtin-agent-tools.test.ts test/planner.test.ts test/agent.test.ts` | 42 pass, 0 fail |
+| Planner, scheduler, delegation, context, history, lifecycle | `bun test test/planner.test.ts test/multi-agent-plan.test.ts test/task-scheduler.test.ts test/task-scheduler-lifecycle.test.ts test/tool-subagent.test.ts test/subagent-lifetime.test.ts test/task-history.test.ts test/task-control.test.ts test/task-context.test.ts` | 100 pass, 0 fail |
+| Model routing, fallback, transport, provider health, capability selection, delegation | `bun test src/model-routing.test.ts test/model-resolver.test.ts test/session-runner-fallback.test.ts test/session-runner-routing.test.ts test/session-model-transport.test.ts test/provider-health.test.ts test/capability-selection.test.ts test/tool-subagent.test.ts` | 154 pass, 0 fail |
+| Production Electron plan suite | `bun run test:e2e:plan` in `packages/desktop` | 10 pass, 0 fail; 41.6 s with the rebuilt renderer |
+| Production Electron agent management and history | `bun run test:e2e:settings` in `packages/desktop`, agent cases | 10 pass, 0 fail (create, edit, conflict, duplicate, enable/disable, delete, restart, recorded execution history) |
+| Full Settings suite | same command | 33 pass, 1 fail: `browser-settings.spec.ts` could not open the composer; browser work is separate from this package |
+| Lint and typecheck | `bun run check` from the repository root | 34/34 tasks successful, exit 0, 0 errors (anti-slop warnings remain non-fatal) |
+
+The Electron plan suite uses the production renderer, backend, project folder and composer with only
+the model scripted. It asserts one durable plan, four recorded tasks, persisted progress, restart
+recovery, per-conversation isolation, light/dark rendering and a narrow window. The completed plan
+folds its checklist away, so scenarios that inspect rows expand it explicitly; the assertions on
+row count, task text, status and timestamps are unchanged.
+
+### 10.3 Remaining limits
+
+- **Live providers were not exercised.** The routing, fallback and transport suites use deterministic
+  fixtures and scripted turns. No paid provider call was made, so provider-specific tool-calling and
+  rate-limit behaviour remains unverified.
+- **macOS was not tested.** No macOS host was available; nothing here claims macOS compatibility.
+- **The browser-settings failure is outside this package.** It prevented the composer from opening
+  after project creation; it is recorded rather than treated as an agent-management failure.
+- **Parallel plan execution from a prompt is not asserted by the Electron suite.** The scheduler and
+  integration suites cover bounded parallel execution, failure isolation, cancellation and
+  workspace safety; the Electron scenarios assert the real plan and its persisted state.
+
+### 10.4 Status after this pass
+
+| Area | Status | Evidence |
+|---|---|---|
+| Built-in specialists | VERIFIED | 13 specialists, catalogue gate and planner tests |
+| Intelligent agent routing | VERIFIED (deterministic fixtures) | planner regression + 100-test multi-agent suite |
+| Agent delegation | VERIFIED | `tool-subagent` and `subagent-lifetime` cases in the 100-test suite |
+| Sequential and dependency execution | VERIFIED | scheduler/session plan suites |
+| Parallel execution and resource limits | VERIFIED at scheduler level | `multi-agent-plan`, `concurrency`, scheduler suites |
+| Context/project isolation | VERIFIED at scheduler level | `task-context` and workspace-gate suites |
+| Agent history and restart persistence | VERIFIED | Electron agent-history cases, 10/10 agent settings cases |
+| Cancellation and lifecycle | VERIFIED at scheduler level | `task-control`, `task-scheduler-lifecycle` |
+| Independent verification | VERIFIED as a specialist and evidence workflow | planner assignment + verification tests; no live provider |
+| Multi-provider selection and fallback | VERIFIED with fixtures | 154-test routing/fallback/transport batch |
+| Electron multi-agent UI | VERIFIED | plan suite 10/10 |
+| Live provider compatibility | NOT TESTED | paid calls were not authorized |
+| macOS | BLOCKED | no host |
 
 ## 9. Commit references
 

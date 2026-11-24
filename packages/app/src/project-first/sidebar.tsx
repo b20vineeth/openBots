@@ -692,6 +692,7 @@ export function ProjectFirstSidebar() {
 
     return (
       <div
+        data-session-id={session.id}
         class={`group relative flex h-8 items-center rounded-[6px] pe-1 ps-2.5 transition-colors duration-150 ${
           active
             ? "bg-[var(--ob-nav-active)] text-[var(--ob-nav-active-text)] font-medium"
