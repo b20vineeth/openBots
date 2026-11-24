@@ -1,10 +1,10 @@
-# WP-R11 Final Acceptance — Project-Scoped Extension Permissions
+# WP-R11 Final Acceptance — Secure Extension Runtime
 
-- **Branch:** `feature/OB-project-permissions`
-- **Base:** `origin/main` at `b11fac9d`
-- **Implementation commit:** `79b56869cf9afb5dd4455758fbd1f23ad2563b8d`
-- **Evidence commit:** `714879fd` (documentation and evidence)
-- **Date:** 2026-11-23
+- **Branch:** `fix/OB-extension-isolation`
+- **Base:** `origin/main` at `adac6f14`
+- **Startup/isolation commit:** `63ecba8fb123bf3945ec37f6ce0746969120e1f7`
+- **Runtime implementation commit:** `9c804705`
+- **Date:** 2026-11-24
 - **Windows host:** Windows 11, `win32`
 - **macOS host:** unavailable — BLOCKED
 
@@ -12,131 +12,114 @@
 
 | # | Criterion | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | Explicit trusted execution context exists | **VERIFIED (unit + typecheck)** | `execution-context.ts`; `execution-context.test.ts` (9 tests) |
-| 2 | Project-scoped grants persist | **VERIFIED (unit)** | Version 2 journal; round-trip test; `bun run check` |
-| 3 | Backend capability enforcement works | **PARTIAL** | Enforced for SDK access in `host.allow` / `host.call`; installed main bundles can bypass the SDK (see section 5, R11-P0-EXT-14) |
-| 4 | Cross-project access is denied | **VERIFIED (unit)** | Capability and context isolation tests |
-| 5 | Revocation takes effect | **VERIFIED (unit)** | Live `verify` closure; next access denied |
-| 6 | Extension updates cannot silently inherit new privileges | **VERIFIED (unit)** | New permission stays pending; project approvals reset per installation |
-| 7 | Permission UI works | **PARTIAL** | Implemented in Settings → Extensions; typechecked and built; not clicked through in Electron |
-| 8 | OB-ENV remains protected | **VERIFIED (no change)** | No credential store or secret surface changed; `credential.reference` is project-scoped |
-| 9 | Audit records are generated | **VERIFIED (unit)** | Journal records scope, project, invocation, reason, time; bounded at 512 |
-| 10 | Focused security tests pass | **VERIFIED** | 41/41 focused; 103/103 extension suite; 4/4 app IPC |
-| 11 | Real Electron permission workflow passes | **BLOCKED / NOT TESTED** | Electron harness cannot reach renderer startup; see section 3 |
-| 12 | No unresolved P0 security defects remain | **PARTIAL** | Open P0: installed main code can bypass the SDK; Electron harness blocked; macOS unverified. See `DEFECT-TRACKER.md` |
+| 1 | Explicit trusted execution context exists | **VERIFIED** | `execution-context.ts`; 47 focused tests |
+| 2 | Project-scoped grants persist | **VERIFIED** | Version 2 journal round-trip |
+| 3 | Privileged SDK operations enforce project authorization | **VERIFIED** | `host.allow`, policy decisions, live journal |
+| 4 | Cross-project access is denied | **VERIFIED** | Runtime test: Project B traversal and junction denied |
+| 5 | Revocation takes effect immediately | **VERIFIED** | Live journal read on every access; renewal cannot bypass |
+| 6 | Extension updates cannot inherit new privileges | **VERIFIED** | Installation reset; pending declarations |
+| 7 | Production permission Settings work | **VERIFIED (Electron)** | Production build; 7/7 settings tests |
+| 8 | OB-ENV and credentials remain protected | **VERIFIED (no change)** | No credential store changed; runtime environment has no host secret |
+| 9 | Audit records are generated and bounded | **VERIFIED** | Allow/deny/revoke/reset entries; 512 bound |
+| 10 | Required security regression tests pass | **VERIFIED** | 47 focused, 112 extension, 3 runtime, 4 IPC, 34/34 check |
+| 11 | Real Electron permission workflow passes | **NOT TESTED** | No fixture project/archive install path; 26 steps not executed |
+| 12 | Electron startup succeeds | **VERIFIED (Electron)** | Production build reaches shell; 7/7 settings |
+| 13 | Installed extension execution is securely isolated | **VERIFIED (Windows)** | Real AppContainer bundle execution, host-secret EPERM |
+| 14 | Unauthorized direct runtime access is blocked | **VERIFIED** | Confined process; missing launcher fails closed |
+| 15 | Installed renderer extensions load securely | **BLOCKED** | Renderer bundles are still not loaded |
+| 16 | Filesystem boundary tests pass | **VERIFIED (Windows)** | Traversal, UNC, absolute, junction and project isolation tests |
+| 17 | SDK bridge exposes all requested services | **PARTIAL** | Log, storage, filesystem and project info only; no HTTP/AI/browser/shell/document bridge |
+| 18 | macOS verified | **BLOCKED** | No macOS host; execution stays disabled |
+| 19 | No unresolved P0 extension security defects remain | **NO** | EXT-08 and EXT-15 remain open |
 
-**Project-scoped extension permissions: PARTIAL.** Backend model, persistence, enforcement,
-audit and UI code are implemented and pass unit/type/build checks. The required Electron
-permission workflow and macOS verification were not executed, so the P0 is not VERIFIED.
+**Installed main-bundle runtime: VERIFIED on Windows.** The bundle executes in a dedicated
+AppContainer process, cannot read a host secret, cannot reach Project B, cannot use a junction to
+escape, and stops with its temporary tree removed. Missing launchers fail closed.
 
-**WP-R11: NOT READY.** Project-scoped permissions are not fully verified, and the remaining
-release-blocking acceptance criteria for WP-R11 were not re-run in this task.
+**SDK bridge: PARTIAL.** The implemented surface is capability-scoped and journal-checked, but it is
+not the full set of services named in the task (HTTP/network, AI, browser automation, screenshots,
+shell, context retrieval, workflows, documents and spreadsheets). Those remain unimplemented rather
+than exposed unsafely.
 
-## 2. Checks and exact results
+**Renderer extensions: BLOCKED.** No installed renderer bundle is loaded.
 
-Run on Windows 11 from the directory named.
+**Full Electron permission E2E: NOT TESTED.** Unit and real-runtime tests cover authorization, but
+the requested 26-step production workflow was not executed.
+
+**WP-R11: NOT READY.** Renderer isolation, the real workflow, macOS and the broader SDK surface are
+release blockers.
+
+## 2. Checks
 
 | Command | Result |
 | --- | --- |
-| `bun test src/main/extension/capabilities.test.ts src/main/extension/policy.test.ts src/main/extension/execution-context.test.ts src/main/extension/projects.test.ts --timeout 30000` (`packages/desktop`) | 41 pass, 0 fail; 101 expects; exit 0 |
-| `bun test src/main/extension --timeout 30000` (`packages/desktop`) | 103 pass, 0 fail; 263 expects; 9 files; exit 0 |
-| `bun test src/runtime/extension/ipc.test.ts --timeout 30000` (`packages/app`) | 4 pass, 0 fail; exit 0 |
-| `bun typecheck` (`packages/desktop`) | 0 errors, 2,868 files; exit 0 |
-| `bun typecheck` (`packages/gui-extensions`) | 0 errors, 1,173 files; exit 0 |
-| `bun typecheck` (`packages/app`) | 0 errors, 1,780 files; exit 0 |
-| `bun run lint` (root) | 0 errors; 59,862 pre-existing warnings across worktrees; exit 0 |
-| `bun run check` (root) | 34/34 tasks successful; exit 0 |
-| `bun run build` (`packages/desktop`) | Electron main/preload/renderer built; exit 0 |
+| `bun test src/main/extension/capabilities.test.ts src/main/extension/policy.test.ts src/main/extension/execution-context.test.ts src/main/extension/projects.test.ts src/main/extension/module.test.ts --timeout 30000` (`packages/desktop`) | 47 pass, 0 fail; 119 expects; exit 0 |
+| `bun test src/main/extension --timeout 30000` (`packages/desktop`) | 112 pass, 0 fail; 295 expects; exit 0 |
+| `bun test src/main/extension/runtime/runtime.test.ts --timeout 30000` (`packages/desktop`) | 3 pass, 0 fail; 14 expects; exit 0 |
+| `bun test src/runtime/extension/ipc.test.ts --timeout 30000` (`packages/app`) | 4 pass, 0 fail; 9 expects; exit 0 |
+| `bun typecheck` (`packages/desktop`, `packages/app`, `packages/gui-extensions`) | 0 errors each; exit 0 |
+| `bun run check` (root) | 34/34 tasks; exit 0 |
+| `bun run build` (`packages/desktop`) | exit 0 |
+| `bunx playwright test --config e2e/settings/playwright.config.ts settings-navigation.spec.ts` (`packages/desktop`) | 7 passed; 15.3 s; exit 0 |
+| `bun run verify:local` | **FAILED**; see note below |
 
-## 3. Electron evidence
+`verify:local` failures are not passes: environment doctor (missing `pwsh`), 258 anti-slop warnings
+from `lint:changed`, `@openbots/stats-app` tsc resolution errors unrelated to this change, one
+unrelated app permission-status test, and 56 `tool-shell` security failures caused by missing
+PowerShell and AppContainer timeouts. All extension, runtime, credential, permission, MCP, server
+isolation and desktop IPC suites in that run passed. The full local report is
+`.audit/verify-local-r11-runtime.md`.
 
-A production Electron build was generated and the repository's real Electron/Playwright settings
-suite was launched against it.
+The broader settings Playwright config (35 tests) includes agent-history fixtures unrelated to this
+change; that suite was not rerun here. Results above are from the named settings spec.
 
-- **Screenshot:** the startup-failure screen is preserved at
-  `doc/fix/regression/evidence/electron-startup-blocked.png`. A permission-page screenshot was not
-  captured because the page is development-only and the app never reached the interface.
-- **Permission workflow (task section 10):** **NOT TESTED.** The page is registered only when
-  `import.meta.env.DEV` is true (`packages/app/src/settings/shell.tsx`), and the E2E harness loads
-  the production build. Installed archives also cannot load a renderer bundle yet
-  (`packages/desktop/src/main/extension/manager.ts`), so there is no fixture that can execute an
-  installed extension's project-scoped operation through the app.
-- **Startup/settings smoke:** executed with
-  `bunx playwright test --config e2e/settings/playwright.config.ts settings-navigation.spec.ts --reporter=line`
-  in `packages/desktop`. Result recorded below.
+## 3. Runtime evidence
 
-### Smoke result
+- Launcher: `packages/core/native/windows-sandbox/bin/openbots-sandbox.exe`,
+  manifest SHA-256 `c1276d232d72441fe368b886229e90b47e98b05d39fac1b597fa6ead93a76f26`,
+  protocol 2, source digest `32914f60677a3ebca4689999193e01ba4c6c6ac51a9ac75228ca09100e70b1cd`.
+  A fresh unsigned local compile is blocked by Smart App Control; the verified run uses the trusted
+  artifact from the same source digest. CI signs the launcher.
+- Runtime test: starts the real launcher, executes an installed-style bundle with
+  `ELECTRON_RUN_AS_NODE=1`, asserts the injected host secret is absent, reads Project A, writes
+  Project A, denies Project B by traversal and junction, denies a missing grant, and verifies cleanup
+  after `stop()`.
+- Path test: absolute, drive-qualified, UNC and traversal inputs are refused before disk access.
+- Missing-launcher test: `create()` rejects; no unsandboxed fallback exists.
 
-**FAILED — environment blocker, not an extension regression.**
+## 4. Startup evidence (EXT-13 preserved)
 
-```
-settings-navigation.spec.ts:85  expect(locator('[data-slot="titlebar-v2"]')).toBeVisible()
-                                Timeout 90000ms; element(s) not found
-Renderer log:  [desktop-startup] startup failed
-App screen:    "Couldn't start OpenBots — Startup is taking longer than expected."
-Main log:      v2 CLI version bundled 0.0.0-main-202611151406
-Backend:       service-phase-1-verification.json reports
-               version 0.0.0-phase-1-verification-202611131931 on the port the app elected
-```
+The per-executable version sidecars, argv CLI selection, source CLI for E2E and explicit
+`openbots_CHANNEL`/`openbots_VERSION` remain unchanged. The production-built app reaches the title
+bar and the settings spec passes 7/7. During this change a new startup regression was found and
+fixed: the minified host chunk declared a function `t` that collided with the CommonJS shim, making
+the chunk unparseable. The function was renamed and the main process is unminified until the
+upstream minifier/banner collision is fixed.
 
-The desktop stages its own CLI (`0.0.0-main-202611151406`) but the elected background
-service registers an older build (`0.0.0-phase-1-verification-202611131931`), so the renderer's
-startup handshake never completes. The failure happens before the app interface mounts, and
-before any extension code or the new `bindProject` call runs. A second run with a fresh isolated
-profile and the orphaned backend removed reproduced the same timeout.
+## 5. Renderer and workflow status
 
-The startup-failure screenshot is preserved at
-`doc/fix/regression/evidence/electron-startup-blocked.png`. The full Playwright log is
-`.tmp/e2e-settings.log` (untracked).
+- Installed renderer bundles: **not loaded**. No `nodeIntegration` or context-isolation weakening.
+- Full 26-step permission workflow: **not executed**. The isolated profile has no fixture project
+  and no install/activate fixture path. Recording unit results as this workflow would be false.
 
-Isolated backend/CLI version alignment is required before the Electron permission workflow can be
-executed on this host.
+## 6. Windows / macOS
 
-## 4. Windows / macOS
+- **Windows 11:** runtime isolation, filesystem boundary, fail-closed startup, production Settings,
+  build, typechecks and root check verified.
+- **macOS:** **BLOCKED**; no macOS result is claimed, and installed execution remains disabled there.
 
-### Windows 11
+## 7. Remaining blockers
 
-- Application build: **VERIFIED** (`bun run build`, exit 0).
-- Project-scoped permission model, persistence and backend denial: **VERIFIED** by unit tests.
-- Permission UI: **COMPILED AND BUILT**, not clicked through in Electron.
-- Grant persistence across restart: **VERIFIED** at the journal serialization layer, not through an
-  Electron restart.
-- Concurrent project isolation: **VERIFIED** at the AsyncLocalStorage layer.
-- Sandbox enforcement: **NOT RE-RUN** for this change; no sandbox policy code changed.
-- Restart recovery: **NOT TESTED** through Electron.
+1. R11-P0-EXT-08 — real 26-step Electron permission workflow not executed.
+2. R11-P0-EXT-15 — installed renderer bundles not implemented.
+3. SDK bridge does not yet expose HTTP/AI/browser/shell/document/workflow services.
+4. macOS runtime unverified.
+5. P1-01 agent-history suite not investigated.
+6. Main build unminified pending the upstream rolldown collision fix.
 
-### macOS
+## 8. Delivery
 
-**BLOCKED.** No macOS hardware was available. No macOS result is claimed. The new code touches
-`node:async_hooks` and `node:crypto`, both platform-neutral, and the desktop build is
-platform-specific, so macOS still needs an actual run.
-
-## 5. Remaining gaps
-
-1. **Trust boundary (P0).** `packages/desktop/src/main/extension/module.ts` evaluates an installed main
-   bundle in the desktop main process and allows `imports.main` to name `electron` and Node builtins
-   (`mainImportAllowed`). The manifest can therefore obtain `fs`, `child_process`, `ipcMain` or
-   `shell`, and `process.getBuiltinModule` / `module.constructor` can load a builtin even if the
-   import list were restricted. Capability grants constrain code that uses the extension SDK; they
-   are not a sandbox against a malicious installed main bundle. Real enforcement needs installed
-   code in an isolated utility process or worker with a restricted loader. This predates this
-   change and is recorded as R11-P0-EXT-14; it must be resolved before describing extension
-   capabilities as a security boundary.
-2. Electron permission workflow (grant A → allow → switch B → deny → approve B → revoke A → deny →
-   restart → persist → disable → deny) was not executed; the harness is blocked before startup.
-3. The permission page is development-only; enabling it in packaged builds is a separate product
-   decision.
-4. Installed extensions cannot load renderer bundles yet. When they can, the renderer host must
-   apply the same project capability check to files, browser automation, screenshots and embeds.
-5. macOS verification.
-6. No PR was created from this host; `gh` is not installed. The branch is pushed and the compare
-   URL is below.
-
-## 6. Delivery
-
-- **Implementation commit:** `79b56869cf9afb5dd4455758fbd1f23ad2563b8d`
-- **Evidence commit:** `714879fd`
-- **Branch:** `feature/OB-project-permissions`
-- **Push:** succeeded; `origin/feature/OB-project-permissions` was created and tracks the local branch.
-- **PR:** not created by this run. Compare URL:
-  `https://github.com/b20vineeth/openBots/compare/main...feature/OB-project-permissions?expand=1`
+- **Runtime implementation commit:** `9c804705`
+- **Branch:** `fix/OB-extension-isolation`, pushed to `origin`
+- **PR:** [#171](https://github.com/b20vineeth/openBots/pull/171) → `main`, **draft**
+- Do not merge until EXT-08 and EXT-15 close and the work is approved.

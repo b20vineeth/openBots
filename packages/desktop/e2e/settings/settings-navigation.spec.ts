@@ -1,6 +1,6 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
-import { existsSync, mkdirSync } from "node:fs"
+import { mkdirSync } from "node:fs"
 import path from "node:path"
 import { createIsolatedBackend } from "../support/backend"
 
@@ -11,18 +11,11 @@ import { createIsolatedBackend } from "../support/backend"
  */
 const main = path.join(import.meta.dirname, "..", "..", "out", "main", "index.js")
 
-// A development checkout has no bundled CLI until the desktop prebuild downloads one, so fall back to the
-// CLI package's own sources. A packaged or prepared checkout keeps using its bundled backend.
-const bundledCli = path.join(
-  import.meta.dirname,
-  "..",
-  "..",
-  "resources",
-  process.platform === "win32" ? "openbots-cli.exe" : "openbots-cli",
-)
-const cliDev = existsSync(bundledCli)
-  ? undefined
-  : (process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
+// E2E always runs the CLI from this checkout. A downloaded or stale `resources/openbots-cli-dev`
+// carries its own build channel and registration directory, so preferring it silently tested an
+// older server against the current desktop. The desktop's production main and renderer are still
+// the real built application; only the backend comes from source.
+const cliDev = process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli")
 
 let app!: ElectronApplication
 let page: Page
@@ -181,6 +174,25 @@ test("the empty project state reaches the core settings screens", async () => {
     await expect(item).toHaveAttribute("aria-selected", "true")
     await expect(page.locator(".settings-content")).toBeVisible()
   }
+})
+
+test("production Settings manages extensions and reports the execution boundary", async () => {
+  await page.keyboard.press("Escape")
+  await expect(page.locator(".settings-screen")).toBeHidden()
+  await page.keyboard.press("Control+,")
+  await expect(page.locator(".settings-screen")).toBeVisible()
+
+  // The page used to be registered only under `import.meta.env.DEV`, so a production build had no
+  // way to manage an installed extension at all.
+  await navItem("Extensions").click()
+  await expect(page.getByRole("heading", { name: "Extensions", exact: true })).toBeVisible()
+  await expect(
+    page.getByText("No installed extension declares a capability. Built-in extensions are trusted by their installation."),
+  ).toBeVisible()
+
+  const artifacts = path.join(import.meta.dirname, "artifacts")
+  mkdirSync(artifacts, { recursive: true })
+  await page.screenshot({ path: path.join(artifacts, "extensions-settings-production.png"), fullPage: true })
 })
 
 test("no renderer reported a context-provider error", () => {

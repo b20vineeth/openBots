@@ -62,10 +62,21 @@ export function createIsolatedBackend(
     ...inherited,
     openbots_DESKTOP_ISOLATED_SERVER: "1",
     openbots_DESKTOP_SERVER_CHANNEL: "local",
+    // The source CLI derives its registration name and version from these, exactly as `bun run dev`
+    // does. Without them a source backend registers `service-dev.json` while the desktop looks for
+    // `service-local.json`, and startup times out even though the backend is healthy.
+    openbots_CHANNEL: "local",
+    openbots_VERSION: "0.0.0-local-e2e",
     openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
     openbots_DESKTOP_TEST_ROOT: root,
     openbots_DESKTOP_TEST_ID: testId,
     openbots_TEST_HOME: home,
+    // The development app runs from `out/`, so the packaged-beside-executable lookup cannot see
+    // the workspace launcher. Point the runtime at the verified workspace artifact explicitly.
+    OPENBOTS_SANDBOX_LAUNCHER: path.resolve(
+      import.meta.dirname,
+      "../../../core/native/windows-sandbox/bin/openbots-sandbox.exe",
+    ),
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),
@@ -87,7 +98,12 @@ export function createIsolatedBackend(
       return port
     },
     get args() {
-      return [`--user-data-dir=${path.join(root, "userdata")}`]
+      return [
+        `--user-data-dir=${path.join(root, "userdata")}`,
+        // Passed in argv as well as the environment: a lost environment override silently selects a
+        // stale bundled binary, which is exactly how the previous startup failure hid its cause.
+        ...(cliDev ? [`--openbots-cli-dev=${cliDev}`] : []),
+      ]
     },
 
     /** Choose this launch's port, seed onboarding, and reset the profile's service config. */

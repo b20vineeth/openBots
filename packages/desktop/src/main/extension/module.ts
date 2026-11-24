@@ -1,12 +1,10 @@
-import { createRequire, isBuiltin } from "node:module"
 import type { MainSetup } from "@openbots/gui-extensions/sdk/main"
 import { Option, Predicate, Schema } from "effect"
 import { ExtensionError } from "./error"
 
-const native = createRequire(import.meta.url)
-
 // Installed bundles share the host's module instances, so tokens and schemas they import are the
-// same objects the host checks against.
+// same objects the host checks against. Only these modules cross the boundary: Electron and Node
+// builtins would let a bundle reach the machine without any capability decision.
 const shared = new Map<string, () => Promise<object>>([
   ["effect", () => import("effect")],
   ["@openbots/gui-extensions/sdk/main", () => import("@openbots/gui-extensions/sdk/main")],
@@ -22,7 +20,7 @@ const InlineCatalog = Schema.Record(Schema.String, Schema.Record(Schema.String, 
 type Module = { exports: { default?: object; i18n?: object } }
 
 export function mainImportAllowed(name: string) {
-  return name === "electron" || isBuiltin(name) || shared.has(name)
+  return shared.has(name)
 }
 
 /** Evaluates an installed extension's main bundle as CommonJS against the shared module map. */
@@ -30,7 +28,6 @@ export async function evaluateMain(source: string, imports: readonly string[]) {
   const modules = new Map(
     await Promise.all(
       imports.map(async (name) => {
-        if (name === "electron" || isBuiltin(name)) return [name, native(name)] as const
         const load = shared.get(name)
 
         if (!load) throw new ExtensionError("invalidModule", { message: name })

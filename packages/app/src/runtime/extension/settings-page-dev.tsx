@@ -81,6 +81,10 @@ export function GuiExtensionsSettings() {
     installed.list.filter((item) => !item.builtin && (item.permissions?.length ?? 0) > 0),
   )
 
+  // An installed archive whose execution is blocked is still visible and manageable. Saying so
+  // here is the difference between a deliberate boundary and an extension that silently never runs.
+  const blocked = createMemo(() => installed.list.find((item) => !item.builtin && item.isolation === "blocked"))
+
   const approved = (item: Installed, permission: string) => (item.grants ?? []).includes(permission)
   const denied = (item: Installed, permission: string) => (item.denials ?? []).includes(permission)
   const projectApproved = (item: Installed, permission: string) =>
@@ -108,6 +112,18 @@ export function GuiExtensionsSettings() {
           </div>
         </div>
       </div>
+      <Show when={blocked()}>
+        {(item) => (
+          <div class="settings-section px-1 pb-2" role="status">
+            <p class="text-12-medium text-text-danger-base">
+              {language.t("settings.guiExtensions.isolation.blocked")}
+            </p>
+            <p class="text-11-regular text-v2-text-text-muted">
+              {item().isolationReason ?? language.t("settings.guiExtensions.isolation.blockedDescription")}
+            </p>
+          </div>
+        )}
+      </Show>
       <div class="settings-tab-body settings-tab-body--sectioned">
         <section class="settings-section" aria-label={language.t("settings.guiExtensions.title")}>
           <SettingsList>
@@ -200,6 +216,9 @@ export function GuiExtensionsSettings() {
                       {item.enabled
                         ? language.t("settings.guiExtensions.capabilities.enabled")
                         : language.t("settings.guiExtensions.capabilities.disabled")}
+                      {item.isolation === "blocked"
+                        ? ` · ${language.t("settings.guiExtensions.status.blocked")}`
+                        : ""}
                     </span>
                   </div>
 

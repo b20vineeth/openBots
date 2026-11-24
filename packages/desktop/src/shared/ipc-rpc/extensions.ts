@@ -96,6 +96,9 @@ export const ExtensionInstalled = Schema.Struct({
   projectGrants: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
   /** Explicitly refused permissions by trusted project id. */
   projectDenials: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
+  /** Whether an installed archive may execute, and why it is blocked when it cannot. */
+  isolation: Schema.optionalKey(Schema.Literals(["isolated", "blocked"])),
+  isolationReason: Schema.optionalKey(Schema.String),
 })
 
 export const ExtensionProject = Schema.Struct({

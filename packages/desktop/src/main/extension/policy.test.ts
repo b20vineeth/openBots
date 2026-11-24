@@ -162,6 +162,26 @@ describe("extension capability policy", () => {
     ])
   })
 
+  test("an application approval never authorizes a project accessor", () => {
+    const journal = Capabilities.grant(
+      Capabilities.load(undefined),
+      "acme",
+      ["storage.extension", "server.endpoints"],
+      1,
+    )
+    const result = decide({
+      journal,
+      capability: "serverEndpoints",
+      declared: ["storage.extension", "server.endpoints"],
+      project: "project-a",
+      projectKnown: true,
+    })
+
+    expect(result.allowed).toBe(false)
+    if (result.allowed) throw new Error("expected a refusal")
+    expect(result.reason).toBe("missing_grant")
+  })
+
   test("a project approval from another installation is refused", () => {
     const journal = Capabilities.grant(Capabilities.load(undefined), "acme", ["filesystem.read"], 1, {
       project: "project-a",

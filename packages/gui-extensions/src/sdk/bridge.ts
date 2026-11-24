@@ -109,6 +109,10 @@ export interface Installed {
   readonly projectGrants?: Readonly<Record<string, readonly string[]>>
   /** Explicitly refused permissions by trusted project id. */
   readonly projectDenials?: Readonly<Record<string, readonly string[]>>
+  /** Whether an installed archive may execute; blocked means no process boundary is available. */
+  readonly isolation?: "isolated" | "blocked"
+  /** Why execution is blocked, when it is; the text a person sees in Settings. */
+  readonly isolationReason?: string
 }
 
 /** A project a server's backend confirms. Approval UI offers these; an unknown id is refused. */

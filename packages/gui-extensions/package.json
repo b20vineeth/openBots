@@ -10,6 +10,7 @@
     "./main": "./src/main.ts",
     "./sdk": "./src/sdk/index.ts",
     "./sdk/main": "./src/sdk/main.ts",
+    "./sdk/isolated": "./src/sdk/isolated.ts",
     "./sdk/bridge": "./src/sdk/bridge.ts",
     "./browser/contract": "./src/browser/contract.ts",
     "./updater": "./src/updater/contract.ts"

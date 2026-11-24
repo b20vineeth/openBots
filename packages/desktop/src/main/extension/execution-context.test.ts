@@ -17,15 +17,15 @@ describe("extension execution context", () => {
   test("an approved project capability is admitted and an undeclared one is refused", () => {
     const value = context({ project: { id: "project-a", root: "/work/a" } })
 
-    expect(() => ExecutionContext.require(value, "filesystem.read", "project")).not.toThrow()
-    expect(() => ExecutionContext.require(value, "shell.execute", "project")).toThrow(Capabilities.Denied)
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "project")).not.toThrow()
+    expect(() => ExecutionContext.requireCapability(value, "shell.execute", "project")).toThrow(Capabilities.Denied)
   })
 
   test("a project capability needs a project-authorized context", () => {
     const value = context()
 
     expect(value.origin).toBe("application")
-    expect(() => ExecutionContext.require(value, "filesystem.read", "project")).toThrow(Capabilities.Denied)
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "project")).toThrow(Capabilities.Denied)
   })
 
   test("an application capability may be used from a project-authorized context", () => {
@@ -34,16 +34,16 @@ describe("extension execution context", () => {
       verify: (permission) => permission === "storage.extension",
     })
 
-    expect(() => ExecutionContext.require(value, "storage.extension", "application")).not.toThrow()
+    expect(() => ExecutionContext.requireCapability(value, "storage.extension", "application")).not.toThrow()
   })
 
   test("a revoked capability is refused by a live context", () => {
     let held = true
     const value = context({ verify: () => held })
 
-    expect(() => ExecutionContext.require(value, "filesystem.read", "application")).not.toThrow()
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "application")).not.toThrow()
     held = false
-    expect(() => ExecutionContext.require(value, "filesystem.read", "application")).toThrow(Capabilities.Denied)
+    expect(() => ExecutionContext.requireCapability(value, "filesystem.read", "application")).toThrow(Capabilities.Denied)
   })
 
   test("an expired invocation is refused", () => {
@@ -88,6 +88,41 @@ describe("extension execution context", () => {
     expect(first).toEqual({ invocation: "run-a", project: "project-a" })
     expect(second).toEqual({ invocation: "run-b", project: "project-b" })
     expect(ExecutionContext.current()).toBeUndefined()
+  })
+
+  test("a permitted access renews a live invocation", () => {
+    const at = Date.now()
+    const value = context({ at, lifetimeMs: 10 })
+    const renewed = ExecutionContext.run(value, () => {
+      ExecutionContext.renew(at + 5)
+      return ExecutionContext.current()!
+    })
+
+    expect(renewed.expiresAt).toBe(at + 5 + ExecutionContext.lifetime)
+    expect(() => ExecutionContext.validate(renewed, at + 15)).not.toThrow()
+  })
+
+  test("renewal cannot revive an expired or cancelled invocation", () => {
+    const at = Date.now()
+    const expired = context({ at, lifetimeMs: 10 })
+    const controller = new AbortController()
+    const cancelled = context({ signal: controller.signal })
+
+    controller.abort()
+
+    expect(
+      ExecutionContext.run(expired, () => {
+        ExecutionContext.renew(at + 11)
+        return ExecutionContext.current()!.expiresAt
+      }),
+    ).toBe(expired.expiresAt)
+    expect(
+      ExecutionContext.run(cancelled, () => {
+        ExecutionContext.renew(at)
+        return ExecutionContext.current()!.expiresAt
+      }),
+    ).toBe(cancelled.expiresAt)
+    expect(() => ExecutionContext.renew()).not.toThrow()
   })
 
   test("a context built from trusted inputs is immutable", () => {

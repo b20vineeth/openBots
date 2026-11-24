@@ -1152,13 +1152,16 @@ export const dict = {
   "settings.tab.experimental": "Experimental",
   "settings.experimental.description": "Try experimental features",
   "settings.guiExtensions.title": "Extensions",
-  "settings.guiExtensions.description": "Built-in GUI extensions in this window. Development builds only.",
+  "settings.guiExtensions.description": "Extensions in this window, their capabilities and their project approvals.",
   "settings.guiExtensions.reload": "Reload",
   "settings.guiExtensions.status.loading": "Loading",
   "settings.guiExtensions.status.active": "Active",
   "settings.guiExtensions.status.failed": "Failed",
   "settings.guiExtensions.status.disabled": "Disabled",
   "settings.guiExtensions.status.blocked": "Blocked",
+  "settings.guiExtensions.isolation.blocked": "Installed extension execution is blocked",
+  "settings.guiExtensions.isolation.blockedDescription":
+    "This build has no verified sandbox for installed code, so archives can be managed but are never executed. Built-in extensions are unaffected.",
   "settings.guiExtensions.capabilities.title": "Capabilities",
   "settings.guiExtensions.capabilities.description":
     "Approve what an installed extension may reach. Approving is scoped to this application; revoking denies the next access immediately.",

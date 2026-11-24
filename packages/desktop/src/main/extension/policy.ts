@@ -17,6 +17,10 @@ export const required = {
   serverEndpoints: { permission: "server.endpoints", scope: "project" },
   embeds: { permission: "window.embed", scope: "project" },
   restart: { permission: "app.restart", scope: "application" },
+  projectInfo: { permission: "project.read", scope: "project" },
+  filesystemRead: { permission: "filesystem.read", scope: "project" },
+  filesystemWrite: { permission: "filesystem.write", scope: "project" },
+  filesystemDelete: { permission: "filesystem.delete", scope: "project" },
 } as const
 
 export type Capability = keyof typeof required
