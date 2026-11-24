@@ -6,6 +6,7 @@ import { Composer } from "./composer"
 import type { ComposerModel } from "./model"
 import { createComposerEditor } from "./editor/interaction"
 import type { ComposerPersistedState, ComposerSuggestion } from "./types"
+import { createMemoryComposerState } from "./state"
 import { buildPromptRequest } from "./request"
 import { promptLength } from "./prompt-parts"
 import { SessionPreview } from "@/session/story-model"
@@ -222,6 +223,7 @@ function ComposerStory(props: {
   const model = {
     ...editor,
     model: { selection: modelSelection, paid: true, loading: false },
+    draft: createMemoryComposerState().capture(),
   } satisfies ComposerModel
 
   onMount(() => {

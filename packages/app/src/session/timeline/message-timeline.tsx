@@ -39,6 +39,7 @@ import { WelcomeScreen } from "./welcome-screen"
 import { SelectionQuote } from "./selection-quote"
 import { appendQuote } from "@/composer/quote-model"
 import { useComposerState } from "@/composer/persistence"
+import { base64Encode } from "@openbots/util/encode"
 import { showToast } from "@/shell/notifications/toast"
 
 type BlockingTask = { type: "shell" | "subagent"; partID: string; id?: string; label?: string }
@@ -246,7 +247,9 @@ function MessageTimelineView(
     const id = sessionID()
 
     if (!id) return
-    const target = prompt.capture()
+    // A quote belongs to the conversation it came from: address that draft explicitly so a route
+    // switch in flight cannot write the excerpt into another conversation's composer.
+    const target = prompt.capture({ dir: base64Encode(sdk().directory), id })
 
     const result = appendQuote(
       target.current(),
@@ -271,7 +274,7 @@ function MessageTimelineView(
       return
     }
 
-    target.set(result.prompt, prompt.cursor())
+    target.set(result.prompt, target.cursor())
 
     if (result.truncated)
       showToast({ title: "The quoted message was truncated to fit the context limit." })
