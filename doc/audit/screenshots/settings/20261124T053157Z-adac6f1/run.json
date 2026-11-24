@@ -1,0 +1,9 @@
+{
+  "runID": "20261124T053157Z-adac6f1",
+  "startedAt": "2026-11-24T05:31:57.733Z",
+  "commit": "adac6f143079f97b7e8b9e332b4a096bafb899ae",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "settings",
+  "directory": "doc/audit/screenshots/settings/20261124T053157Z-adac6f1"
+}

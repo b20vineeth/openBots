@@ -1,0 +1,14 @@
+{
+  "testCaseID": "scenario 1: a site the chat asks for loads in the card and its real title comes back",
+  "executionID": "6bf654160f377cf56a60-06710d583f20110caf63",
+  "commit": "adac6f143079f97b7e8b9e332b4a096bafb899ae",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T05:30:18.417Z",
+  "outcome": "passed",
+  "feature": "browser",
+  "testRunID": "20261124T053016Z-adac6f1",
+  "file": "doc/audit/screenshots/browser/20261124T053016Z-adac6f1/scenario-1-a-site-the-chat-asks-for-loads-in-the-card-and-its-real-title-comes-b--acceptance-site.png",
+  "source": "window",
+  "step": "acceptance-site",
+  "phase": "step"
+}

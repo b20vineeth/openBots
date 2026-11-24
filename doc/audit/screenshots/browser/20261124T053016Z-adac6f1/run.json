@@ -1,0 +1,9 @@
+{
+  "runID": "20261124T053016Z-adac6f1",
+  "startedAt": "2026-11-24T05:30:16.141Z",
+  "commit": "adac6f143079f97b7e8b9e332b4a096bafb899ae",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "browser",
+  "directory": "doc/audit/screenshots/browser/20261124T053016Z-adac6f1"
+}

@@ -1,0 +1,15 @@
+{
+  "testCaseID": "BT-08",
+  "executionID": "6dcbcda632d818ada191-0211b418f38c4f153b10",
+  "commit": "adac6f143079f97b7e8b9e332b4a096bafb899ae",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T05:29:08.536Z",
+  "outcome": "passed",
+  "feature": "browser-app",
+  "testRunID": "20261124T052851Z-adac6f1",
+  "file": "doc/audit/screenshots/browser-app/20261124T052851Z-adac6f1/bt-08--agent-browser-tools.png",
+  "source": "window",
+  "step": "agent-browser-tools",
+  "phase": "step",
+  "note": "a registered agent tool opened a page and both screenshot tools returned image evidence"
+}
