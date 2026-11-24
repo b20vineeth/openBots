@@ -283,6 +283,7 @@ export const layer = Layer.effect(
               reference: `Note "${entry.title}"`,
               score,
               projectID: entry.projectID,
+              sensitivity: entry.sensitivity,
             },
           ]
         })
@@ -308,6 +309,7 @@ export const layer = Layer.effect(
                 reference: `${entry.name} · part ${best.chunk.index + 1} of ${entry.chunks.length}`,
                 score: best.score,
                 projectID: entry.projectID,
+                sensitivity: "normal",
               },
             ]
           })
