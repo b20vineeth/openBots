@@ -49,14 +49,14 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 35 | AI Self-Review (OB-70) | P0 | Main | Yes | Dashboard/verification unit only | BLOCKED | PARTIAL |
 | 36 | Build and Test Verification | P0 | Main | Yes | WP-FIX-04: launcher built; `build_verify` ran a real build in the production app (`SANDBOX-E2E-D`) | BLOCKED | PARTIAL (Windows; Java/Spring fixtures not run) |
 | 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged | Yes | Log analysis unit | BLOCKED | PARTIAL |
-| 38 | Code Intelligence | P0 | PR #178 merged | Yes | Code index/references unit | BLOCKED | PARTIAL |
+| 38 | Code Intelligence | P0 | PR #178 merged | Yes | Parser 60/60, code-index 61/61, nested parser+codebase 88/89; JDT LS absent | BLOCKED | PARTIAL |
 | 39 | Java Semantic Analysis | P0 | PR #178 | Yes | JDT LS not exercised | BLOCKED | BLOCKED |
-| 40 | Knowledge Base | P0 | PR #179 merged | Yes | Context orchestrator unit | BLOCKED | PARTIAL |
+| 40 | Knowledge Base | P0 | PR #179 merged | Yes | Knowledge store/upload/encoding + context orchestrator suites | BLOCKED | PARTIAL |
 | 41 | Automatic Context Retrieval | P0 | PR #179 | Yes | Runner fixtures only | BLOCKED | PARTIAL |
-| 42 | Context7 | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 42 | Context7 | P0 | Main | Yes | No module in tree | BLOCKED | NOT IMPLEMENTED |
 | 43 | Conversation Memory | P0 | Main/PR #179 | Yes | Not exercised | BLOCKED | PARTIAL |
-| 44 | Document Intelligence | P0 | PR #180 merged | Yes | DOCX/PDF unit tests | BLOCKED | PARTIAL |
-| 45 | Artifact Generation | P0 | PR #180 | Yes | No production export run | BLOCKED | PARTIAL |
+| 44 | Document Intelligence | P0 | PR #180 merged | Yes | DOCX/PDF/report unit suites | BLOCKED | PARTIAL |
+| 45 | Artifact Generation | P0 | PR #180 | Yes | Registration paths present; no production export run | BLOCKED | PARTIAL |
 | 46 | Mermaid | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 47 | Apache ECharts | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 48 | Onboarding | P0 | Main | Yes | Not re-run in this pass | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
