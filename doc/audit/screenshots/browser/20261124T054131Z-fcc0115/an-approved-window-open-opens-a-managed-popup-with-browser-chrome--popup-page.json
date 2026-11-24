@@ -1,0 +1,14 @@
+{
+  "testCaseID": "an approved window.open opens a managed popup with browser chrome",
+  "executionID": "237c25f9a8c1b5f30613-f74cd3e52dcd5f7c9380",
+  "commit": "fcc011541b0de986f8e38cc9b1c049e77e2799cd",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T05:42:37.025Z",
+  "outcome": "passed",
+  "feature": "browser",
+  "testRunID": "20261124T054131Z-fcc0115",
+  "file": "doc/audit/screenshots/browser/20261124T054131Z-fcc0115/an-approved-window-open-opens-a-managed-popup-with-browser-chrome--popup-page.png",
+  "source": "browser-tab",
+  "step": "popup-page",
+  "phase": "step"
+}

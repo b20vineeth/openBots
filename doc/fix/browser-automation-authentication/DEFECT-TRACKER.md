@@ -63,3 +63,37 @@ Blocked = cannot be exercised on this host.
 
 BR-01/BR-02: point the browser E2E at `createBrowserPane`, the shipped `panel.tsx` and `ipc.ts`. Every remaining browser
 claim depends on the suite exercising the code that ships, and today the pane, panel and IPC layer cannot fail CI.
+
+## P0 closure update — 2026-11-24
+
+Branch `feature/OB-browser-p0`, base `origin/main@9c1add58`. This table updates the existing IDs above; no new
+tracking IDs were created. `Fixed` means the reproduction now passes on this host, not that every related
+scenario exists.
+
+| Existing ID | Current state | Evidence |
+| --- | --- | --- |
+| F1 (shipped pane untested) | **Fixed** | `e2e/browser-app/browser-app.spec.ts` launches `out/main/index.mjs`; 4/4 passed |
+| F2 (back/forward/reload) | **Fixed** | BT-05/BT-06 passed in the final 4/4 run |
+| F3 (partition prefix) | **Fixed** | 86/86 gui browser tests passed |
+| F4 (form Enter flake) | **Open** — not reproduced in the final harness run | 54 passed, 1 skipped; no repeated flake campaign was run |
+| F5 (popup cleanup in full suite) | **Open** — not reproduced in the final harness run | 54 passed, 1 skipped; no repeat-each campaign was run |
+| F6 (packaged CLI absent) | **Blocked** | All 5 `packaged.spec.ts` failures are `openbots-cli.exe ENOENT` |
+| F7 (worktree install layout) | **Not applicable to this worktree** | Existing `.w/r09f` dependencies were reused |
+| BR-01/BR-02 (harness instead of shipped pane) | **Fixed** for the covered flows | Real pane, panel, IPC and native views: BT-01, BT-05/06, BT-07, BT-08 |
+| BR-03 (popup lifecycle) | **Verified** for managed `window.open` → tab, single native window, shared session | BT-07 |
+| BR-04 (authentication) | **Blocked** | No identity provider or account contacted |
+| BR-05 (CAPTCHA) | **Partial** | Detection units only; no live challenge, no bypass attempted |
+| BR-06 (navigation failure) | **Verified** | Harness failure/recovery scenarios pass; no new regression |
+| BR-07 (packaged CLI) | **Blocked** | Same missing `openbots-cli.exe` |
+| BR-08/BR-09 (partitions and persistence) | **Partial / Blocked** | Partition policy passes units; no two-project restart run |
+| BR-10 (popup/parent communication) | **Partial** | Popup adoption proven; no `postMessage` completion scenario |
+| BR-11 (cancellation) | **Open** | Queue units pass; no cancel during navigation, form submission or download |
+| BR-12 (project-scoped security) | **Partial** — stronger, not complete | Cross-chat/tab denial and popup partition sharing pass; no packaged two-project run |
+| BR-13 (external browser handoff) | **Blocked** | No scenario executed |
+| BR-14 (resource cleanup) | **Not measured** | No process/memory assertion around the suite |
+| BR-15 (cross-platform) | **Blocked for macOS** | Windows 11 only; no macOS host |
+
+New coverage added by this update (not new defect IDs): application screenshot bridge, structured browser and
+application screenshot metadata, inline PNG evidence, and agent-driven `browser.tabs.open` +
+`browser.screenshot` + `screenshot.capture` in the shipped application. See `R09F-REPORT.md` §7 for commands,
+results and the full P0 matrix.
