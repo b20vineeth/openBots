@@ -12,6 +12,8 @@ import { CodeIndex } from "../../code-index.js"
 import { CodeIndexSchema } from "../../code-index/schema.js"
 import { FileAccess } from "../../file-access.js"
 import { Location } from "../../location.js"
+import { LogAnalysis } from "@openbots/schema/log-analysis"
+import { LogDiagnostics } from "../../log-analysis.js"
 import { CodeParser } from "../../parser/code.js"
 import { referenceKinds, symbolKinds, type CodeSymbol, type FrameworkMetadata } from "../../parser/symbol.js"
 import { Permission } from "../../permission.js"
@@ -1275,6 +1277,58 @@ export const Plugin = {
                 metadata: { mode, findings: findings.length, tables: analysis?.schema.tables.length ?? 0 },
               }
             }).pipe(Effect.mapError(failure("Unable to analyze SQL"))),
+        })
+
+        editor.add({
+          name: "log_analyze",
+          options: { namespace, codemode: false },
+          description:
+            "Analyze supplied application, build or test logs offline and read-only. Parses JSON and common text formats, extracts timestamps, levels, services, correlation/trace/request IDs and Java, JavaScript, TypeScript, Python and Dart stack frames, groups duplicate errors, correlates related lines, redacts credential-shaped values, and returns an evidence-based RCA that separates confirmed facts from hypotheses. Pass text for a log excerpt or path for one authorized log file. Nothing is executed and no source or external log service is read.",
+          input: Schema.Struct({
+            text: Schema.optionalKey(Schema.String).annotate({ description: "Log text to analyze" }),
+            path: Schema.optionalKey(PathInput).annotate({ description: "One authorized log file relative to the project root" }),
+            since: Schema.optionalKey(Schema.Number).annotate({ description: "Epoch milliseconds; ignore entries before this time" }),
+            until: Schema.optionalKey(Schema.Number).annotate({ description: "Epoch milliseconds; ignore entries after this time" }),
+            maxEntries: Schema.optionalKey(Schema.Number).annotate({ description: "Maximum entries to analyze (default 500, max 2000)" }),
+          }),
+          output: LogAnalysis.Result,
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              if (input.text === undefined && input.path === undefined)
+                return yield* new ToolFailure({ message: "Pass log text or one authorized log file path." })
+              yield* permission.assert(permissionFor("log_analyze", [input.path ?? "inline-log"], context))
+              const target = input.path === undefined ? undefined : yield* access.authorizeRead(input.path, context)
+              const text = input.text === undefined ? (target === undefined ? "" : yield* fs.readFileString(target.absolute)) : input.text
+              const output = yield* Effect.sync(() =>
+                LogDiagnostics.analyze({
+                  text: text.slice(0, 2_000_000),
+                  ...(input.path === undefined ? {} : { source: input.path }),
+                  ...(input.since === undefined ? {} : { since: input.since }),
+                  ...(input.until === undefined ? {} : { until: input.until }),
+                  ...(input.maxEntries === undefined ? {} : { maxEntries: input.maxEntries }),
+                }),
+              )
+              const lines = [
+                `Log analysis: ${output.counts.total} entries, ${output.counts.errors} errors, ${output.counts.warnings} warnings, ${output.counts.groups} groups`,
+                ...output.groups
+                  .slice(0, 10)
+                  .map((group) => `- ${group.id} [${group.level}] ${group.count}x ${group.message} (lines ${group.lines.slice(0, 5).join(", ")})`),
+                ...(output.rca === undefined
+                  ? ["No error group was found, so no RCA was generated."]
+                  : [
+                      `RCA: ${output.rca.summary}`,
+                      ...output.rca.confirmed.map((fact) => `Confirmed: ${fact}`),
+                      ...output.rca.hypotheses.map((hypothesis) => `Hypothesis (${hypothesis.confidence}): ${hypothesis.cause}`),
+                      ...output.rca.recommended.map((action) => `Next: ${action}`),
+                    ]),
+                "No command was executed and no source, configuration or external log service was read.",
+              ]
+              return {
+                output,
+                content: lines.join("\n"),
+                metadata: { entries: output.counts.total, groups: output.counts.groups, truncated: output.truncated },
+              }
+            }).pipe(Effect.mapError(failure("Unable to analyze logs"))),
         })
 
         editor.add({
