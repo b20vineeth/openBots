@@ -491,6 +491,27 @@ export const list = Effect.fn("SessionInbox.list")(function* (db: DatabaseServic
   return rows.map(fromRow)
 })
 
+/**
+ * The earliest pending user prompt. The first request of a turn prepares its capability selection
+ * before the inbox item is promoted, so without this the selection would describe no task at all and
+ * arrive one request late.
+ */
+export const pendingUserPrompt = Effect.fn("SessionInbox.pendingUserPrompt")(function* (
+  db: DatabaseService,
+  sessionID: SessionSchema.ID,
+) {
+  const row = yield* db
+    .select()
+    .from(SessionInboxTable)
+    .where(and(eq(SessionInboxTable.session_id, sessionID), eq(SessionInboxTable.type, "user")))
+    .orderBy(asc(SessionInboxTable.enqueued_seq))
+    .get()
+    .pipe(Effect.orDie)
+  if (row === undefined) return undefined
+  const item = fromRow(row)
+  return item.type === "user" ? item.payload : undefined
+})
+
 export const moveIDs = Effect.fn("SessionInbox.moveIDs")(function* (db: DatabaseService, sessionID: SessionSchema.ID) {
   return yield* db
     .select({ id: SessionInboxTable.id })

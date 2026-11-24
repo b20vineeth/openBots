@@ -23,6 +23,7 @@ import { SkillInstructions } from "../skill/instructions.js"
 import { Tool } from "../tool.js"
 import { AgentNotFoundError } from "./error.js"
 import { SessionHistory } from "./history.js"
+import { SessionInbox } from "./inbox.js"
 import { InstructionEntry } from "./instruction-entry.js"
 import { SessionMessage } from "./message.js"
 import { SessionModelRequest } from "./model-request.js"
@@ -192,7 +193,13 @@ const layer = Layer.effect(
             ...(assignments === undefined ? {} : { assignments }),
             ...(session.projectV2ID === undefined ? {} : { projectID: session.projectV2ID }),
           }),
-          task: SessionHistory.latestUserMessage(db, sessionID),
+          // The first request of a turn prepares context before its prompt is promoted, so a session
+          // with no delivered user message yet still describes the prompt it is about to answer.
+          task: SessionHistory.latestUserMessage(db, sessionID).pipe(
+            Effect.flatMap((message) =>
+              message === undefined ? SessionInbox.pendingUserPrompt(db, sessionID) : Effect.succeed(message),
+            ),
+          ),
         },
         { concurrency: "unbounded" },
       )
