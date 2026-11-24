@@ -60,7 +60,15 @@ release blockers.
 | `bun typecheck` (`packages/desktop`, `packages/app`, `packages/gui-extensions`) | 0 errors each; exit 0 |
 | `bun run check` (root) | 34/34 tasks; exit 0 |
 | `bun run build` (`packages/desktop`) | exit 0 |
-| `bunx playwright test --config e2e/settings/playwright.config.ts settings-navigation.spec.ts` (`packages/desktop`) | 7 passed; exit 0 |
+| `bunx playwright test --config e2e/settings/playwright.config.ts settings-navigation.spec.ts` (`packages/desktop`) | 7 passed; 15.3 s; exit 0 |
+| `bun run verify:local` | **FAILED**; see note below |
+
+`verify:local` failures are not passes: environment doctor (missing `pwsh`), 258 anti-slop warnings
+from `lint:changed`, `@openbots/stats-app` tsc resolution errors unrelated to this change, one
+unrelated app permission-status test, and 56 `tool-shell` security failures caused by missing
+PowerShell and AppContainer timeouts. All extension, runtime, credential, permission, MCP, server
+isolation and desktop IPC suites in that run passed. The full local report is
+`.audit/verify-local-r11-runtime.md`.
 
 The broader settings Playwright config (35 tests) includes agent-history fixtures unrelated to this
 change; that suite was not rerun here. Results above are from the named settings spec.
@@ -68,8 +76,10 @@ change; that suite was not rerun here. Results above are from the named settings
 ## 3. Runtime evidence
 
 - Launcher: `packages/core/native/windows-sandbox/bin/openbots-sandbox.exe`,
-  manifest SHA-256 `20fe5aaf32fa6fcf6dc5cf43e1a8a2fd833115939829ff3aa24ab376a299495c`,
-  protocol 2.
+  manifest SHA-256 `c1276d232d72441fe368b886229e90b47e98b05d39fac1b597fa6ead93a76f26`,
+  protocol 2, source digest `32914f60677a3ebca4689999193e01ba4c6c6ac51a9ac75228ca09100e70b1cd`.
+  A fresh unsigned local compile is blocked by Smart App Control; the verified run uses the trusted
+  artifact from the same source digest. CI signs the launcher.
 - Runtime test: starts the real launcher, executes an installed-style bundle with
   `ELECTRON_RUN_AS_NODE=1`, asserts the injected host secret is absent, reads Project A, writes
   Project A, denies Project B by traversal and junction, denies a missing grant, and verifies cleanup

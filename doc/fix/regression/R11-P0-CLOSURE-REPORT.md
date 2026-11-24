@@ -141,7 +141,31 @@ context-isolation weakening was introduced.
 | `bun typecheck` (`packages/desktop`, `packages/app`, `packages/gui-extensions`) | 0 errors, exit 0 |
 | `bun run check` (root) | **34/34 tasks**, exit 0 |
 | `bun run build` (`packages/desktop`) | exit 0 |
-| `bunx playwright test --config e2e/settings/playwright.config.ts settings-navigation.spec.ts` | **7 passed**, exit 0 |
+| `bunx playwright test --config e2e/settings/playwright.config.ts settings-navigation.spec.ts` | **7 passed**, 15.3 s, exit 0 |
+| `bun run verify:local` (local CI mirror) | **FAILED**; see below |
+
+### Local CI mirror
+
+`bun run verify:local` finished with **FAILED** after 311 s. The failures are outside the extension
+runtime or are host/tooling defects:
+
+- `environment` — `script/environment-doctor.ts` exits 1 (missing `pwsh`/host tooling).
+- `lint:changed` — 258 anti-slop warnings across the branch's changed files (spacing, unknown-parameter
+  and assertion-comment rules); the canonical `bun run check` lint and typecheck pass.
+- `typecheck:tsc` — every error is in `@openbots/stats-app` (`@openbots/stats-core/domain/home`
+  cannot be resolved), a package this change does not touch.
+- `unit-tests` — one unrelated `packages/app` permission-status expectation fails; 1087 other app
+  tests pass. The failure is in `inline-permission-details.test.ts`.
+- `security-suite` — 56 `tool-shell` cases fail because `pwsh` is not installed and AppContainer
+  shell jobs time out; all extension, credential, permission, MCP, isolation and desktop IPC suites
+  pass. The suite's own report is `doc/fix/security/54e7dd258455/security-report.md`.
+
+Do not report the local mirror as passed. The focused extension, runtime, IPC, startup and Settings
+suites listed above did pass.
+
+The CI checks on `54e7dd25` also did not execute: all 26 check runs completed in about two seconds
+with zero steps and no runner assigned. This is an Actions account/runner problem, not a test result;
+it must be resolved before relying on CI.
 
 The real runtime test is not a mock: it starts the verified launcher, executes a bundle in
 AppContainer, proves the host secret is unreadable (`EPERM`), reads/writes Project A only with its
@@ -163,7 +187,14 @@ fail-closed startup.
 
 - **Windows 11:** AppContainer execution, project filesystem mediation, junction/traversal/UNC
   refusal, missing-grant refusal, host-secret denial, cleanup, startup, production Settings, build,
-  typechecks and root check verified.
+  typechecks and root check verified. Verified launcher manifest SHA-256
+  `c1276d232d72441fe368b886229e90b47e98b05d39fac1b597fa6ead93a76f26`, source digest
+  `32914f60677a3ebca4689999193e01ba4c6c6ac51a9ac75228ca09100e70b1cd`, protocol 2. A fresh unsigned
+  local compile is blocked by Smart App Control (`EUNKNOWN` at spawn), so the run uses the trusted
+  artifact from the same source digest; CI signs the launcher before packaging. A fresh local compile of the unsigned launcher is blocked by
+  Smart App Control (`EUNKNOWN` at spawn), so the verified run uses the previously trusted
+  protocol-2 artifact built from the same source digest. CI signs the launcher before packaging; a
+  local developer must sign or use a trusted artifact before executing the runtime.
 - **macOS:** **BLOCKED**. The macOS VM launcher is a one-shot command driver with no verified
   persistent extension host. Installed execution remains disabled on macOS; no macOS security claim
   is made.
