@@ -23,7 +23,9 @@ test.beforeAll(async () => {
   await provider.start()
   app = createQuoteHarness(provider, { artifacts: path.join(import.meta.dirname, "artifacts") })
   await app.launch()
-  await app.createProject(project)
+  // The product refuses a new chat in a project without a workspace folder, so the fixture needs
+  // one: a project created through the dialog alone has no root to open a session in.
+  await app.createProjectAt(project, path.join(import.meta.dirname, "artifacts", "project"))
   await preferQueue()
 })
 
@@ -49,19 +51,23 @@ const messageText = (message: SessionMessageView) =>
   message.text ??
   (message.content ?? []).flatMap((part) => (part.type === "text" && part.text ? [part.text] : [])).join("\n")
 
-/** Types into the production composer, replacing whatever it held. */
+/**
+ * Types into the production composer through the shared harness helper, which also proves the
+ * composer is wired to the fixture provider: a draft that silently fell back to a real provider
+ * accepts the text and then never starts a turn.
+ */
 async function type(text: string) {
   await editor().click()
   await page().keyboard.press("ControlOrMeta+a")
   await page().keyboard.press("Backspace")
-  await page().keyboard.type(text)
-  await expect(editor()).toHaveText(text)
+  await expect(editor()).toHaveText("", { timeout: 30_000 })
+  await app.type(text)
 }
 
 /** Submits the current prompt. */
 async function submit(text: string) {
   await type(text)
-  await page().locator('[data-action="composer-submit"]').click()
+  await app.send()
 }
 
 /** Submits a follow-up while a turn runs; the seeded preference queues it. */
@@ -118,10 +124,12 @@ test("keeps the queued prompts, and their order, across a restart", async () => 
 
   provider.holdChat()
   await submit("Survives restart")
-  await expect(alternate()).toBeVisible({ timeout: 60_000 })
   // No queue yet: the panel is about waiting prompts, not every running turn.
   await expect(panel()).toBeHidden()
-  await enqueue("First after restart")
+  // The alternate delivery control only exists while a turn runs and the composer holds text.
+  await type("First after restart")
+  await expect(alternate()).toBeVisible({ timeout: 60_000 })
+  await editor().press("Enter")
   await enqueue("Second after restart")
   await expect(rows()).toHaveCount(2)
   await expect(rows().locator('[data-slot="session-queue-position"]')).toHaveText(["#1", "#2"])
@@ -263,6 +271,8 @@ test("associates a plan with the queued complex request, not the simple one", as
   await expect(panel()).toBeHidden({ timeout: 180_000 })
   const checklist = page().locator('[data-component="todo-checklist"]')
   await expect(checklist).toHaveCount(1, { timeout: 180_000 })
+  // A finished checklist collapses: its tasks render only once it is expanded.
+  await checklist.getByRole("button", { name: "Expand to-do checklist" }).click()
   await expect(checklist).toContainText("Scaffold the Spring Boot 3 project on Java 17")
   await expect(checklist).toContainText("Implement the Employee CRUD REST endpoints")
   await app.capture("queue-06-queued-request-plan")
