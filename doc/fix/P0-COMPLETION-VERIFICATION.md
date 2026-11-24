@@ -298,3 +298,23 @@ inherited rather than reimplemented. Worktree `.w/r07p`.
 
 Pre-existing and unrelated: `packages/app` `bun test src/session/composer` fails with "Client-only API called on the
 server side" on `main` as well.
+
+---
+
+# Addendum — R10-07 log analysis and RCA (2026-11-24)
+
+The matrix in §5 is a snapshot of the earlier gate and is left unchanged. On branch
+`feature/OB-log-diagnostics` (base `origin/main@9c1add58`), **R10-07 is implemented and verified on
+the branch**:
+
+- `code_log_analyze` is a registered read-only agent tool for text or one authorized log file;
+- it parses common text and JSON logs, extracts IDs and Java/JavaScript/TypeScript/Python/Dart stack
+  frames, groups duplicate errors, correlates related lines and redacts credential-shaped values;
+- its RCA separates confirmed facts (counts, times, IDs, application frames) from hypotheses and
+  explicitly records when no reproduction or source inspection was performed;
+- `bun test test/log-analysis.test.ts test/tool-code.test.ts` passes 18/18 with 115 assertions, and
+  `bun run typecheck` in `packages/core` reports no type errors.
+
+This does **not** close R10-08 (automated test generation), R10-03 (persisted graph), R10-04 (JDT LS)
+or the other open rows. It also does not change any of the R07/R08 gate decisions in this report.
+No Electron workflow or macOS run is claimed by this addendum.
