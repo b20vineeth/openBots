@@ -9457,6 +9457,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["id"]
   readonly title?: {
     readonly id: string
@@ -9470,6 +9471,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["title"]
   readonly prompt?: {
     readonly id: string
@@ -9483,6 +9485,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["prompt"]
   readonly agent?: {
     readonly id: string
@@ -9496,6 +9499,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["agent"]
   readonly model?: {
     readonly id: string
@@ -9509,6 +9513,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["model"]
   readonly projectID?: {
     readonly id: string
@@ -9522,6 +9527,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["projectID"]
   readonly kind?: {
     readonly id: string
@@ -9535,6 +9541,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["kind"]
   readonly at?: {
     readonly id: string
@@ -9548,6 +9555,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["at"]
   readonly everyMinutes?: {
     readonly id: string
@@ -9561,6 +9569,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["everyMinutes"]
   readonly cron?: {
     readonly id: string
@@ -9574,6 +9583,7 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["cron"]
   readonly timezone?: {
     readonly id: string
@@ -9587,7 +9597,22 @@ export type ScheduleUpdateInput = {
     readonly everyMinutes?: number | null
     readonly cron?: string | null
     readonly timezone?: string
+    readonly enabled?: boolean
   }["timezone"]
+  readonly enabled?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+    readonly enabled?: boolean
+  }["enabled"]
 }
 
 export type ScheduleUpdateOutput = { data: ScheduleInfo }["data"]

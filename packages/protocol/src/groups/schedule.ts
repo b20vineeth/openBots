@@ -45,7 +45,8 @@ export const ScheduleGroup = HttpApiGroup.make("server.schedule")
       OpenApi.annotations({
         identifier: "schedule.update",
         summary: "Update schedule",
-        description: "Change a schedule. The next due time is replanned from now; a paused schedule stays paused.",
+        description:
+          "Change a schedule, including enabling or disabling it. The next due time is replanned from now; a paused or disabled schedule stays unscheduled.",
       }),
     ),
   )
