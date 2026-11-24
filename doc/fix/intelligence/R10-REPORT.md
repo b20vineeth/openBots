@@ -200,3 +200,55 @@ not run and is not claimed.
 2. JDT LS, the persisted relationship graph, log analysis, RCA and test generation are each substantial
    features and remain unimplemented; the package is **not** VERIFIED.
 3. No Electron workflow (A–F) was executed, and no large-repository benchmark was run.
+
+---
+
+# WP-R10 continuation — agent-reachable impact analysis (2026-11-24)
+
+Branch `feature/OB-code-impact`, base `origin/main@9c1add58`. Worktree `.w/verify`.
+
+## 1. Confirmed gap
+
+The earlier tracker recorded INT-12 as not started: callers and references existed, but no
+agent-reachable impact set, affected-test selection or endpoint/test classification. The
+`code_find_callers` tool answered "who calls this?", not "what does changing this affect?".
+
+## 2. Implemented
+
+`CodeIndex.analyzeImpact` composes the existing `findCallers` and `findReferences` paths and returns:
+
+- confirmed direct and indirect callers;
+- confirmed non-call references as potential impact;
+- test call sites under test directories and test-file naming conventions;
+- Spring Boot endpoints from parser metadata;
+- importing files, unresolved counts, depth, truncation and an explicit limitation note.
+
+The registered `code_analyze_impact` tool is recommended to the coding, testing, code-review,
+debugging, security, database and business-analyst agents. The `codebase-java-analysis` skill now
+starts change impact with this tool. No new database, index, scheduler or agent runtime was added.
+Full behavior is documented in `doc/fix/intelligence/IMPACT-ANALYSIS.md`.
+
+## 3. Tracker correction
+
+| Requirement | State on this branch | Evidence |
+| --- | --- | --- |
+| INT-12 impact analysis | **VERIFIED (static, agent boundary)** | Direct/indirect callers, tests, endpoints and imports classified; 17 focused tests pass |
+| INT-08–INT-11 graph | **PARTIAL** | Caller/reference edges are derived on demand; no persisted graph, callee traversal, overrides or implementations |
+| INT-13 Spring Boot | **PARTIAL** | Existing endpoint extraction and new endpoint impact classification; no full layered flow graph |
+| INT-17 log analysis / INT-18 RCA | **NOT ON THIS BRANCH** | Implemented separately on `feature/OB-log-diagnostics` (PR #177) |
+| INT-19 test generation | **NOT STARTED** | No generator |
+| INT-05 Eclipse JDT LS | **NOT STARTED** | No language-server adapter |
+| Real Electron verification | **NOT EXECUTED** | No app launch in this worktree |
+| macOS | **BLOCKED** | No host |
+
+## 4. Verification
+
+| Command (package directory) | Result |
+| --- | --- |
+| `packages/core`: `bun test test/code-callers.test.ts test/tool-code.test.ts` | **17 pass, 0 fail**, 122 assertions |
+| `packages/core`: `bun test test/builtin-agent-tools.test.ts` | **3 pass, 0 fail**, 42 assertions |
+| `packages/core`: `bun run typecheck` | no type errors in 2,149 files across 2 projects |
+
+The Java fixture proves controller → service → repository caller classification, a test call site,
+an endpoint and an importing file. It also proves that an unknown declaration produces no impact
+instead of a guess. This does not prove runtime execution, test coverage or production behavior.

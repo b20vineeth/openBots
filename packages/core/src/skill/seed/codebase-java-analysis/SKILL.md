@@ -17,7 +17,8 @@ This skill adds **no new tools**. It sequences the tools OpenBots already ships:
 | Repository and configuration inventory | `code_repository_overview` |
 | One file's structure | `code_parse_file`, `code_list_symbols` |
 | Definitions and symbols | `code_find_symbol`, `code_find_definition` |
-| Callers and references | `code_find_references`, `code_find_imports` |
+| Callers and references | `code_find_callers`, `code_find_references`, `code_find_imports` |
+| Change impact | `code_analyze_impact` |
 | Spring endpoints | `code_find_spring_endpoints` |
 | Source around a symbol | `code_get_symbol_context` |
 | Text and file discovery | `grep`, `glob`, `read` |
@@ -75,7 +76,7 @@ Choose the smallest set that answers the question. Do not run every mode.
 | Code review | `code_list_symbols` + `read` | `code_find_references` for impact |
 | Security analysis | `grep` for sinks, then `read` | `code_find_references` for reachability |
 | Performance analysis | Read queries and loops | `code_find_references` for call frequency |
-| Change impact | `code_find_references` | `code_find_imports`, endpoints, tests |
+| Change impact | `code_analyze_impact` | `code_find_imports`, endpoints, tests |
 | Git change review | `shell git diff` (read-only) | symbols and references in the changed files |
 | Database interactions | `grep` for query APIs | `code_get_symbol_context`, entity mapping |
 
@@ -163,14 +164,18 @@ say so.
 
 Before changing a class, method, endpoint or rule:
 
-1. `code_find_references` on the symbol; separate confirmed from ambiguous.
-2. `code_find_imports` for dependents of the file's exports.
+1. `code_analyze_impact` on the symbol. It returns confirmed direct and indirect
+   callers, non-call references as potential impact, test call sites, Spring
+   endpoints and importing files. Unresolved references are counted, not guessed.
+2. `code_find_imports` for additional dependents of the file's exports.
 3. `code_find_spring_endpoints` when the symbol is on a request path.
 4. `grep` for configuration keys and serialized names the change touches.
 5. Name the existing tests that cover it, or state that none were found.
 
 Return a short impact report ordered by blast radius: endpoints, services,
-repositories, scheduled jobs and listeners, then tests.
+repositories, scheduled jobs and listeners, then tests. Impact is a static
+classification, not an execution trace; compile and run the named tests before
+claiming the change is safe.
 
 ## 10. Git changes
 

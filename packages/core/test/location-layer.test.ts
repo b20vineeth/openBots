@@ -464,6 +464,7 @@ describe("LocationServiceMap", () => {
           const blockedTools = blockedState.tools.map((tool) => tool.name)
           expect(blockedTools.filter((name) => name !== "execute").sort()).toEqual([
             "build_verify",
+            "code_analyze_impact",
             "code_find_callers",
             "code_find_definition",
             "code_find_imports",
@@ -507,6 +508,8 @@ describe("LocationServiceMap", () => {
             "playwright_wait",
             "question",
             "read",
+            "screenshot_capture",
+            "screenshot_compare",
             "script_execute",
             "shell",
             "spreadsheet",
@@ -523,6 +526,7 @@ describe("LocationServiceMap", () => {
           expect(blockedTools.includes("execute")).toBe(allowedTools.includes("execute"))
           expect(allowedTools.filter((name) => name !== "execute").sort()).toEqual([
             "build_verify",
+            "code_analyze_impact",
             "code_find_callers",
             "code_find_definition",
             "code_find_imports",
@@ -566,6 +570,8 @@ describe("LocationServiceMap", () => {
             "playwright_wait",
             "question",
             "read",
+            "screenshot_capture",
+            "screenshot_compare",
             "script_execute",
             "shell",
             "spreadsheet",
