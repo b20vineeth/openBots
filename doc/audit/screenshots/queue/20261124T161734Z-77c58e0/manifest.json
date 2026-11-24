@@ -1,0 +1,59 @@
+[
+  {
+    "testCaseID": "edits and removes queued prompts before they run",
+    "executionID": "8b19bd16a2f2611b834e-6374b54c2da9a51e4593",
+    "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-24T16:18:38.868Z",
+    "outcome": "failed",
+    "feature": "queue",
+    "testRunID": "20261124T161734Z-77c58e0",
+    "file": "doc/audit/screenshots/queue/20261124T161734Z-77c58e0/edits-and-removes-queued-prompts-before-they-run--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('[data-component=\"composer-editor\"]')\nExpected: \"Edited queued prompt\"\nReceived: \"Draft queued promptEdited queued prompt\"\nTimeout:  30000ms\n\nCall log:\n  - Expect \"toHaveText\" with timeout 30000ms\n  - waiting for locator('[data-component=\"composer-editor\"]')\n    62 × locator resolved to <div dir=\"auto\" role=\"textbox\" autocorrect=\"on\" spellcheck=\"true\" autocomplete=\"off\" aria-label=\"Prompt\" aria-multiline=\"true\" contenteditable=\"true\" autocapitalize=\"sentences\" data-component=\"composer-editor\" class=\"relative z-10 block min-h-[44px] w-full whitespace-pre-wrap bg-transparent px-4 pt-3 pb-1.5 text-[length:var(--ob-chat-font-size,13px)] font-[440] leading-5 text-v2-text-text-base focus:outline-none [&_[data-mention=file]]:text-syntax-property [&_[data-mention=agent]]:text-syntax-type …>Draft queued promptEdited queued prompt</div>\n       - unexpected value \"Draft queued promptEdited queued prompt\"\n"
+  },
+  {
+    "testCaseID": "keeps the queued prompts, and their order, across a restart",
+    "executionID": "8b19bd16a2f2611b834e-b1227c3a2bbd9251ab46",
+    "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-24T16:17:55.247Z",
+    "outcome": "passed",
+    "feature": "queue",
+    "testRunID": "20261124T161734Z-77c58e0",
+    "file": "doc/audit/screenshots/queue/20261124T161734Z-77c58e0/keeps-the-queued-prompts-and-their-order-across-a-restart--queue-01-restored-after-restart.png",
+    "source": "window",
+    "step": "queue-01-restored-after-restart",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "runs two queued prompts FIFO behind a running turn and reports their status",
+    "executionID": "8b19bd16a2f2611b834e-73dadedfaae6d3f620d0",
+    "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-24T16:18:03.567Z",
+    "outcome": "passed",
+    "feature": "queue",
+    "testRunID": "20261124T161734Z-77c58e0",
+    "file": "doc/audit/screenshots/queue/20261124T161734Z-77c58e0/runs-two-queued-prompts-fifo-behind-a-running-turn-and-reports-their-status--queue-02-running-and-two-queued-dark.png",
+    "source": "window",
+    "step": "queue-02-running-and-two-queued-dark",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "runs two queued prompts FIFO behind a running turn and reports their status",
+    "executionID": "8b19bd16a2f2611b834e-73dadedfaae6d3f620d0",
+    "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-24T16:18:04.398Z",
+    "outcome": "passed",
+    "feature": "queue",
+    "testRunID": "20261124T161734Z-77c58e0",
+    "file": "doc/audit/screenshots/queue/20261124T161734Z-77c58e0/runs-two-queued-prompts-fifo-behind-a-running-turn-and-reports-their-status--queue-03-running-and-two-queued-light.png",
+    "source": "window",
+    "step": "queue-03-running-and-two-queued-light",
+    "phase": "step"
+  }
+]

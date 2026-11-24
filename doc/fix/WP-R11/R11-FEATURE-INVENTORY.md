@@ -23,10 +23,10 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 9 | Agent Management | P0 | PR #173 merged | Yes | No production E2E | BLOCKED | PARTIAL |
 | 10 | Automatic To-Do | P0 | WP-R07 + PR #174 | Yes | Plan suite 10/10 | BLOCKED | VERIFIED (Windows production) |
 | 11 | Task Lifecycle | P0 | WP-R07 + PR #174 | Yes | Plan suite 10/10 | BLOCKED | VERIFIED (Windows production) |
-| 12 | Conversation Queue | P0 | WP-R07 + PR #174 | Yes | Plan/queue restart scenarios | BLOCKED | PARTIAL |
-| 13 | Checkpoints | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
-| 14 | Selective Revert | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
-| 15 | Undo Revert | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 12 | Conversation Queue | P0 | WP-R07 + PR #174 | Yes | Queue suite 6/6 in the production app (FIFO, edit/remove, hold after stop, restart restore, per-conversation) | BLOCKED | VERIFIED (Windows production) |
+| 13 | Checkpoints | P0 | WP-R07 | Yes | `session-checkpoint-transport` and replay suites pass; no production recovery E2E | BLOCKED | PARTIAL |
+| 14 | Selective Revert | P0 | WP-R07 | Yes | `session-revert` suite passes; no production revert E2E | BLOCKED | PARTIAL |
+| 15 | Undo Revert | P0 | WP-R07 | Yes | `session-revert` suite covers undo; no production E2E | BLOCKED | PARTIAL |
 | 16 | File Activity | P0 | Main + PR #174 | Yes | File Activity 5/5 | BLOCKED | VERIFIED (Windows production) |
 | 17 | Secure Extension Runtime | P0 | PR #171 | Yes | EXT-08/EXT-15 open | BLOCKED | BLOCKED |
 | 18 | Common Services SDK | P0 | PR #171 / WP-R08 | Yes | SDK unit surface only | BLOCKED | PARTIAL |

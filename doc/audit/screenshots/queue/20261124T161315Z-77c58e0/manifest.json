@@ -1,0 +1,17 @@
+[
+  {
+    "testCaseID": "keeps the queued prompts, and their order, across a restart",
+    "executionID": "8b19bd16a2f2611b834e-b1227c3a2bbd9251ab46",
+    "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-24T16:14:24.414Z",
+    "outcome": "failed",
+    "feature": "queue",
+    "testRunID": "20261124T161315Z-77c58e0",
+    "file": "doc/audit/screenshots/queue/20261124T161315Z-77c58e0/keeps-the-queued-prompts-and-their-order-across-a-restart--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('[data-action=\"composer-alternate-delivery\"]')\nExpected: visible\nTimeout: 60000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 60000ms\n  - waiting for locator('[data-action=\"composer-alternate-delivery\"]')\n"
+  }
+]

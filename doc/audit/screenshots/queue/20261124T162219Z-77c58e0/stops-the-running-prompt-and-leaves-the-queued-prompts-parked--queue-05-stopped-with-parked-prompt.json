@@ -1,0 +1,14 @@
+{
+  "testCaseID": "stops the running prompt and leaves the queued prompts parked",
+  "executionID": "8b19bd16a2f2611b834e-bb112fb185b2b68a6ff7",
+  "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T16:22:50.831Z",
+  "outcome": "passed",
+  "feature": "queue",
+  "testRunID": "20261124T162219Z-77c58e0",
+  "file": "doc/audit/screenshots/queue/20261124T162219Z-77c58e0/stops-the-running-prompt-and-leaves-the-queued-prompts-parked--queue-05-stopped-with-parked-prompt.png",
+  "source": "window",
+  "step": "queue-05-stopped-with-parked-prompt",
+  "phase": "step"
+}

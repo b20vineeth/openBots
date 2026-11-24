@@ -200,3 +200,22 @@ decision cannot hide one inside the other.
 - The 8 `memory-page` failures first observed were caused by invoking `bun test` without the package script
   (D-R11-04), not by the product.
 - No security-boundary bypass was found in the executed layers.
+
+## WP-FIX-05 — production queue suite could not run
+
+### D-R11-15 — three stale assumptions stopped the queue Electron suite
+
+- **Class:** test-drift defect (no product defect found).
+- **Module:** `packages/desktop/e2e/queue/queue.spec.ts`.
+- **Severity:** P2 — the queue was unverified in production while its suite reported a fixture failure.
+- **Reproduction:** `npx playwright test --config e2e/queue/playwright.config.ts` failed test 1 after 60 s.
+- **Root causes:**
+  1. The suite created its project through the dialog only; the product correctly refuses a new chat until
+     a workspace folder is configured, so the composer never mounted.
+  2. Its own composer helpers skipped the harness fixture-model guard, so a draft that fell back to a real
+     provider accepted text and never started a turn.
+  3. A finished To-Do checklist collapses, so its task text is absent until it is expanded.
+- **Correction:** seed the project with a real root, type and submit through `app.type`/`app.send`, and
+  expand the checklist before asserting its contents. No assertion was relaxed.
+- **Evidence:** 6 passed, 0 failed, exit 0, 41.8 s; `doc/audit/screenshots/queue/`.
+- **Remaining risk:** none observed; the suite now fails loudly if the composer is not on the fixture.

@@ -1,0 +1,15 @@
+{
+  "testCaseID": "associates a plan with the queued complex request, not the simple one",
+  "executionID": "8b19bd16a2f2611b834e-257d11b86675041e3445",
+  "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T16:23:29.766Z",
+  "outcome": "failed",
+  "feature": "queue",
+  "testRunID": "20261124T162219Z-77c58e0",
+  "file": "doc/audit/screenshots/queue/20261124T162219Z-77c58e0/associates-a-plan-with-the-queued-complex-request-not-the-simple-one--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(locator).toContainText(expected) failed\n\nLocator: locator('[data-component=\"todo-checklist\"]')\nExpected substring: \"Scaffold the Spring Boot 3 project on Java 17\"\nReceived string:    \"To-Do Checklist4 of 4 completed100%Needs verification\"\nTimeout: 30000ms\n\nCall log:\n  - Expect \"toContainText\" with timeout 30000ms\n  - waiting for locator('[data-component=\"todo-checklist\"]')\n    62 × locator resolved to <section data-open=\"false\" data-state=\"warning\" data-complete=\"true\" aria-label=\"To-Do Checklist\" data-component=\"todo-checklist\">…</section>\n       - unexpected value \"To-Do Checklist4 of 4 completed100%Needs verification\"\n"
+}
