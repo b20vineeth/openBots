@@ -104,12 +104,11 @@ would be false.
 3. Renderer bundles are not supported.
 4. Canonical path/symlink tests for extension accessors were not re-run.
 5. macOS is unverified.
-6. No PR was created (`gh` unavailable); compare URL below.
+6. The pull request is a draft and must not merge until the blockers above are closed.
 
 ## 9. Delivery
 
 - **Implementation commit:** `63ecba8fb123bf3945ec37f6ce0746969120e1f7`
-- **Branch:** `fix/OB-extension-isolation`
-- **Push:** reported with the final message; remote verified against the docs commit.
-- **PR:** not created. Compare:
-  `https://github.com/b20vineeth/openBots/compare/main...fix/OB-extension-isolation?expand=1`
+- **Branch:** `fix/OB-extension-isolation`, pushed to `origin`
+- **PR:** [#171](https://github.com/b20vineeth/openBots/pull/171) → `main`, **draft**
+- Mark ready only after isolated execution and the real permission workflow pass.

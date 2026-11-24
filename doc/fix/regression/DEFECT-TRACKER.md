@@ -11,7 +11,7 @@ capability is not delivered.
 | R11-P0-EXT-08 | P0 | **BLOCKED** | Real Electron permission workflow needs an executing installed extension and a project fixture. Startup, production Settings and permission unit tests pass; authorized-operation, cross-project and post-restart execution steps were not executed. | Provide a verified isolated runtime plus an installable fixture and a project in the isolated profile, then run the 20-step workflow. |
 | R11-P0-EXT-15 | P1 | **OPEN** | Installed renderer bundles are not loaded (`manager.ts` loads built-in renderer entries only). | Define renderer bundle loading behind the same isolation/capability boundary and a CSP. |
 | R11-P0-EXT-16 | P1 | **OPEN** | Extension filesystem access delegates to the server sandbox; symlink, junction and traversal cases were not re-run for extension accessors in this task. | Add canonical-root and symlink/junction regression tests once an installed extension can execute. |
-| R11-P0-EXT-12 | P2 | **OPEN** | `gh` is unavailable on this host, so no pull request was created. | Open a PR from the compare URL and run required CI. |
+| R11-P0-EXT-12 | P2 | **RESOLVED** | Draft PR [#171](https://github.com/b20vineeth/openBots/pull/171) targets `main` from `fix/OB-extension-isolation`. | Run required CI and mark ready only after the isolation/workflow blockers close. |
 
 ## Verified in this change
 

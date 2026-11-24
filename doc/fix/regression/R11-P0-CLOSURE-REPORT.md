@@ -167,10 +167,11 @@ not crossing into a project accessor. Existing 20 security cases remain covered.
 4. **Canonical path tests (P1).** Filesystem access goes through the server sandbox; symlink,
    junction and traversal cases were not re-run for extension accessors.
 5. **macOS verification.**
-6. **PR.** Not created from this host (`gh` unavailable). Compare URL is in the final acceptance
-   document.
+6. **PR.** Opened as a draft because the work is not ready to merge. See PR #171.
 
 ## 12. Delivery
 
 - Implementation: `63ecba8fb123bf3945ec37f6ce0746969120e1f7`
-- Branch pushed; remote state and the docs commit are reported with the final message.
+- Branch: `fix/OB-extension-isolation`, pushed to `origin`
+- Pull request: [#171](https://github.com/b20vineeth/openBots/pull/171) → `main`, **draft**
+- Mark ready only after isolated execution and the real permission workflow pass.
