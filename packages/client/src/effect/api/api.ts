@@ -3443,6 +3443,14 @@ export type SkillDeleteInput = {
 export type SkillDeleteOutput = void
 export type SkillDeleteOperation<E = never> = (input: SkillDeleteInput) => Effect.Effect<SkillDeleteOutput, E>
 
+export type SkillExportInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly path: string
+  readonly destination: string
+}
+export type SkillExportOutput = { readonly name: string; readonly location: string; readonly files: number }
+export type SkillExportOperation<E = never> = (input: SkillExportInput) => Effect.Effect<SkillExportOutput, E>
+
 export type SkillImportPreviewInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly source:
@@ -3520,6 +3528,7 @@ export interface SkillApi<E = never> {
   readonly create: SkillCreateOperation<E>
   readonly update: SkillUpdateOperation<E>
   readonly delete: SkillDeleteOperation<E>
+  readonly export: SkillExportOperation<E>
   readonly importPreview: SkillImportPreviewOperation<E>
   readonly importInstall: SkillImportInstallOperation<E>
 }
