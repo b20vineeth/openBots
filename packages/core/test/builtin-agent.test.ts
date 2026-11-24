@@ -31,13 +31,13 @@ const it = testEffect(
 )
 
 describe("built-in specialist agents", () => {
-  it.effect("registers all twelve with unique ids and their profile", () =>
+  it.effect("registers all thirteen with unique ids and their profile", () =>
     Effect.gen(function* () {
       const agent = yield* Agent.Service
       yield* AgentPlugin.Plugin.effect(host({ agent: agentHost(agent) }))
 
-      expect(BuiltinAgent.ids).toHaveLength(12)
-      expect(new Set(BuiltinAgent.ids).size).toBe(12)
+      expect(BuiltinAgent.ids).toHaveLength(13)
+      expect(new Set(BuiltinAgent.ids).size).toBe(13)
       expect(BuiltinAgent.ids).toEqual([
         "coding",
         "testing",
@@ -50,6 +50,7 @@ describe("built-in specialist agents", () => {
         "document-excel",
         "business-analyst",
         "research",
+        "verification",
         "orchestrator",
       ])
 
@@ -80,7 +81,7 @@ describe("built-in specialist agents", () => {
       yield* AgentPlugin.Plugin.effect(host({ agent: agentHost(agent) }))
 
       const ids = (yield* agent.list()).map((info) => String(info.id))
-      expect(ids.filter((id) => BuiltinAgent.ids.includes(id))).toHaveLength(12)
+      expect(ids.filter((id) => BuiltinAgent.ids.includes(id))).toHaveLength(13)
     }),
   )
 
