@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB33-E2E-03 sent quotes render and reach the model as untrusted escaped context",
+  "executionID": "9056fc4f94c24a29ec09-548586ea4454098baa48",
+  "commit": "9d651a79d11dd587481cb57527fd60a405319a11",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T14:53:35.911Z",
+  "outcome": "passed",
+  "feature": "quote",
+  "testRunID": "20261124T145209Z-9d651a7",
+  "file": "doc/audit/screenshots/quote/20261124T145209Z-9d651a7/ob33-e2e-03-sent-quotes-render-and-reach-the-model-as-untrusted-escaped-context--ob33-03-sent-quote.png",
+  "source": "window",
+  "step": "ob33-03-sent-quote",
+  "phase": "step"
+}
