@@ -20,7 +20,7 @@ import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import type { TaskHistory } from "@openbots/schema/task-history"
 import type { TaskResult } from "@openbots/schema/task-result"
 import type { CompactionPayload, MovePayload, SyntheticPayload, UserPayload } from "@openbots/schema/session-inbox"
-import type { RevertV1 } from "@openbots/schema/session-revert"
+import type { RevertUndo, RevertV1 } from "@openbots/schema/session-revert"
 import type { Schema } from "effect"
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
@@ -87,6 +87,15 @@ export const SessionTable = sqliteTable(
       .where(sql`${table.time_suspended} is not null`),
   ],
 )
+
+export const SessionRevertUndoTable = sqliteTable("session_revert_undo", {
+  session_id: text()
+    .$type<SessionSchema.ID>()
+    .primaryKey()
+    .references(() => SessionTable.id, { onDelete: "cascade" }),
+  data: text({ mode: "json" }).notNull().$type<RevertUndo>(),
+  time_created: integer().notNull(),
+})
 
 export const SessionMessageTable = sqliteTable(
   "session_message",

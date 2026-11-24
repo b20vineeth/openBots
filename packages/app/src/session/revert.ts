@@ -119,10 +119,43 @@ export function createSessionRevert(input: {
     )
   }
 
+  /**
+   * Restores the files a committed revert changed. The server refuses when one of those files
+   * was edited after the rollback, so this never overwrites newer work.
+   */
+  const undoCommitted = async () => {
+    const sessionID = input.session.identity.params.id
+
+    if (!sessionID) return
+    const owner = input.session.ownership.capture()
+    const files = await server.api.session.revert.undo({ sessionID }).then(
+      (result: readonly string[]) => result,
+      (error: unknown) => {
+        showToast({
+          title: language.t("common.requestFailed"),
+          description: error instanceof Error ? error.message : String(error),
+        })
+
+        return undefined
+      },
+    )
+
+    if (!files?.length) return
+    owner.run(() =>
+      input.setActiveMessage(
+        input.session.history
+          .userMessages()
+          .filter((message) => !data.session.input.has(sessionID, message.id))
+          .at(-1),
+      ),
+    )
+    showToast({ title: language.t("session.revert.undone", { count: files.length }) })
+  }
+
   /** Puts a sent prompt back in the composer without rewinding the Session. */
   const recall = (message: SessionMessageUser) => restore(prompt.capture(), message)
 
-  return { to, undo, redo, recall }
+  return { to, undo, redo, undoCommitted, recall }
 }
 
 export type SessionRevert = ReturnType<typeof createSessionRevert>
