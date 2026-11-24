@@ -160,6 +160,8 @@ export const SearchHit = Schema.Struct({
   reference: Schema.String,
   score: Schema.Number,
   projectID: optional(ProjectV2ID),
+  /** Sensitive entries are listed for management but must never be injected into model context. */
+  sensitivity: optional(Sensitivity),
 }).annotate({ identifier: "Knowledge.SearchHit" })
 export interface SearchHit extends Schema.Schema.Type<typeof SearchHit> {}
 
