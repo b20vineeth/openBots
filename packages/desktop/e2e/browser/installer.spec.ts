@@ -15,9 +15,18 @@ import path from "node:path"
  * the machine as it found it.
  */
 const dist = path.join(import.meta.dirname, "..", "..", "dist")
-const installer = path.join(dist, "openbots-desktop-win-x64.exe")
 const unpacked = path.join(dist, "win-unpacked")
-const product = "OpenBots Editor Dev"
+const installerName = existsSync(dist)
+  ? readdirSync(dist).find((name) => /^OpenBots-.*-win-x64\.exe$/.test(name))
+  : undefined
+const installer = path.join(dist, installerName ?? "OpenBots-missing-win-x64.exe")
+// The packaged executable names the product the installer registers and installs. Deriving it keeps
+// this opt-in test usable for dev, beta and prod builds without hard-coding one channel.
+const product = existsSync(unpacked)
+  ? (readdirSync(unpacked).find(
+      (name) => name.endsWith(".exe") && name !== "elevate.exe" && !name.startsWith("openbots-"),
+    )?.replace(/\.exe$/, "")) ?? "OpenBots Editor Dev"
+  : "OpenBots Editor Dev"
 const programs = path.join(process.env.LOCALAPPDATA ?? "", "Programs")
 
 const requested = process.env.openbots_E2E_INSTALLER === "1"
