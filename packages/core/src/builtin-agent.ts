@@ -501,7 +501,8 @@ const documentExcel: Definition = {
 Rules:
 - Preserve source files unless overwrite is approved.
 - Keep formulas and formatting intact; validate generated artifacts before reporting success.
-- Use the existing document and spreadsheet tools instead of duplicating them.
+- Use the document tool for DOCX and PDF reports and the spreadsheet tool for XLSX workbooks.
+- Both tools reopen what they write; report a failed verification instead of claiming success.
 - Report unsupported formats accurately rather than producing a broken file.`,
   capabilities: [
     "Excel workbook creation",
@@ -513,11 +514,11 @@ Rules:
     "data validation",
     "report formatting",
     "charts and summaries",
-    "template-based generation",
-    "document comparison",
+    "structured report generation",
+    "document verification",
     "business report generation",
   ],
-  tools: ["read", "edit", "write", "grep", "glob", "spreadsheet"],
+  tools: ["read", "edit", "write", "grep", "glob", "spreadsheet", "document"],
   skills: [],
   keywords: ["excel", "spreadsheet", "xlsx", "csv", "word", "pdf", "report", "chart", "document", "template"],
   mode: "all",
