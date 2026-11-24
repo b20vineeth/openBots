@@ -242,6 +242,48 @@ export type CallerResult = {
   readonly note?: string
 }
 
+export type ImpactClassification = "directly-affected" | "indirectly-affected" | "potentially-affected" | "requires-runtime-verification"
+
+export type ImpactNode = {
+  /** The enclosing declaration, absent for a file-level reference. */
+  readonly symbol?: SymbolRecord
+  readonly path: string
+  readonly line: number
+  readonly column: number
+  readonly depth: number
+  readonly classification: ImpactClassification
+  readonly reason: "caller" | "reference"
+  readonly callSite?: { readonly line: number; readonly column: number }
+}
+
+export type ImpactEndpoint = {
+  readonly path: string
+  readonly line: number
+  readonly handler: string
+  readonly className: string
+  readonly annotation: string
+  readonly httpMethod: string
+  readonly route?: string
+  readonly resolved: boolean
+  readonly depth: number
+}
+
+/** Impact is derived from confirmed caller and reference edges; it is not a runtime trace. */
+export type ImpactResult = {
+  readonly indexed: boolean
+  readonly target?: SymbolRecord
+  readonly direct: ImpactNode[]
+  readonly indirect: ImpactNode[]
+  readonly potential: ImpactNode[]
+  readonly tests: ImpactNode[]
+  readonly endpoints: ImpactEndpoint[]
+  readonly imports: ImportMatch[]
+  readonly unresolved: number
+  readonly depth: number
+  readonly truncated: boolean
+  readonly note: string
+}
+
 export type FileSymbols = {
   readonly path: string
   readonly indexed: boolean

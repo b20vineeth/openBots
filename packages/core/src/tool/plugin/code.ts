@@ -68,6 +68,32 @@ const AmbiguousOut = Schema.Struct({
     Schema.Struct({ id: Schema.String, path: Schema.String, qualifiedName: Schema.String }),
   ),
 })
+const ImpactNodeOut = Schema.Struct({
+  path: Schema.String,
+  line: Schema.Number,
+  column: Schema.Number,
+  depth: Schema.Number,
+  classification: Schema.Literals([
+    "directly-affected",
+    "indirectly-affected",
+    "potentially-affected",
+    "requires-runtime-verification",
+  ]),
+  reason: Schema.Literals(["caller", "reference"]),
+  symbol: Schema.optionalKey(SymbolOut),
+  callSite: Schema.optionalKey(Schema.Struct({ line: Schema.Number, column: Schema.Number })),
+})
+const ImpactEndpointOut = Schema.Struct({
+  path: Schema.String,
+  line: Schema.Number,
+  handler: Schema.String,
+  className: Schema.String,
+  annotation: Schema.String,
+  httpMethod: Schema.String,
+  route: Schema.optionalKey(Schema.String),
+  resolved: Schema.Boolean,
+  depth: Schema.Number,
+})
 const DiagnosticOut = Schema.Struct({
   code: Schema.Literals(["missing-node", "syntax-error"]),
   message: Schema.String,
@@ -544,6 +570,108 @@ export const Plugin = {
                 metadata: { callers: result.callers.length, depth: result.depth, truncated: result.truncated },
               })),
               Effect.mapError(failure(`Unable to find callers of ${input.name}`)),
+            ),
+        })
+
+        editor.add({
+          name: "analyze_impact",
+          options: { namespace, codemode: false },
+          description:
+            "Analyze what a declared method change can affect, using the existing code index rather than a guess. Returns directly and indirectly affected callers, non-call references that are only potential impact, test call sites, Spring Boot endpoints and files importing the target. Unresolved references are counted and the result states that reflection, dependency-injection containers, proxies, runtime configuration and actual test execution are not resolved. Use it before changing a method; then compile and run the named tests.",
+          input: Schema.Struct({
+            name: Schema.String.check(Schema.isMinLength(1, { message: "Name must not be empty" })).annotate({
+              description: 'Declared method name, optionally qualified as "Class.method"',
+            }),
+            path: Schema.optionalKey(PathInput),
+            depth: Schema.optionalKey(
+              Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(1)).check(
+                Schema.isLessThanOrEqualTo(4),
+              ),
+            ).annotate({ description: "Caller levels to follow; 1 is direct callers (default 2, at most 4)" }),
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            indexed: Schema.Boolean,
+            target: Schema.optionalKey(SymbolOut),
+            direct: Schema.Array(ImpactNodeOut),
+            indirect: Schema.Array(ImpactNodeOut),
+            potential: Schema.Array(ImpactNodeOut),
+            tests: Schema.Array(ImpactNodeOut),
+            endpoints: Schema.Array(ImpactEndpointOut),
+            imports: Schema.Array(ImportOut),
+            unresolved: Schema.Number,
+            depth: Schema.Number,
+            truncated: Schema.Boolean,
+            note: Schema.String,
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("analyze_impact", [input.path ?? input.name, input.name], context))
+              return yield* index.analyzeImpact({
+                ...scope(location),
+                name: input.name,
+                limit: clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS),
+                ...(input.path === undefined ? {} : { path: input.path }),
+                ...(input.depth === undefined ? {} : { depth: input.depth }),
+              })
+            }).pipe(
+              Effect.map((result) => {
+                const node = (item: CodeIndexSchema.ImpactNode) => ({
+                  path: item.path,
+                  line: item.line,
+                  column: item.column,
+                  depth: item.depth,
+                  classification: item.classification,
+                  reason: item.reason,
+                  ...(item.symbol === undefined ? {} : { symbol: summarize(item.path, item.symbol) }),
+                  ...(item.callSite === undefined ? {} : { callSite: item.callSite }),
+                })
+                return {
+                  output: {
+                    indexed: result.indexed,
+                    ...(result.target === undefined ? {} : { target: summarize(result.target.filePath, result.target) }),
+                    direct: result.direct.map(node),
+                    indirect: result.indirect.map(node),
+                    potential: result.potential.map(node),
+                    tests: result.tests.map(node),
+                    endpoints: result.endpoints,
+                    imports: result.imports,
+                    unresolved: result.unresolved,
+                    depth: result.depth,
+                    truncated: result.truncated,
+                    note: result.note,
+                  },
+                  content: [
+                    result.target === undefined
+                      ? `No definition of "${input.name}" found in the code index.`
+                      : `Impact target: ${symbolText(summarize(result.target.filePath, result.target))}`,
+                    `Directly affected: ${result.direct.length}`,
+                    ...result.direct.map((item) => `  ${item.path}:${item.line}:${item.column} ${item.symbol?.qualifiedName ?? "(top level)"}`),
+                    `Indirectly affected: ${result.indirect.length}`,
+                    ...result.indirect.map((item) => `  ${item.path}:${item.line}:${item.column} ${item.symbol?.qualifiedName ?? "(top level)"} at level ${item.depth}`),
+                    `Potentially affected references: ${result.potential.length}`,
+                    `Test call sites: ${result.tests.length}`,
+                    ...result.tests.map((item) => `  ${item.path}:${item.line}:${item.column} ${item.symbol?.qualifiedName ?? "(top level)"}`),
+                    `Spring endpoints: ${result.endpoints.length}`,
+                    ...result.endpoints.map(
+                      (endpoint) => `  ${endpoint.path}:${endpoint.line} ${endpoint.httpMethod} ${endpoint.route ?? "(unresolved route)"} ${endpoint.handler}`,
+                    ),
+                    `Importing files: ${result.imports.length}`,
+                    `Unresolved name matches: ${result.unresolved}`,
+                    result.note,
+                  ].join("\n"),
+                  metadata: {
+                    direct: result.direct.length,
+                    indirect: result.indirect.length,
+                    potential: result.potential.length,
+                    tests: result.tests.length,
+                    endpoints: result.endpoints.length,
+                    unresolved: result.unresolved,
+                    truncated: result.truncated,
+                  },
+                }
+              }),
+              Effect.mapError(failure(`Unable to analyze impact for ${input.name}`)),
             ),
         })
 

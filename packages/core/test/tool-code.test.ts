@@ -48,6 +48,7 @@ const unusedWatcher = Layer.succeed(
 const sessionID = Session.ID.make("ses_code_tool_test")
 
 const names = [
+  "code_analyze_impact",
   "code_find_callers",
   "code_find_definition",
   "code_find_imports",
@@ -388,6 +389,31 @@ describe("code tools", () => {
               ]),
             )
             expect(text(callers)).toContain("Levels followed: 2")
+
+            const impact = yield* executeTool(
+              registry,
+              call("code_analyze_impact", { name: "UserRepository.find", depth: 2 }),
+            )
+            expect(impact.status).toBe("completed")
+            expect(impact.output).toMatchObject({ indexed: true, depth: 2, truncated: false })
+            expect(impact.output.direct).toEqual([
+              expect.objectContaining({
+                path: "src/main/java/com/example/service/UserService.java",
+                classification: "directly-affected",
+                reason: "caller",
+              }),
+            ])
+            expect(impact.output.indirect).toEqual([
+              expect.objectContaining({
+                path: "src/main/java/com/example/api/TraceController.java",
+                classification: "indirectly-affected",
+              }),
+            ])
+            expect(impact.output.endpoints).toEqual([
+              expect.objectContaining({ handler: "TraceController.find", httpMethod: "GET", route: "/api/users/{id}" }),
+            ])
+            expect(text(impact)).toContain("Directly affected: 1")
+            expect(text(impact)).toContain("not an execution trace")
 
             const endpoints = yield* executeTool(registry, call("code_find_spring_endpoints", {}))
             expect(endpoints.output.endpoints).toEqual([
