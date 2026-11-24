@@ -22,6 +22,14 @@ The entries below are current. The older `8a5c2039` section further down is reta
   scenario still fails.
 - **Remaining risk:** a user can be shown a quote draft that belongs to another conversation. Not a demonstrated
   authorization bypass, but a P0 navigation/data-scope defect.
+- **Update 2026-11-24 (WP-FIX-01):** still **OPEN** and now measured as **intermittent**. Two full runs of the
+  same production build (`03515e1f`) disagreed: run 1 was 15/15 green including `OB33-E2E-05`; run 2 failed the
+  scenario after 30 s with an empty source editor and one quote card reading `How does the payment API charge a
+  card?` — the source conversation's own message. The card comes back from the source conversation's persisted
+  draft, so the defect is a draft-persistence race (more than one composer state flushing the same
+  `Persist.serverScoped` prompt key), not quote rendering. Follow-up corrective work: make one composer state
+  instance own a conversation key, or reject a flush from a state that is no longer live. See
+  `WP-FIX-01-02-REPORT.md` §4.
 
 ### D-R11-06 — quote fixtures bypassed project roots (RESOLVED)
 
@@ -31,10 +39,18 @@ The entries below are current. The older `8a5c2039` section further down is reta
   `code-block.spec.ts` and `no-empty-updates.spec.ts`.
 - **Verification:** the suites now reach the composer; 9 quote tests pass.
 
-### D-R11-07 — pre-existing session-runner failures (P1, OPEN)
+### D-R11-07 — pre-existing session-runner failures (RESOLVED 2026-11-24)
 
-- Eight `packages/core` `session-runner` failures remain after the integration repair: `"cancelled"` vs
-  `"aborted"` error types and injected capability context. They exist on the baseline; no assertion was weakened.
+- Eight `packages/core` `session-runner` failures remained after the integration repair: `"cancelled"` vs
+  `"aborted"` error types and injected capability context. They existed on the baseline; no assertion was weakened.
+- **Root causes:** commit `db233e7b` replaced the established `aborted` tool-settlement type with `cancelled`,
+  which no consumer reads; and `SessionContext.select` derived the capability selection from the latest
+  *delivered* user message, which does not exist when the first request prepares context before
+  `SessionInbox.promote`, so step 1 had no guidance and step 2 emitted a notice for the prompt already answered.
+- **Correction:** `03515e1f` restores `aborted` for declined/interrupted tool calls and selects the earliest
+  pending user prompt when none is delivered yet.
+- **Verification:** `test/session-runner.test.ts` **236 pass / 0 fail**; `session-queue` + `session-runner`
+  **252 pass / 0 fail**; capability/instruction/queue suites **87 pass / 0 fail**; root `bun run check` 34/34.
 
 ### D-R11-08 — merged log tool missing from inventory (RESOLVED)
 

@@ -1,0 +1,15 @@
+{
+  "testCaseID": "OB33-E2E-05 a quoted draft survives chat switching and restart",
+  "executionID": "9056fc4f94c24a29ec09-bda484fffa1253ba8886",
+  "commit": "03515e1f1259e9f1df5c8a8d1465a8c88898346f",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T15:01:08.113Z",
+  "outcome": "failed",
+  "feature": "quote",
+  "testRunID": "20261124T145936Z-03515e1",
+  "file": "doc/audit/screenshots/quote/20261124T145936Z-03515e1/ob33-e2e-05-a-quoted-draft-survives-chat-switching-and-restart--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator:  locator('[data-component=\"composer-quotes\"]')\nExpected: 0\nReceived: 1\nTimeout:  30000ms\n\nCall log:\n  - Expect \"toHaveCount\" with timeout 30000ms\n  - waiting for locator('[data-component=\"composer-quotes\"]')\n    63 × locator resolved to 1 element\n       - unexpected value \"1\"\n"
+}

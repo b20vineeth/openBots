@@ -1,0 +1,14 @@
+{
+  "testCaseID": "code blocks number their lines and collapse only when long",
+  "executionID": "c3d6f9efcc03eab1ee5f-120d0806bd2b728b2c22",
+  "commit": "03515e1f1259e9f1df5c8a8d1465a8c88898346f",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T14:59:49.948Z",
+  "outcome": "passed",
+  "feature": "quote",
+  "testRunID": "20261124T145936Z-03515e1",
+  "file": "doc/audit/screenshots/quote/20261124T145936Z-03515e1/code-blocks-number-their-lines-and-collapse-only-when-long--code-blocks-line-numbers.png",
+  "source": "window",
+  "step": "code-blocks-line-numbers",
+  "phase": "step"
+}

@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB33-E2E-05 a quoted draft survives chat switching and restart",
+  "executionID": "9056fc4f94c24a29ec09-bda484fffa1253ba8886",
+  "commit": "9d651a79d11dd587481cb57527fd60a405319a11",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T14:53:53.900Z",
+  "outcome": "passed",
+  "feature": "quote",
+  "testRunID": "20261124T145209Z-9d651a7",
+  "file": "doc/audit/screenshots/quote/20261124T145209Z-9d651a7/ob33-e2e-05-a-quoted-draft-survives-chat-switching-and-restart--ob33-05-draft-after-restart.png",
+  "source": "window",
+  "step": "ob33-05-draft-after-restart",
+  "phase": "step"
+}
