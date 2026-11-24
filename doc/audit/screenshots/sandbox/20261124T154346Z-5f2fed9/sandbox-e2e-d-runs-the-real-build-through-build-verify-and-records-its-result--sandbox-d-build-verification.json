@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SANDBOX-E2E-D runs the real build through build_verify and records its result",
+  "executionID": "938300ed68fe3b47f7ef-933baed02113078948f4",
+  "commit": "5f2fed9486fbbb94640e2dcdabd1c6add9bb470d",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T15:45:25.440Z",
+  "outcome": "passed",
+  "feature": "sandbox",
+  "testRunID": "20261124T154346Z-5f2fed9",
+  "file": "doc/audit/screenshots/sandbox/20261124T154346Z-5f2fed9/sandbox-e2e-d-runs-the-real-build-through-build-verify-and-records-its-result--sandbox-d-build-verification.png",
+  "source": "window",
+  "step": "sandbox-d-build-verification",
+  "phase": "step"
+}
