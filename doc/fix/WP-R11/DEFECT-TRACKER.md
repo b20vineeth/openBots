@@ -201,6 +201,23 @@ decision cannot hide one inside the other.
   (D-R11-04), not by the product.
 - No security-boundary bypass was found in the executed layers.
 
+## WP-FIX-06 — the managed background service cannot start from source
+
+### D-R11-16 — `react` is undeclared for the TUI package, so the CLI aborts before serving
+
+- **Class:** dependency defect.
+- **Module:** `packages/tui` (JSX under `src/config/**/*.tsx`) reached from `packages/cli/src/index.ts`.
+- **Severity:** P1 — blocks `openbots service start` and therefore closed-desktop scheduler verification.
+- **Reproduction:** `bun packages/cli/src/index.ts --version` in a clean worktree.
+- **Observed:** `Cannot find module 'react/jsx-runtime' from .../packages/tui/src/config/v1/index.tsx`.
+- **Root cause:** the TUI compiles JSX with `jsxImportSource: "@opentui/solid"`, but Bun 1.4.4 emits
+  `react/jsx-runtime` for these files, and `react` is not declared in `packages/tui/package.json`, so it
+  resolves only through accidental hoisting in some installs.
+- **Correction:** not applied in WP-FIX-06 — declaring the dependency requires a lockfile update, which
+  this work package must not run on a shared checkout. Schedule execution is verified through the
+  application server instead; closed-desktop execution stays BLOCKED until this is fixed.
+- **Evidence:** `WP-FIX-06-REPORT.md` sections 3 and 7.
+
 ## WP-FIX-05 — production queue suite could not run
 
 ### D-R11-15 — three stale assumptions stopped the queue Electron suite

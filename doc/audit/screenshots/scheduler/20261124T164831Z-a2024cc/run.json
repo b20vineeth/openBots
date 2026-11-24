@@ -1,0 +1,9 @@
+{
+  "runID": "20261124T164831Z-a2024cc",
+  "startedAt": "2026-11-24T16:48:31.302Z",
+  "commit": "a2024ccae6c48166d811415b58bdf5f7297f53af",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "scheduler",
+  "directory": "doc/audit/screenshots/scheduler/20261124T164831Z-a2024cc"
+}

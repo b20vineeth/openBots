@@ -1,0 +1,17 @@
+[
+  {
+    "testCaseID": "a one-time schedule is claimed and executed by the server ticker",
+    "executionID": "0c763654641d7f9e8f11-520cce9d02d02ea62c61",
+    "commit": "a2024ccae6c48166d811415b58bdf5f7297f53af",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-24T16:42:17.002Z",
+    "outcome": "failed",
+    "feature": "scheduler",
+    "testRunID": "20261124T164208Z-a2024cc",
+    "file": "doc/audit/screenshots/scheduler/20261124T164208Z-a2024cc/a-one-time-schedule-is-claimed-and-executed-by-the-server-ticker--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "TypeError: Cannot read properties of undefined (reading 'id')"
+  }
+]
