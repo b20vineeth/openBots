@@ -1,0 +1,15 @@
+{
+  "testCaseID": "BT-01",
+  "executionID": "6dcbcda632d818ada191-8519de251b0a83200dbb",
+  "commit": "6ba301fd9a65c80c03ca79f87ccaf9c30ba2596e",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T05:52:43.762Z",
+  "outcome": "passed",
+  "feature": "browser-app",
+  "testRunID": "20261124T055232Z-6ba301f",
+  "file": "doc/audit/screenshots/browser-app/20261124T055232Z-6ba301f/bt-01--browser-loaded.png",
+  "source": "window",
+  "step": "browser-loaded",
+  "phase": "step",
+  "note": "the local page rendered in the application's own browser"
+}

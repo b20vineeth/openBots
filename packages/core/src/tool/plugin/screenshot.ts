@@ -5,6 +5,7 @@ import type { Context } from "@openbots/plugin/effect/plugin"
 import { Desktop } from "@openbots/schema/desktop"
 import { Session } from "@openbots/schema/session"
 import { Effect, Schema } from "effect"
+import { Base64 } from "effect/encoding"
 import { mkdir } from "node:fs/promises"
 import path from "node:path"
 import { DesktopBridge } from "../../desktop/bridge.js"
@@ -51,6 +52,12 @@ const Result = Schema.Struct({
 const PNG = /\.png$/i
 
 const Captured = Schema.Struct({
+  id: Schema.String,
+  projectID: Schema.String,
+  sessionID: Schema.String,
+  taskID: Schema.NullOr(Schema.String),
+  tabID: Schema.NullOr(Schema.String),
+  captureType: Desktop.Surface,
   path: Schema.String,
   surface: Desktop.Surface,
   width: Schema.Number,
@@ -58,6 +65,7 @@ const Captured = Schema.Struct({
   bytes: Schema.Number,
   capturedAt: Schema.Number,
   presented: Schema.Boolean,
+  verificationStatus: Schema.Literal("not_run"),
 })
 
 export const Plugin = {
@@ -79,6 +87,9 @@ export const Plugin = {
           }),
           windowID: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))).annotate({
             description: "Electron window id to capture; omit for the focused application window",
+          }),
+          taskID: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(200))).annotate({
+            description: "Task this evidence supports; omit when the capture is not tied to a task",
           }),
         }),
         output: Captured,
@@ -128,27 +139,49 @@ export const Plugin = {
             })
 
             const relative = path.relative(location.directory, output)
+            const id = `shot_${crypto.randomUUID()}`
+            const captured = {
+              id,
+              projectID: location.project.id,
+              sessionID: context.sessionID,
+              taskID: input.taskID ?? null,
+              tabID: null,
+              captureType: surface,
+              path: relative,
+              surface,
+              width: size.width,
+              height: size.height,
+              bytes: outcome.png.byteLength,
+              capturedAt: outcome.capturedAt,
+              presented: outcome.presented,
+              verificationStatus: "not_run" as const,
+            }
             return {
-              output: {
-                path: relative,
-                surface,
-                width: size.width,
-                height: size.height,
-                bytes: outcome.png.byteLength,
-                capturedAt: outcome.capturedAt,
-                presented: outcome.presented,
-              },
+              output: captured,
               content: [
-                `Captured the application ${surface === "window" ? "window" : `${surface} surface`} at ${size.width}×${size.height} (${outcome.png.byteLength} bytes).`,
-                ...(outcome.presented
-                  ? []
-                  : [
-                      "The window was not visible when it was captured, so the image may not show what the person sees.",
-                    ]),
-                `Saved: ${relative}`,
-                "A screenshot is evidence, not a verified result; confirm what it shows against application state or a test assertion.",
-              ].join("\n"),
-              metadata: { screenshot: relative },
+                {
+                  type: "text" as const,
+                  text: [
+                    `Captured the application ${surface === "window" ? "window" : `${surface} surface`} at ${size.width}×${size.height} (${outcome.png.byteLength} bytes).`,
+                    ...(outcome.presented
+                      ? []
+                      : [
+                          "The window was not visible when it was captured, so the image may not show what the person sees.",
+                        ]),
+                    `Saved: ${relative}`,
+                    "A screenshot is evidence, not a verified result; confirm what it shows against application state or a test assertion.",
+                  ].join("\n"),
+                },
+                {
+                  type: "file" as const,
+                  uri: `data:image/png;base64,${Base64.encode(outcome.png)}`,
+                  mime: "image/png",
+                  name: path.basename(output),
+                },
+              ],
+              // The terminal tool event carries metadata, not the typed output, so the evidence
+              // record is repeated here for the conversation and task audit surfaces.
+              metadata: { ...captured, screenshot: relative, screenshotID: id },
             }
           }).pipe(
             Effect.mapError((error) =>
