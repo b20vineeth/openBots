@@ -365,6 +365,8 @@ import type {
   SkillUpdateOutput,
   SkillDeleteInput,
   SkillDeleteOutput,
+  SkillExportInput,
+  SkillExportOutput,
   SkillImportPreviewInput,
   SkillImportPreviewOutput,
   SkillImportInstallInput,
@@ -3156,6 +3158,19 @@ export function make(options: ClientOptions) {
             successStatus: 204,
             declaredStatuses: [400, 401, 403, 404, 409],
             empty: true,
+          },
+          requestOptions,
+        ),
+      export: (input: SkillExportInput, requestOptions?: RequestOptions) =>
+        request<SkillExportOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/export`,
+            query: { location: input["location"] },
+            body: { path: input["path"], destination: input["destination"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
           },
           requestOptions,
         ),

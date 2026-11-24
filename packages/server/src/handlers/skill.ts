@@ -1,6 +1,7 @@
 import { Location } from "@openbots/core/location"
 import { Skill } from "@openbots/core/skill"
 import { SkillAuthoring } from "@openbots/core/skill/authoring"
+import { SkillExport } from "@openbots/core/skill/export"
 import { SkillImport } from "@openbots/core/skill/import"
 import {
   ConflictError,
@@ -93,6 +94,20 @@ export const SkillHandler = HttpApiBuilder.group(Api, "server.skill", (handlers)
         const roots = yield* skillRoots()
         yield* attempt(ctx.payload.path, () => SkillAuthoring.remove({ roots, file: ctx.payload.path }))
         return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle(
+      "skill.export",
+      Effect.fn(function* (ctx) {
+        const skill = yield* Skill.Service
+        const discovered = yield* skill.list()
+        // Export accepts only a path discovery currently reports, so the endpoint cannot read an
+        // arbitrary file from disk and copy it to a destination the caller chose.
+        if (!discovered.some((entry) => entry.path === ctx.payload.path))
+          return yield* new ForbiddenError({ message: "Only a discovered skill can be exported." })
+        return yield* attempt(ctx.payload.path, () =>
+          SkillExport.exportSkill({ path: ctx.payload.path, destination: ctx.payload.destination }),
+        )
       }),
     )
     .handle(
