@@ -17,6 +17,7 @@ import { ExtensionFilesystem } from "./filesystem.js"
 const win = process.platform === "win32"
 
 const projectA = mkdtempSync(path.join(tmpdir(), "openbots-fs-a-"))
+
 const projectB = mkdtempSync(path.join(tmpdir(), "openbots-fs-b-"))
 
 const linked: string[] = []
@@ -30,15 +31,18 @@ afterAll(() => {
 function context(project: string | undefined, permission?: string, verify?: (value: string) => boolean) {
   const declared = permission === undefined ? [] : [permission]
 
-  return ExecutionContext.create({
+  const base = {
     extension: { id: "fixture.extension", version: "1.0.0", installation: "1.0.0" },
-    ...(project === undefined ? {} : { project: { id: path.basename(project), root: project } }),
     invocationID: randomUUID(),
     declared,
     granted: declared,
     signal: new AbortController().signal,
-    verify: verify ?? ((value) => value === permission),
-  })
+    verify: verify ?? ((value: string) => value === permission),
+  }
+
+  return ExecutionContext.create(
+    project === undefined ? base : { ...base, project: { id: path.basename(project), root: project } },
+  )
 }
 
 describe("extension filesystem boundary", () => {
@@ -114,7 +118,9 @@ describe("extension filesystem boundary", () => {
     }
 
     if (linkMade) await expect(ExtensionFilesystem.read(read, "to-b.txt")).rejects.toThrow(/invalidPath/i)
+
     if (junctionMade) await expect(ExtensionFilesystem.read(read, "to-b/secret.txt")).rejects.toThrow(/invalidPath/i)
+
     expect(linkMade || junctionMade).toBe(true)
   })
 

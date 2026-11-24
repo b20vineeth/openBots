@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Option } from "effect"
+import { Option, Schema } from "effect"
 import { Protocol } from "./protocol.js"
 
 /**
@@ -9,9 +9,13 @@ import { Protocol } from "./protocol.js"
  * frame is refused before it reaches an operation or an invocation context.
  */
 
-const request = (value: unknown) => Protocol.request(JSON.stringify(value))
-const call = (value: unknown) => Protocol.call(JSON.stringify(value))
-const response = (value: unknown) => Protocol.response(JSON.stringify(value))
+type Json = Schema.Schema.Type<typeof Schema.Json>
+
+const request = (value: Json) => Protocol.request(JSON.stringify(value))
+
+const call = (value: Json) => Protocol.call(JSON.stringify(value))
+
+const response = (value: Json) => Protocol.response(JSON.stringify(value))
 
 const authorization = "invocation-1"
 
