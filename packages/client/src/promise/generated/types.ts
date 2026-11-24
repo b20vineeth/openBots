@@ -1617,6 +1617,7 @@ export type KnowledgeSearchHit = {
   reference: string
   score: number | "Infinity" | "-Infinity" | "NaN"
   projectID?: ProjectV2ID
+  sensitivity?: KnowledgeSensitivity
 }
 
 export type KnowledgeFile = {
