@@ -232,6 +232,7 @@ export function createIsolatedBackend(
         "document-excel",
         "business-analyst",
         "research",
+        "verification",
         "orchestrator",
       ].map((id) => [id, { routing: { mode: "fixed", preferred: { providerID: "fixture", id: model } } }]),
     )

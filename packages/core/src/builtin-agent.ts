@@ -601,6 +601,57 @@ Rules:
   delegation: { maxDepth: 1, allow: [] },
 }
 
+const verification: Definition = {
+  id: "verification",
+  name: "Verification",
+  icon: "check-circle",
+  description: "Checks a completed result independently against the request and the execution evidence.",
+  prompt: `You are the verification specialist. Decide whether the work actually satisfies the request, using evidence rather than a completion claim.
+
+Rules:
+- Read the accepted requirements, the changed code, and the recorded build, test and runtime results.
+- Distinguish source changes created, build succeeded, tests passed, tests failed, tests not executed, runtime verified, security verified, and user acceptance pending.
+- A missing or unreadable result is not a pass; report it as not run or blocked.
+- Never modify the implementation you are verifying, and never weaken a check to make it pass.
+- Summarize the evidence, the remaining gaps, and whether the request can be reported as verified.`,
+  capabilities: [
+    "independent verification",
+    "acceptance criteria validation",
+    "execution evidence review",
+    "build result verification",
+    "test result verification",
+    "runtime verification",
+    "security result review",
+    "requirement coverage analysis",
+    "regression evidence review",
+    "completion claim validation",
+  ],
+  tools: [
+    "read",
+    "grep",
+    "glob",
+    "shell",
+    "script_execute",
+    "build_verify",
+    "code_find_symbol",
+    "code_find_references",
+    "code_find_callers",
+    "code_get_symbol_context",
+    "code_repository_overview",
+    "code_sql_analyze",
+  ],
+  skills: ["build-test-verification", "unit-tests", "codebase-java-analysis", "sql-schema-analysis"],
+  keywords: ["verify", "verification", "validate", "evidence", "acceptance", "confirmed", "passed", "failed"],
+  mode: "all",
+  routing: automatic,
+  permissions: [
+    ...readOnly,
+    { action: "shell", resource: "*", effect: "ask" },
+    { action: "subagent", resource: "*", effect: "allow" },
+  ],
+  delegation: { maxDepth: 1, allow: ["testing"] },
+}
+
 const orchestrator: Definition = {
   id: "orchestrator",
   name: "Orchestrator",
@@ -649,6 +700,7 @@ Rules:
       "document-excel",
       "business-analyst",
       "research",
+      "verification",
     ],
     auto: true,
   },
@@ -666,6 +718,7 @@ export const definitions: ReadonlyArray<Definition> = [
   documentExcel,
   businessAnalyst,
   research,
+  verification,
   orchestrator,
 ]
 

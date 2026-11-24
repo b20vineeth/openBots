@@ -108,7 +108,10 @@ test("TODO-E2E-01 a complex request generates one automatic checklist", async ()
   planSession = await harness.ask(project, employeeRequest)
 
   await expect(checklist()).toBeVisible({ timeout: 120_000 })
-  await expect(checklist()).toHaveAttribute("data-open", "true")
+  // The fixture answers immediately, so a four-task plan can settle before this line runs. A
+  // completed checklist folds itself away; expand it to inspect the rows the plan recorded.
+  const settled = (await checklist().getAttribute("data-open")) === "false"
+  if (settled) await expandChecklist()
   await expect(checklist().locator('[data-slot="todo-checklist-title"]')).toHaveText("To-Do Checklist")
   await expect(rows()).toHaveCount(4)
   await expect(rows().nth(0)).toContainText("Scaffold the Spring Boot 3 project on Java 17")
@@ -129,6 +132,8 @@ test("TODO-E2E-01 a complex request generates one automatic checklist", async ()
   await expect(advancedPanel()).toHaveCount(0)
   await revealChecklist()
   await harness.capture("todo-01-generated-dark")
+  // Leave the next scenario the folded state it documents.
+  if (settled) await checklist().locator('[data-slot="todo-checklist-toggle"]').click()
 })
 
 test("TODO-E2E-10 the checklist stays inside the assistant turn below its reply", async () => {
@@ -287,11 +292,12 @@ test("TODO-E2E-06 checklists stay in their own conversation", async () => {
   const planTitle = await harness.title(planSession)
   const questionTitle = await harness.title(questionSession)
 
-  await harness.openConversation(questionTitle)
+  await harness.openConversation(questionTitle, questionSession)
   await expect(checklist()).toHaveCount(0)
 
-  await harness.openConversation(planTitle)
+  await harness.openConversation(planTitle, planSession)
   await expect(checklist()).toBeVisible({ timeout: 60_000 })
+  await expandChecklist()
   await expect(rows()).toHaveCount(4)
   // Reopening the conversation did not create a second plan for the same request.
   expect(await plans(planSession)).toHaveLength(1)
@@ -303,9 +309,10 @@ test("TODO-E2E-07 the checklist is restored after an application restart", async
   const title = await harness.title(planSession)
 
   await harness.restart()
-  await harness.openConversation(title)
+  await harness.openConversation(title, planSession)
 
   await expect(checklist()).toBeVisible({ timeout: 120_000 })
+  await expandChecklist()
   await expect(rows()).toHaveCount(before!.tasks.length)
   const after = (await plans(planSession))[0]
   expect(after?.id).toBe(before!.id)
@@ -336,6 +343,7 @@ test("TODO-E2E-07 the checklist is restored after an application restart", async
 test("TODO-E2E-08 the checklist stays usable in a narrow window", async () => {
   await page().setViewportSize({ width: 520, height: 780 })
   await expect(checklist()).toBeVisible()
+  await expandChecklist()
   await expect(checklist().locator('[data-slot="todo-checklist-percent"]')).toBeVisible()
   await expect(checklist().locator('[data-slot="todo-checklist-progress"]')).toBeVisible()
   await expect(checklist().locator('[data-slot="todo-checklist-toggle"]')).toBeVisible()
@@ -353,7 +361,8 @@ test("TODO-E2E-08 the checklist stays usable in a narrow window", async () => {
 })
 
 test("TODO-E2E-09 returning to the window re-reads persisted plan state", async () => {
-  await harness.openConversation(await harness.title(planSession))
+  await harness.openConversation(await harness.title(planSession), planSession)
+  await expandChecklist()
   await expect(rows()).toHaveCount(4)
 
   const reads: string[] = []
