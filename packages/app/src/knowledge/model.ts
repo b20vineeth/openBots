@@ -1,4 +1,5 @@
 import type { KnowledgeEntry, KnowledgeFile } from "@openbots/client/promise"
+import { Match } from "effect"
 
 /**
  * Knowledge Base view model.
@@ -16,6 +17,17 @@ export type NoteDraft = {
   readonly projectID: string
   readonly category: string
   readonly tags: string
+}
+
+/** The optional fields are added only when the form supplies them, so an empty input is omitted. */
+type NoteFields = {
+  title: string
+  content: string
+  contentType: KnowledgeEntry["contentType"]
+  scope: KnowledgeEntry["scope"]
+  tags: string[]
+  category?: string
+  projectID?: string
 }
 
 export const emptyNote = (projectID = ""): NoteDraft => ({
@@ -48,22 +60,27 @@ export const tagsOf = (value: string): string[] =>
 /** The editor sends only what the form shows; empty optional fields are omitted, never sent as null. */
 export function noteFields(draft: NoteDraft) {
   const title = draft.title.trim()
+
   if (!title) return { ok: false as const, message: "Give the note a title." }
+
   if (!draft.content.trim()) return { ok: false as const, message: "Add the note's content." }
+
   if (draft.scope === "project" && !draft.projectID)
     return { ok: false as const, message: "Choose a project for a project note." }
-  return {
-    ok: true as const,
-    value: {
-      title,
-      content: draft.content,
-      contentType: draft.contentType,
-      scope: draft.scope,
-      tags: tagsOf(draft.tags),
-      ...(draft.category.trim() ? { category: draft.category.trim() } : {}),
-      ...(draft.scope === "project" ? { projectID: draft.projectID } : {}),
-    },
+
+  const value: NoteFields = {
+    title,
+    content: draft.content,
+    contentType: draft.contentType,
+    scope: draft.scope,
+    tags: tagsOf(draft.tags),
   }
+
+  if (draft.category.trim()) value.category = draft.category.trim()
+
+  if (draft.scope === "project") value.projectID = draft.projectID
+
+  return { ok: true as const, value }
 }
 
 export const CONTENT_TYPES = [
@@ -90,11 +107,12 @@ export const contentTypeLabel = (type: KnowledgeEntry["contentType"]): string =>
     : type.charAt(0).toUpperCase() + type.slice(1)
 
 export const indexTone = (state: KnowledgeFile["index"]): string =>
-  state === "indexed"
-    ? "text-[var(--v2-state-fg-success)]"
-    : state === "failed"
-      ? "text-[var(--v2-state-fg-danger)]"
-      : "text-[var(--v2-state-fg-warning)]"
+  Match.value(state).pipe(
+    Match.when("indexed", () => "text-[var(--v2-state-fg-success)]"),
+    Match.when("failed", () => "text-[var(--v2-state-fg-danger)]"),
+    Match.when("pending", () => "text-[var(--v2-state-fg-warning)]"),
+    Match.exhaustive,
+  )
 
 export const formatBytes = (bytes: number): string =>
   bytes < 1024
@@ -107,19 +125,19 @@ export const plural = (count: number, one: string, many = `${one}s`): string =>
   `${count} ${count === 1 ? one : many}`
 
 export const documentSummary = (file: KnowledgeFile): string =>
-  `${file.kind.toUpperCase()} · ${formatBytes(file.size)} · ${
-    file.index === "indexed"
-      ? plural(file.chunks.length, "passage")
-      : file.index === "failed"
-        ? "not indexed"
-        : "indexing…"
-  }`
+  `${file.kind.toUpperCase()} · ${formatBytes(file.size)} · ${Match.value(file.index).pipe(
+    Match.when("indexed", () => plural(file.chunks.length, "passage")),
+    Match.when("failed", () => "not indexed"),
+    Match.when("pending", () => "indexing…"),
+    Match.exhaustive,
+  )}`
 
 const SUPPORTED = [".pdf", ".docx", ".xlsx", ".csv", ".txt", ".md", ".markdown"]
 
 /** The server re-checks the extension; this only keeps an obviously wrong file out of the request. */
 export const uploadKind = (name: string): string | undefined => {
   const lower = name.toLowerCase()
+
   return SUPPORTED.find((extension) => lower.endsWith(extension))
 }
 
