@@ -21,6 +21,7 @@
     "./security-suite": "./src/security-suite.ts",
     "./evidence-scan": "./src/evidence-scan.ts",
     "./environment-doctor": "./src/environment-doctor.ts",
+    "./resource-cleanup": "./src/resource-cleanup.ts",
     "./secret-patterns": "./src/secret-patterns.ts"
   }
 }

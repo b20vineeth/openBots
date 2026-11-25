@@ -5,7 +5,7 @@
 // occupied port is reported for its owner to handle. Nothing here terminates a process or deletes a file.
 //
 // Expected versions come from repository configuration (`engines`, `packageManager`, the desktop Electron
-// pin, the workflow Node pin) and from environment overrides for the two resource thresholds. No version
+// pin, the Node SEA build pin) and from environment overrides for the two resource thresholds. No version
 // requirement is invented in this file.
 //
 // Entry point: `script/environment-doctor.ts`, wired as `bun run doctor`.
@@ -44,8 +44,11 @@ export type Requirements = {
   bun: string
   /** Electron pin from `packages/desktop`, when the package is present. */
   electron: string | undefined
-  /** Node version the build workflow installs for the Node distribution build. */
-  ciNode: string | undefined
+  /**
+   * Node version `packages/cli/script/build-node.ts` requires for the Node SEA distribution. This is a
+   * build-time pin, not a runtime requirement: the build downloads that release when the host differs.
+   */
+  nodeBuild: string | undefined
   minMemoryMb: number
   minDiskMb: number
   ports: number[]
@@ -106,14 +109,14 @@ export async function readRequirements(root: string, env: Record<string, string 
   const rootPackage = await Bun.file(path.join(root, "package.json")).json()
   const desktopPath = path.join(root, "packages", "desktop", "package.json")
   const desktopPackage = existsSync(desktopPath) ? await Bun.file(desktopPath).json() : undefined
-  const workflowPath = path.join(root, ".github", "actions", "setup-bun", "action.yml")
-  const workflow = existsSync(workflowPath) ? await Bun.file(workflowPath).text() : ""
-  const ciNode = /node-version:\s*"([^"]+)"/.exec(workflow)?.[1]
+  const nodeBuildPath = path.join(root, "packages", "cli", "script", "build-node.ts")
+  const nodeBuildSource = existsSync(nodeBuildPath) ? await Bun.file(nodeBuildPath).text() : ""
+  const nodeBuild = /const NODE_VERSION = "([^"]+)"/.exec(nodeBuildSource)?.[1]
   return {
     node: rootPackage.engines?.node ?? "unspecified",
     bun: rootPackage.packageManager?.split("@")[1] ?? "unspecified",
     electron: desktopPackage?.devDependencies?.electron ?? desktopPackage?.dependencies?.electron,
-    ciNode,
+    nodeBuild,
     minMemoryMb: numberFromEnv(env, "OPENBOTS_MIN_MEMORY_MB", 8192),
     minDiskMb: numberFromEnv(env, "OPENBOTS_MIN_DISK_MB", 10240),
     ports: portsFromEnv(env),
@@ -289,6 +292,26 @@ export async function runDoctor(input: {
     remediation: `Install bun@${requirements.bun}; the repository's scripts run under that version.`,
   })
 
+  // The reported "Node >= 26.4.0" requirement is `build-node.ts`'s SEA pin, not the runtime floor. The Bun
+  // CLI and the desktop app never need it; `resolveHostNode` downloads that exact release when the host
+  // differs, so a mismatch is informational rather than a blocker.
+  checks.push({
+    id: "node-build",
+    category: "toolchain",
+    requirement: "Node.js for the Node SEA distribution (build only)",
+    detected: node.code === 0 ? node.stdout.trim() : "not found",
+    expected: requirements.nodeBuild === undefined ? "unspecified" : `= ${requirements.nodeBuild}`,
+    status: node.code === 0 ? "pass" : "skip",
+    reason:
+      requirements.nodeBuild === undefined
+        ? "packages/cli/script/build-node.ts declares no SEA pin"
+        : `build-node.ts pins Node ${requirements.nodeBuild} for the Node SEA build; the build downloads it when the host differs, and the runtime floor stays engines.node`,
+    remediation:
+      requirements.nodeBuild === undefined
+        ? "No action; the Node distribution build is not configured here."
+        : `No action: the Node build downloads ${requirements.nodeBuild}. Set NODE_BIN to an installed ${requirements.nodeBuild} to avoid the download.`,
+  })
+
   const git = probes.command("git", ["--version"])
   const worktree = probes.command("git", ["worktree", "list"])
   checks.push({
@@ -313,7 +336,7 @@ export async function runDoctor(input: {
     reason:
       pwsh.code === 0
         ? "used by the PowerShell shell-scan oracle and the desktop installer suite"
-        : "the PowerShell oracle skips itself without pwsh, and the Windows installer suite fails",
+        : "a development-only prerequisite: the PowerShell oracle skips itself and the Windows installer suite fails without it; the app itself uses in-box Windows PowerShell",
     remediation: "Install PowerShell 7 (`winget install Microsoft.PowerShell`) and reopen the shell.",
   })
 
