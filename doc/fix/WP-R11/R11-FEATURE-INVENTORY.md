@@ -28,7 +28,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 14 | Selective Revert | P0 | WP-R07 | Yes | `session-revert` suite passes; no production revert E2E | BLOCKED | PARTIAL |
 | 15 | Undo Revert | P0 | WP-R07 | Yes | `session-revert` suite covers undo; no production E2E | BLOCKED | PARTIAL |
 | 16 | File Activity | P0 | Main + PR #174 | Yes | File Activity 5/5 | BLOCKED | VERIFIED (Windows production) |
-| 17 | Secure Extension Runtime | P0 | PR #171 | Yes | EXT-08/EXT-15 open | BLOCKED | BLOCKED |
+| 17 | Secure Extension Runtime | P0 | PR #171; re-measured 2026-11-25 | Yes | Desktop extension suites 150/150 including AppContainer bundle isolation (`runtime/runtime.test.ts`) | BLOCKED | PARTIAL (isolation verified on Windows; renderer/permissions surface unverified) |
 | 18 | Common Services SDK | P0 | PR #171 / WP-R08 | Yes | SDK unit surface only | BLOCKED | PARTIAL |
 | 19 | Extension Permissions | P0 | PR #171 | Yes | Settings boundary screen only | BLOCKED | BLOCKED |
 | 20 | Extension Renderer | P0 | PR #171 | Yes | Installed renderer unsupported | BLOCKED | BLOCKED |
@@ -60,7 +60,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 46 | Mermaid | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 47 | Apache ECharts | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 48 | Onboarding | P0 | Main | Yes | Not re-run in this pass | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
-| 49 | Security Sandbox (OB-40) | P0 | Main | Yes | AppContainer launcher missing | BLOCKED | BLOCKED |
+| 49 | Security Sandbox (OB-40) | P0 | Main; re-measured 2026-11-25 | Yes | Launcher present; AppContainer bundle-isolation test passes (Windows). macOS driver unverified | BLOCKED | PARTIAL (Windows only) |
 | 50 | Application Reliability | P0 | Main + PR #176 | Yes | Lifecycle crash/quit only | BLOCKED | PARTIAL |
 | 51 | Performance | P0 | Main | Yes | No benchmark suite run | BLOCKED | NOT MEASURED |
 | 52 | Storage Management | P0 | Main | Yes | Audit measured; cleanup not added | BLOCKED | PARTIAL |

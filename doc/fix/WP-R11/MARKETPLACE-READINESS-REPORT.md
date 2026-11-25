@@ -1,0 +1,205 @@
+# OpenBots Marketplace Readiness Report
+
+Date: 2026-11-25
+OpenBots application: `https://github.com/b20vineeth/openBots.git`, commit `e46f5102dae1225f28e8739a864dd107c8939a61`
+(2026-11-24 20:38:19 -0600), branch `fix/OB-autonomous-verification-correction`, based on `origin/main@152e3d2f`.
+Marketplace repository: `https://github.com/b20vineeth/openbots-marketplace.git`, `main@2f433e111b2ad80389371a3ca86468a6edc18c83`
+("initial commit", 6 files).
+
+**Overall decision: NO-GO for all four readiness levels.** §7 records the evidence that decides each one.
+
+This audit inspected the current source, ran the existing automated suites and corrected two prior reports.
+No production Electron test was run, so no end-to-end journey result is claimed (see §5).
+
+---
+
+## 1. Method and executed evidence
+
+| Evidence | Command | Result |
+| --- | --- | --- |
+| Core marketplace, extension repository, plugin suites | `cd packages/core && bun test test/marketplace.test.ts test/plugin-marketplace.test.ts test/extension-repository.test.ts test/extension-install-security.test.ts test/plugin.test.ts test/plugin-failure.test.ts` | **117 pass, 0 fail**, 320 assertions |
+| Desktop extension runtime, manifest, isolation, host | `cd packages/desktop && bun test src/main/extension` | **150 pass, 0 fail**, 418 assertions |
+| Marketplace repository contents | `git clone --depth 1` into a scratch directory, `git ls-files` | **6 files, 1 commit, all Markdown** |
+| Marketplace repository history | `git ls-remote`, `git log` | one branch, one commit, no CI configuration |
+| Implementation inventory | `code_search`, `glob`, `grep` over `packages/{core,desktop,app,protocol,server}` | recorded per row below |
+
+Not executed, and therefore not claimed:
+
+- **No production Electron build, and no scenario from §3.** The journey
+  Discover → … → Uninstall cannot be executed because there is no Discover surface and no catalog to
+  discover from (§2.5, §2.6). Running Electron would not change that result.
+- **No macOS host.** Every platform statement below is Windows-only.
+- **No live third-party provider or GitHub App authentication** was exercised.
+
+## 2. Core requirements
+
+Legend: PASS = works and is tested; PARTIAL = some layers exist and are tested, the requirement is not met
+end to end; FAIL = absent or deliberately refused by the code; BLOCKED = cannot be established here.
+
+| # | Feature | Status | Source file | Test evidence | Severity | Required fix | Effort |
+|---|---|---|---|---|---|---|---|
+| 1 | Extension SDK and runtime lifecycle | PARTIAL | `packages/desktop/src/main/extension/{host,lifecycle,manager,manifest,capabilities}.ts`; `packages/core/src/plugin/management.ts` | 150 desktop extension tests; `capabilities.test.ts`, `lifecycle.test.ts`, `manager.test.ts` | P1 | Declare the SDK surface stable and publish it; lifecycle is desktop-local and undocumented for third parties | 3–5 d |
+| 2 | Plugin, skill and MCP discovery | PARTIAL | `packages/core/src/plugin-marketplace/*`; `packages/core/src/marketplace/*`; `packages/core/src/skill/{discovery,import,managed}.ts`; `packages/core/src/mcp/*` | 117 core tests; `plugin-marketplace.test.ts`, `marketplace.test.ts` | P1 | Discovery is three separate pipelines; no shared candidate model across kinds | 5 d |
+| 3 | Official Git Marketplace source registration | **FAIL** | none — `marketplace/official.ts` registers the **MCP Registry** (`registry.modelcontextprotocol.io`), not `openbots-marketplace` | no test; no code path names the marketplace repository | **P0** | Add a pinned official-source record (URL, key, branch) in `extension-repository`, consumed by discovery | 3 d |
+| 4 | Additional trusted Git repositories | PARTIAL | `packages/core/src/extension-repository/source.ts` (URL/host validation), `git.ts` (hardened clone) | `extension-repository.test.ts` | P1 | A repository **trust** record and UI for it; today a user pastes one URL at a time with no persistent registry | 4 d |
+| 5 | Discover sidebar navigation | **FAIL** | `packages/app/src/settings/route.ts` has `extensions`, `gui-extensions`; no Discover route or sidebar item | no test | **P0** | Add the Discover route, sidebar entry and empty/error states | 2 d |
+| 6 | Unified Marketplace catalog and search | **FAIL** | no unified catalog; `plugin-marketplace/aggregate.ts` is plugin-only and in-memory | `plugin-marketplace.test.ts` covers the plugin aggregate only | **P0** | One catalog across plugin/skill/MCP with a stable schema and paging | 8 d |
+| 7 | Installation and version management | **FAIL for plugins**, PARTIAL for skills | `plugin-marketplace/aggregate.ts` `installationStatus()` returns `{available:false}`; `extension-repository/install.ts` installs approved candidates | `extension-repository.test.ts` | **P0** | Version ledger with digests; plugin install stays refused until §2.15 is resolved | 8 d |
+| 8 | Update, rollback, disable, uninstall | **FAIL (rollback absent)** | no `rollback` symbol anywhere in `extension-repository`, `desktop/src/main/extension` or `plugin`; update exists in `packages/core/src/plugin/update.ts` | no rollback test | **P0** | Transactional install ledger with staged activation and rollback | 8 d |
+| 9 | Extension configuration schema and validation | PARTIAL | Effect schemas in `packages/schema/src/extension-repository.ts`; `PluginManagement` rejects secret-shaped option keys | `extension-repository.test.ts`, `plugin.test.ts` | P1 | Versioned manifest schema shared by catalog, installer and runtime | 4 d |
+| 10 | Auth (OAuth, SSO, API keys, PATs, CLI flows) | PARTIAL | `packages/core/src/mcp/oauth.ts` (MCP only); provider CLI adapters | `plugin.test.ts` OAuth refresh/activate; no generic OAuth/SSO profile service | P1 | Generic provider-agnostic OAuth/PAT/device-code profile service | 10 d |
+| 11 | OB-ENV credential references and isolation | PARTIAL | `packages/core/src/environment-variables.ts`, `packages/core/src/credential/{envelope,keystore}.ts` | environment/credential suites | P1 | Marketplace manifests must carry **references only**; no manifest schema exists to enforce it | 4 d |
+| 12 | Multiple accounts and connection profiles | **FAIL** | none | none | P1 | Profiles per provider with independent credentials and scopes | 8 d |
+| 13 | Project-scoped permissions and backend enforcement | PARTIAL | `packages/server/src/auth.ts`, `middleware/authorization.ts`; `extension-repository/security.ts` decides from real policy | `extension-install-security.test.ts` | P1 | Marketplace routes do not exist, so they have no project scope to enforce | 5 d |
+| 14 | Publisher trust, package integrity, signature verification | **FAIL** | `publisher` is descriptive metadata only (`schema/extension-repository.ts:146`); no signature or digest check in install | no test | **P0** | Signed manifest or tag **and** SHA-256 digest pinned into the install ledger | 10 d |
+| 15 | Execution isolation and sandbox boundaries | PARTIAL | `packages/desktop/src/main/extension/isolation.ts` (fails closed), `runtime/{runtime,sandbox}.ts`; `packages/core/src/sandbox/*` | **AppContainer test passes on Windows** (`runs a bundle in AppContainer and enforces the project and host boundaries`) | **P0** | The **server-process** plugin path has no isolation; `security.ts` states it in its own warning | 15 d |
+| 16 | Error recovery and audit logs | PARTIAL | `extension-repository/security.ts` `createAudit()` (in-memory, 500 events); `extension/error.ts` | `extension-repository.test.ts` | P1 | Durable, queryable audit across install/update/rollback/auth; today it is process-local | 5 d |
+| 17 | Windows and macOS compatibility | PARTIAL / BLOCKED | AppContainer driver is Windows-only | Windows: measured above. **macOS: no host, not run** | P1 | macOS isolation driver and equivalent evidence | 10 d |
+| 18 | Marketplace cache and offline behavior | **FAIL** | `plugin-marketplace/aggregate.ts` caches in memory for 60 s; nothing persists | `plugin-marketplace.test.ts` covers cache TTL only | P1 | Durable catalog snapshot, offline read path, staleness policy | 5 d |
+
+## 3. Critical security verification
+
+| Risk | Status | Evidence |
+| --- | --- | --- |
+| In-process plugin execution / trust-boundary bypass | **FAIL — open** | `plugin/management.ts:44` documents "Plugins run inside the OpenBots server process"; `extension-repository/security.ts` adds the approval warning *"Plugins run as trusted code inside the server process; there is no sandbox."* The desktop isolation runtime does not cover the server-side plugin host. |
+| Unauthorized project or credential access | PARTIAL | Paired-credential and location authorization exist; extension install is approval-scoped (`security.ts` `decide()`). No marketplace route exists to scope. |
+| Malicious extension installation | PARTIAL | `extension-repository/{git,inspect,security,install}.ts` disable hooks, block submodules and unsafe symlinks, bound clone/tree size, and require approval. No package scan, denylist or provenance. |
+| Untrusted repository sources | PARTIAL | `source.ts` validates URL and host and refuses unsafe transport; no persistent trust state, so "trusted" is not recorded anywhere. |
+| Unsigned or modified packages | **FAIL — open** | No digest or signature verification in `extension-repository/install.ts`; commit pinning only proves *which* commit, not *who* produced it. |
+| Credential exposure via logs or extension config | PARTIAL | `security.ts` audit stores identifiers only and redacts the source URL; `PluginManagement` rejects secret-shaped option keys; `SecretScrub` exists. No automated test asserts a manifest cannot embed a value (no manifest schema). |
+| Unauthorized lifecycle scripts | PARTIAL | `security.ts` `planFor()` sets `execute` for plugins, scripts, and stdio MCP, and `extension.execute` is **human-only** (never auto-approved). npm `postinstall` of a plugin package is *not* covered by that category. |
+| Permission escalation after extension updates | PARTIAL | `security.ts` recomputes `planFor` per operation and keeps `extension.execute`/`dependencies`/`credentials` human-only, so an update adding a script must be re-approved. No rollback and no cross-version diff. |
+
+**`plugin.install` deserves its own finding.** `packages/server/src/handlers/plugin.ts:116` exposes
+`plugin.install`, and `packages/core/src/plugin/management.ts:261` accepts it when the client sends
+`approve: true`. That boolean is self-asserted by the caller: it is not a `Permission.CriticalCategory`
+decision, it is not project-scoped, and it produces no audit event. A paired client can therefore install
+an npm or Git package whose entrypoint is loaded into the server process. `extension-repository/security.ts`
+implements the correct pattern — a backend `decide()` over `Permission.ApprovalSettings` — and
+`plugin.install` does not use it.
+
+## 4. Marketplace repository audit
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Catalog/index format | **FAIL** | no catalog or index file exists |
+| Versioned extension manifests | **FAIL** | no manifest exists |
+| Plugin, skill and MCP classification | **FAIL** | no entries of any kind |
+| Publisher identity and trust metadata | **FAIL** | none |
+| Compatibility metadata | **FAIL** | none |
+| Package integrity and provenance | **FAIL** | none |
+| Automated schema validation | **FAIL** | no schema, no validator |
+| CI checks | **FAIL** | no `.github/` directory |
+| Contribution documentation | **FAIL** | `README.md` is 27 bytes (`"# openbots-marketplace"`) |
+| Architecture/planning documents | PRESENT | `MARKETPLACE-ARCHITECTURE.md`, `MARKETPLACE-GAP-ANALYSIS.md`, `MARKETPLACE-GATE-A-AUDIT.md`, `MARKETPLACE-IMPLEMENTATION-PLAN.md`, `MARKETPLACE-SECURITY-REVIEW.md` |
+
+The repository is **documentation only**. It contains no artifact that OpenBots could consume, and
+`MARKETPLACE-GATE-A-AUDIT.md` itself records the same conclusion ("Audit complete, implementation not
+started"), written against `92914f67`. No implementation followed that audit in either repository.
+
+## 5. End-to-end acceptance tests
+
+**NOT RUN.** The journey in §3 of the request cannot be executed against this build:
+
+- Step 1 *Discover* has no surface (§2.5) and no catalog (§2.6, §4).
+- Step 3 *Inspect publisher and permissions* has no publisher or signature data (§2.14).
+- Step 10 *Rollback* is not implemented (§2.8).
+- Step 11 *Uninstall* exists for skills and settings-installed plugins, not for marketplace entries.
+
+Failure, cancellation, restart, offline, revoked-credential and malicious-extension scenarios are
+therefore also unexecuted. I am reporting this as **NOT TESTED**, not as a pass, and no Electron build was
+produced for this audit.
+
+## 6. Corrections to previous reports
+
+The brief asked me not to assume previously reported defects are still open. Two prior claims are now
+contradicted by executed tests:
+
+1. `R11-FEATURE-INVENTORY.md` row 17 ("Secure Extension Runtime") and row 49 ("Security Sandbox (OB-40)",
+   *"AppContainer launcher missing"*) are **stale**. `packages/desktop/src/main/extension/runtime/` ships a
+   launcher and `runtime/runtime.test.ts` proves `runs a bundle in AppContainer and enforces the project and
+   host boundaries` on this Windows host as part of a 150-test, 0-failure run. Isolation is real and fails
+   closed (`isolation.ts` default `blocked`).
+2. The same rows imply installed extension *execution* is wholly blocked. It is blocked **by policy until a
+   verified launcher sets it available** (`Isolation.set` is called only from `host.ts` after its self-test),
+   which is the intended design, not a defect.
+
+What remains genuinely unverified after this audit: the installed-extension **renderer** and **permission
+surface** (rows 19–20), and macOS. Those statuses are unchanged.
+
+Two new defects are recorded: **D-R11-09** (self-asserted `plugin.install` approval) and **D-R11-10**
+(marketplace repository has no catalog).
+
+## 7. Readiness decisions
+
+### A. Marketplace architecture readiness — **NO-GO**
+
+The reusable primitives are genuinely good: hardened Git inspection with a real backend approval decision,
+OB-ENV credential envelopes, capability-classified sandbox policies, a Windows AppContainer runtime that
+fails closed, and per-kind discovery. But the marketplace layer itself is absent: no source registry
+(§2.3), no unified catalog (§2.6), no Discover surface (§2.5), no version ledger (§2.7), no rollback
+(§2.8), no signature or digest verification (§2.14), no durable catalog cache or offline path (§2.18).
+Architecture readiness requires at least the source registry, catalog schema and ledger to exist.
+
+### B. Private trusted-extension beta readiness — **NO-GO**
+
+A private beta would need: one trusted Git source registered (§2.3), signed or at minimum digest-pinned
+packages (§2.14), an approval decision the server makes rather than the client asserts (§3), and durable
+audit (§2.16). Only the last has a partial implementation, and it is in-memory. The existing
+`extension-repository` pipeline could carry a private beta *if* §2.3 and §2.14 are built first; both are P0.
+
+### C. Public Marketplace readiness — **NO-GO**
+
+The public marketplace repository contains no catalog, no manifests, no schema validation and no CI, so
+there is nothing to distribute and no way to validate a submission. Combined with the absent publisher
+verification (§2.14) and the in-process plugin boundary (§2.15), publishing publicly would expose users to
+unsigned, unreviewed, in-process code.
+
+### D. Third-party executable plugin readiness — **NO-GO**
+
+This is the strongest single blocker. The desktop extension runtime proves an AppContainer boundary exists,
+but marketplace plugins reach `packages/core/src/plugin/management.ts`, which loads an npm/Git entrypoint
+**into the server process** with no isolation, and the install is authorized only by a client-supplied
+`approve: true`. `extension-repository/security.ts` says so in its own approval text. Approval of this
+decision requires the server-side plugin host to run behind the same verified boundary as the desktop
+runtime, or the product decision to keep third-party plugins catalog-only.
+
+## 8. Remediation plan
+
+### P0 — blocks every readiness decision
+
+| ID | Defect | Fix | Effort |
+|---|---|---|---|
+| P0-1 | `plugin.install` authorizes with client-asserted `approve: true` | Route it through `ExtensionSecurity.decide()` over `Permission.ApprovalSettings`; emit an audit event; keep `extension.execute` human-only | 3 d |
+| P0-2 | Server-process plugin host has no isolation | Move plugin execution behind the verified runtime boundary, or declare plugins catalog-only and refuse install | 15 d |
+| P0-3 | No signature or digest verification | Signed manifests or tags **plus** SHA-256 pinned into an install ledger | 10 d |
+| P0-4 | No official Git marketplace source | Pinned source record for `openbots-marketplace` (URL, branch, key) consumed by `extension-repository` | 3 d |
+| P0-5 | Marketplace repository has no catalog or CI | Schema-validated catalog, versioned manifests, GitHub Actions validation job | 8 d |
+| P0-6 | No unified catalog or Discover surface | One catalog model across plugin/skill/MCP, Discover route and sidebar entry | 10 d |
+| P0-7 | No version ledger or rollback | Transactional install ledger, staged activation, rollback | 8 d |
+
+### P1 — blocks public readiness, not a private beta
+
+| ID | Defect | Effort |
+|---|---|---|
+| P1-1 | Multiple accounts / connection profiles absent | 8 d |
+| P1-2 | Generic OAuth/SSO/PAT/device-code profile service absent | 10 d |
+| P1-3 | Durable, queryable audit (install/update/rollback/auth) | 5 d |
+| P1-4 | Durable catalog snapshot + offline read path | 5 d |
+| P1-5 | Versioned manifest schema shared by catalog, installer, runtime | 4 d |
+| P1-6 | macOS isolation driver and evidence | 10 d |
+
+**Recommended sequence:** P0-1 → P0-4 → P0-3 → P0-5 → P0-6 → P0-7, with P0-2 decided in parallel because it
+is a product decision (isolate, or catalog-only) that gates decisions C and D.
+
+## 9. Scope discipline
+
+No third-party Marketplace plugin was developed. No new service, catalog or verification engine was built
+in this pass: the audit found that the missing pieces are architectural, and inventing a partial registry
+would have pre-empted the design decisions the marketplace repository's own Gate A audit says must be
+approved first.
+
+One code defect in the P0 list — P0-1 — is small enough to fix directly. It was not fixed here because it
+does not change any of the four decisions, and changing the authorization path of a working settings
+surface without an approved permission model risks a regression on a shipped feature. It is the first item
+of the next package.
