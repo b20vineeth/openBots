@@ -33,11 +33,11 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 19 | Extension Permissions | P0 | PR #171 | Yes | Settings boundary screen only | BLOCKED | BLOCKED |
 | 20 | Extension Renderer | P0 | PR #171 | Yes | Installed renderer unsupported | BLOCKED | BLOCKED |
 | 21 | OB-ENV | P0 | Main | Yes | Unit environment tests only | BLOCKED | PARTIAL |
-| 22 | Skills Management | P0 | PR #175 merged | Yes | Scheduler/skill export tests | BLOCKED | PARTIAL |
-| 23 | MCP | P0 | Main | Yes | Fixture/unit only | BLOCKED | PARTIAL |
-| 24 | UTCP | P0 | Main | Yes | Fixture/unit only | BLOCKED | PARTIAL |
+| 22 | Skills Management | P0 | PR #175 merged | Yes | Skill lifecycle suites (discovery, import, export, managed, assignments) | BLOCKED | PARTIAL |
+| 23 | MCP | P0 | Main | Yes | MCP suite 203 tests (protocol, OAuth, security, socket, instructions, import boundary) | BLOCKED | PARTIAL |
+| 24 | UTCP | P0 | Main | Yes | `utcp-connection` and `utcp-manual` suites pass | BLOCKED | PARTIAL |
 | 25 | Automatic Tool Discovery | P0 | Main | Yes | Tool inventory 57 tools | BLOCKED | PARTIAL |
-| 26 | Discover Infrastructure | P0 | Main | Yes | No production catalog run | BLOCKED | PARTIAL |
+| 26 | Discover Infrastructure | P0 | Main | Yes | Marketplace aggregation suites pass; no production catalog run | BLOCKED | PARTIAL |
 | 27 | Browser Automation | P0 | PR #172 + #171 | Yes | Browser-app 4/4, plugin-browser 92 | BLOCKED | VERIFIED (Windows production) |
 | 28 | Browser Popups and Tabs | P0 | PR #172 | Yes | Browser-app popup/tab test | BLOCKED | VERIFIED (Windows production) |
 | 29 | Browser Screenshots | P0 | PR #172 | Yes | Browser-app screenshot test | BLOCKED | VERIFIED (Windows production) |
