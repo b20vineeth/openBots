@@ -85,3 +85,9 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 
 Rows marked PARTIAL or IMPLEMENTED BUT NOT VERIFIED are not release evidence; they require the named production
 flow before they can be promoted.
+
+## Update 2026-11-25 (WP-FIX-09A)
+
+WP-FIX-09A is a stabilization package and adds no feature row, so the inventory above is unchanged: it
+fixes CLI startup (D-R11-16), refreshes two stale schema fixtures, and hardens Windows executable
+resolution. Row statuses are not promoted by this work. Details in `WP-FIX-09A-REPORT.md`.

@@ -152,3 +152,17 @@ generation and the tool inventory were repaired. See `R11-INTEGRATION-REPORT.md`
 6. Measure performance, stress and an eight-hour soak.
 7. Run the macOS checklist on a real host.
 8. Re-run CI once the account billing condition is resolved.
+
+## 15. Update 2026-11-25 (WP-FIX-09A)
+
+The baseline above (`9c1add58`) is historical. Current `origin/main` is `91c817f2`, PR #183 is merged,
+and the startup blocker recorded as D-R11-16 (`Cannot find module react/jsx-runtime`) is **resolved** on
+`fix/OB-fix-09a-cli-startup`: the root tsconfig now names `@opentui/solid`, so the CLI starts from the
+repository root again.
+
+The decision stays **NOT READY**. Still open from the list above: D-R11-05 (quote draft isolation),
+packaged-build extension and sandbox verification, production scenarios D-L, macOS, and CI while the
+account condition is unresolved. WP-FIX-09A also leaves the intermittent MCP reconnect failure open and
+records eight pre-existing unit failures that a repaired workspace link had been masking.
+
+See `WP-FIX-09A-REPORT.md` for evidence and `DEFECT-TRACKER.md` for per-defect status.
