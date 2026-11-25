@@ -560,7 +560,7 @@ export type ScheduleRunID = string
 
 export type ScheduleRunTrigger = "scheduled" | "manual" | "retry"
 
-export type ScheduleRunStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted"
+export type ScheduleRunStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted" | "missed"
 
 export type ScheduleHealth = {
   pid: number

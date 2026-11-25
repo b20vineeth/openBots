@@ -1,4 +1,5 @@
 import { For, Show, type ParentProps } from "solid-js"
+import { Match } from "effect"
 import type { ProjectV2Info, ScheduleHealth, ScheduleInfo, ScheduleRun } from "@openbots/client/promise"
 import { Button } from "@openbots/ui/button"
 import { Icon } from "@openbots/ui/icon"
@@ -37,20 +38,24 @@ const absoluteTime = (milliseconds: number) =>
   })
 
 const triggerLabel = (trigger: ScheduleRun["trigger"]) =>
-  trigger === "scheduled" ? "Scheduled" : trigger === "manual" ? "Manual" : "Retry"
+  Match.value(trigger).pipe(
+    Match.when("scheduled", () => "Scheduled"),
+    Match.when("manual", () => "Manual"),
+    Match.when("retry", () => "Retry"),
+    Match.exhaustive,
+  )
 
 const runStatusLabel = (status: ScheduleRun["status"]) =>
-  status === "succeeded"
-    ? "Succeeded"
-    : status === "failed"
-      ? "Failed"
-      : status === "running"
-        ? "Running"
-        : status === "queued"
-          ? "Queued"
-          : status === "cancelled"
-            ? "Cancelled"
-            : "Interrupted"
+  Match.value(status).pipe(
+    Match.when("succeeded", () => "Succeeded"),
+    Match.when("failed", () => "Failed"),
+    Match.when("running", () => "Running"),
+    Match.when("queued", () => "Queued"),
+    Match.when("cancelled", () => "Cancelled"),
+    Match.when("missed", () => "Missed"),
+    Match.when("interrupted", () => "Interrupted"),
+    Match.exhaustive,
+  )
 
 function StatusPill(props: { status: Status }) {
   return (
@@ -249,20 +254,27 @@ function Metric(props: { label: string; value: number; hint: string; icon: Lucid
 
 function ServiceStatus(props: { health?: ScheduleHealth; running: number; failed: number; now: number }) {
   const online = () => props.health !== undefined
+
   const stale = () => {
     const health = props.health
+
     return health !== undefined && health.heartbeatAt !== null && props.now - health.heartbeatAt > 60_000
   }
+
   const tone = () =>
     !online()
       ? "bg-[var(--v2-state-fg-danger)]"
       : stale()
         ? "bg-[var(--v2-state-fg-warning)]"
         : "bg-[var(--v2-state-fg-success)]"
+
   const heartbeat = () => {
     const health = props.health
+
     if (!health) return "No heartbeat — the scheduler service is not reachable."
+
     if (health.heartbeatAt === null) return "Service connected; waiting for the first tick."
+
     return `Last heartbeat ${absoluteTime(health.heartbeatAt)} (${Math.max(0, Math.round((props.now - health.heartbeatAt) / 1000))} s ago)`
   }
 
@@ -344,6 +356,7 @@ export function ScheduleTable(props: {
           {(info) => {
             const pending = () => activeRun(props.runs[info.id])
             const root = () => folderOf(info, props.projects)
+
             return (
               <li class="px-4 py-3 hover:bg-v2-background-bg-layer-02">
                 <div class="flex flex-wrap items-start gap-x-4 gap-y-3">

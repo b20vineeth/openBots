@@ -48,6 +48,10 @@ export class Service extends Context.Service<Service, Interface>()("@openbots/Sc
 
 const DEFAULT_TIMEZONE = "UTC"
 const RUN_TIMEOUT = "2 hours"
+/** A tick later than this is a gap, not jitter: its backlog is recorded instead of replayed. */
+const LATE_GRACE = 60_000
+/** How many occurrences one gap may record, so a long shutdown cannot grow history without bound. */
+export const MISSED_LIMIT = 50
 
 /** Derived every time it is read, so `enabled`/`paused` stay the only stored switches. */
 export function status(info: Pick<ScheduleSchema.Info, "enabled" | "paused">): ScheduleSchema.Status {
@@ -67,6 +71,24 @@ export function nextRunAt(input: Timing, from: number): number | null {
   } catch {
     return null
   }
+}
+
+/**
+ * The occurrences between `slot` and `now` that a late tick will not run.
+ *
+ * `slot` is the occurrence being claimed, so the range excludes it and excludes `now` itself.
+ * Counting stops at `limit`; a shutdown measured in days must not produce an unbounded history.
+ */
+export function missedSlots(input: Timing, slot: number, now: number, limit: number): ReadonlyArray<number> {
+  const missed: number[] = []
+  let cursor = slot
+  for (let index = 0; index < limit; index += 1) {
+    const next = nextRunAt(input, cursor)
+    if (next === null || next >= now) break
+    missed.push(next)
+    cursor = next
+  }
+  return missed
 }
 
 function fromRow(row: typeof ScheduleTable.$inferSelect): ScheduleSchema.Info {
@@ -546,6 +568,32 @@ export const layer = Layer.effect(
       }
     })
 
+    /** Records the occurrences a gap skipped, so the gap is visible instead of silently collapsed. */
+    const recordMissed = (info: ScheduleSchema.Info, slot: number, now: number) =>
+      Effect.gen(function* () {
+        const missed = missedSlots(info, slot, now, MISSED_LIMIT)
+        if (missed.length === 0) return
+
+        yield* db
+          .insert(ScheduleRunTable)
+          .values(
+            missed.map((at) => ({
+              id: ScheduleSchema.RunID.make(`run_${crypto.randomUUID()}`),
+              schedule_id: info.id,
+              trigger: "scheduled" as const,
+              status: "missed" as const,
+              slot: at,
+              attempt: 0,
+              error: "The scheduler was not running when this occurrence was due.",
+              time_started: at,
+              time_completed: at,
+            })),
+          )
+          .onConflictDoNothing()
+          .run()
+          .pipe(Effect.orDie)
+      })
+
     const tick = Effect.fn("Schedule.tick")(function* () {
       yield* Ref.update(ticks, (state) => ({ count: state.count + 1, last: Date.now() }))
       const now = Date.now()
@@ -568,9 +616,13 @@ export const layer = Layer.effect(
         const info = fromRow(row)
         const slot = info.nextRunAt ?? now
         const run = yield* claim(info, slot, "scheduled", 0)
-        // Recurring work is replanned from its slot, not from "now", so a late tick does not skip an
-        // occurrence; the claim above is what stops the same slot from firing twice.
-        const next = info.kind === "once" ? null : nextRunAt(info, slot)
+        // An on-time tick replans from its slot, so a short interval keeps its cadence instead of
+        // drifting by however long the tick took. A tick that arrives after a gap must not replay the
+        // whole backlog one tick at a time: it records the occurrences it skipped and resumes from
+        // now. The claim above stops the same slot from firing twice either way.
+        const late = now - slot > LATE_GRACE
+        const next = info.kind === "once" ? null : nextRunAt(info, late ? now : slot)
+        if (late && info.kind !== "once") yield* recordMissed(info, slot, now)
         yield* db
           .update(ScheduleTable)
           .set({ next_run_at: next, enabled: info.kind === "once" ? false : info.enabled, time_updated: now })
