@@ -1,0 +1,14 @@
+{
+  "testCaseID": "disabling a recurring schedule stops future occurrences",
+  "executionID": "0c763654641d7f9e8f11-bd8a4b017a33cd6938eb",
+  "commit": "a2024ccae6c48166d811415b58bdf5f7297f53af",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T16:49:00.626Z",
+  "outcome": "passed",
+  "feature": "scheduler",
+  "testRunID": "20261124T164831Z-a2024cc",
+  "file": "doc/audit/screenshots/scheduler/20261124T164831Z-a2024cc/disabling-a-recurring-schedule-stops-future-occurrences--scheduler-02-paused-schedule.png",
+  "source": "window",
+  "step": "scheduler-02-paused-schedule",
+  "phase": "step"
+}

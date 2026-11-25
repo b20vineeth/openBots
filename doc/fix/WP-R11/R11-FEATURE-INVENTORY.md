@@ -42,7 +42,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 28 | Browser Popups and Tabs | P0 | PR #172 | Yes | Browser-app popup/tab test | BLOCKED | VERIFIED (Windows production) |
 | 29 | Browser Screenshots | P0 | PR #172 | Yes | Browser-app screenshot test | BLOCKED | VERIFIED (Windows production) |
 | 30 | Application Screenshots | P0 | PR #171 | Yes | Not exercised for Electron window | BLOCKED | PARTIAL |
-| 31 | Scheduler | P0 | PR #176 merged | Yes | Scheduler model 13/13 | BLOCKED | PARTIAL |
+| 31 | Scheduler | P0 | PR #176 merged | Yes | Scheduler E2E 2/2 in the production app (claim, run, pause) + schedule suites 27/27; closed-desktop execution BLOCKED by D-R11-16 | BLOCKED | PARTIAL |
 | 32 | Background Execution | P0 | PR #176 | Yes | Closed-app execution not run | BLOCKED | BLOCKED |
 | 33 | Notifications | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
 | 34 | Workflow Automation | P0 | Main | Yes | Not exercised end-to-end | BLOCKED | PARTIAL |
