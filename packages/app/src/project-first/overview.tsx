@@ -7,6 +7,7 @@ import { Navigate } from "@solidjs/router"
 import { projectHref, requireServerKey, sessionHref, tasksHref } from "@/shell/routes/session"
 import { useTabs } from "@/shell/tabs/tabs"
 import { buildNewConversationInput, conversationTitle } from "./sidebar-state"
+import { topLevelSessionQuery } from "./top-level-sessions"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettingsSurface } from "@/settings/surface"
 import type { ServerCtx } from "@/runtime/server/runtime"
@@ -35,7 +36,7 @@ export function ProjectOverview() {
     if (!ctx || !projectID) return
     void Promise.all([
       ctx.sdk.api.project.projectV2.get({ projectID }),
-      ctx.sdk.api.session.list({ projectV2: projectID, archived: false, limit: 12 }),
+      ctx.sdk.api.session.list(topLevelSessionQuery({ projectV2: projectID, archived: false, limit: 12 })),
     ]).then(([nextProject, nextSessions]) => {
       setProject(nextProject)
       setSessions(nextSessions.data)
@@ -196,7 +197,9 @@ export function ProjectEntry() {
     const project =
       projects.find((item) => item.isPinned) ??
       projects.reduce((latest, item) => (item.time.active > latest.time.active ? item : latest))
-    const sessions = await ctx.sdk.api.session.list({ projectV2: project.id, archived: false, limit: 1 })
+    const sessions = await ctx.sdk.api.session.list(
+      topLevelSessionQuery({ projectV2: project.id, archived: false, limit: 1 }),
+    )
     const key = ServerConnection.key(connection)
     const session = sessions.data[0]
     // Closing the last tab lands here, and its newest conversation is the one just closed. That close

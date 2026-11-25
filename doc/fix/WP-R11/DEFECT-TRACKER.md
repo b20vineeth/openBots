@@ -5,6 +5,23 @@
 Baseline `origin/main@9c1add58`, integration branch `feature/OB-r11-integration`, repair head `23165ba9`.
 The entries below are current. The older `8a5c2039` section further down is retained as historical evidence.
 
+### D-R11-11 — delegated subagent sessions listed as top-level conversations (RESOLVED in WP-FIX-09G)
+
+- **Class:** navigation / conversation-scoping defect (user-reported).
+- **Module:** `packages/app/src/project-first/sidebar.tsx`, `packages/app/src/project-first/overview.tsx`.
+- **Root cause:** delegation already uses a child session (`tool/plugin/subagent.ts:210` passes
+  `parentID`), and `session/store.ts:124-128` filters by parent **only when the caller supplies
+  `parentID`**. `Session.list` forwards the filter unchanged, and the sidebar and project overview
+  omitted it, so child sessions were returned as conversation rows. The command palette and shell
+  palette already passed `parentID: null`, which shows the omission was the defect.
+- **Correction:** `top-level-sessions.ts` adds `topLevelSessionQuery()`, which assigns `parentID: null`
+  last and drops a caller-supplied `parentID` from its type; the sidebar (preview, paging), the project
+  overview preview and its newest-conversation lookup all use it.
+- **Verification:** `top-level-sessions.test.ts` 3/3; `packages/app` typecheck clean; `bun run check`
+  exit 0 (34/34); core task/replay/conversation suites 149/149.
+- **Remaining:** no production Electron run, so the rendered list is unverified; a component-level
+  assertion is still owed (see `WP-FIX-09G-REPORT.md` §8).
+
 ### D-R11-05 — quote draft appears in the wrong conversation (P0, OPEN)
 
 - **Module:** Advanced Chat Navigation / OB-33 composer quote persistence.

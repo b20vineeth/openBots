@@ -36,6 +36,7 @@ import {
   toggleProjectExpanded,
   writeSidebarMap,
 } from "./sidebar-state"
+import { topLevelSessionQuery } from "./top-level-sessions"
 
 type Preview = { sessions: SessionInfo[]; total: number }
 type ProjectEntry = { project: ProjectV2Info; preview: Preview }
@@ -151,14 +152,18 @@ export function ProjectFirstSidebar() {
   const loadPage = (projectV2: string | null, cursor: string | undefined, limit: number) => {
     const ctx = context()
     if (!ctx) return undefined
-    return ctx.sdk.api.session.list({
-      projectV2,
-      archived: false,
-      order: "desc",
-      search: search(),
-      limit,
-      cursor,
-    })
+    // The sidebar lists conversations, not runtimes: an agent delegation's child session belongs to
+    // its parent and must never appear here as its own top-level conversation.
+    return ctx.sdk.api.session.list(
+      topLevelSessionQuery({
+        projectV2,
+        archived: false,
+        order: "desc" as const,
+        search: search(),
+        limit,
+        cursor,
+      }),
+    )
   }
 
   const loadPreview = (projectV2: string | null) => {
