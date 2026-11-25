@@ -50,3 +50,7 @@ verify-electron-welcome.cjs
 
 # Local investigation artifacts and worktrees
 .audit/
+# Sibling worktrees kept inside the repository (`.worktrees` is already ignored above).
+# Without this, `git status` lists every worktree and a `git add -A` would stage them.
+.w/
+appprojopenbots-dev.tmpsnk/

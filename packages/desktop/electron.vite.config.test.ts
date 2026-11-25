@@ -24,7 +24,12 @@ test("minifies only builds, previews onboarding only in development, and ships s
     for (const command of ["build", "serve"] as const) {
       const result = await load(command)
 
-      for (const target of [result.config.main, result.config.preload, result.config.renderer])
+      // The main process stays unminified in both modes: its CommonJS shim banner declares `require`,
+      // and Rolldown's minifier renames a top-level module function to the same identifier, producing a
+      // chunk Electron cannot parse. Only the preload and renderer bundles minify, and only on a build.
+      expect(result.config.main?.build?.minify).toBe(false)
+
+      for (const target of [result.config.preload, result.config.renderer])
         expect(target?.build?.minify).toBe(command === "build")
       expect(result.config.renderer?.define?.["import.meta.env.openbots_TEST_ONBOARDING"]).toBe(
         JSON.stringify(command === "serve"),

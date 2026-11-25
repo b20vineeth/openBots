@@ -146,6 +146,10 @@
   ],
   "ignorePatterns": [
     "**/node_modules",
+    ".w/**",
+    ".worktrees/**",
+    ".audit/**",
+    "appprojopenbots-dev.tmpsnk/**",
     "**/dist",
     "**/.build",
     "**/.sst",

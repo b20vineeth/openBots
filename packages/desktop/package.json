@@ -40,7 +40,8 @@
     "test:e2e:question-rail": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/question-rail/playwright.config.ts",
     "test:e2e:ui-refinement": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/ui-refinement/playwright.config.ts",
     "test:e2e:script-execution": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/script-execution/playwright.config.ts",
-    "test:e2e:script-recovery": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/script-recovery/playwright.config.ts"
+    "test:e2e:script-recovery": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/script-recovery/playwright.config.ts",
+    "test:e2e:scheduler": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/scheduler/playwright.config.ts"
   },
   "main": "./out/main/index.js",
   "dependencies": {

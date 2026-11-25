@@ -1,8 +1,11 @@
 # WP-R11 — consolidated feature inventory
 
-Baseline: `origin/main@9c1add58f7d4e9a2fa9838df1b34208df380ae2e`.
-Integration branch: `feature/OB-r11-integration`, repair head `23165ba9091de4320f7364551bf8979b39788480`.
+Baseline: `origin/main@22f00cecee39cfde0a437b2bbf540bd4135f8cd8` (reconciled in WP-R00; previously `9c1add58`).
+Integration branch: `fix/OB-repository-baseline-reconciliation`.
 Platform: Windows 11 x64. macOS: **BLOCKED** (no host).
+Historical note: the `9c1add58` rows below were produced before PRs #187–#195 landed. Where WP-R00 re-measured a
+row, the newer result replaces the older text and the reconciliation report carries the delta
+(`doc/fix/WP-R00/WP-R00-RECONCILIATION-REPORT.md`).
 
 Status meanings: `VERIFIED` has executed evidence from the named suite or production flow; `PARTIAL` has some
 implemented and executed surface but a required path is unverified; `IMPLEMENTED BUT NOT VERIFIED` has source
@@ -42,11 +45,11 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 28 | Browser Popups and Tabs | P0 | PR #172 | Yes | Browser-app popup/tab test | BLOCKED | VERIFIED (Windows production) |
 | 29 | Browser Screenshots | P0 | PR #172 | Yes | Browser-app screenshot test | BLOCKED | VERIFIED (Windows production) |
 | 30 | Application Screenshots | P0 | PR #171 | Yes | Not exercised for Electron window | BLOCKED | PARTIAL |
-| 31 | Scheduler | P0 | PR #176 merged | Yes | Scheduler model 13/13 | BLOCKED | PARTIAL |
+| 31 | Scheduler | P0 | PR #176 merged; production E2E recovered in WP-R00 | Yes | Scheduler model 13/13; `packages/desktop/e2e/scheduler/` restores the server-ticker proof that #184 never merged to `main` | BLOCKED | PARTIAL (execution proven in the app; closed-desktop execution still unproven) |
 | 32 | Background Execution | P0 | PR #176 | Yes | Closed-app execution not run | BLOCKED | BLOCKED |
 | 33 | Notifications | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
 | 34 | Workflow Automation | P0 | Main | Yes | Not exercised end-to-end | BLOCKED | PARTIAL |
-| 35 | AI Self-Review (OB-70) | P0 | Main; WP-FIX-09F | Yes | `review.ts` graded findings + completion gate (unit); not surfaced in the panels yet | BLOCKED | PARTIAL |
+| 35 | AI Self-Review (OB-70) | P0 | Main; WP-FIX-09F delivered (`ca6db891`) | Yes | `session/review.ts` graded findings + completion gate (unit); not surfaced in the panels yet | BLOCKED | PARTIAL |
 | 36 | Build and Test Verification | P0 | Main; WP-FIX-09F | Yes | WP-FIX-04: launcher built; `build_verify` ran a real build in the production app (`SANDBOX-E2E-D`). WP-FIX-09F adds Maven/Gradle module and test targeting plus Spring Boot detection (unit fixtures only; no JDK project built) | BLOCKED | PARTIAL (Windows; Java/Spring fixtures not run) |
 | 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged; WP-FIX-09F | Yes | Log analysis unit; WP-FIX-09F adds stable failure fingerprints, attempt ledger and bounded stop reasons (unit) | BLOCKED | PARTIAL |
 | 38 | Code Intelligence | P0 | PR #178 merged | Yes | Code index/references unit | BLOCKED | PARTIAL |
