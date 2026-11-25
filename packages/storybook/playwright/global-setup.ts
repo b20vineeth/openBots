@@ -18,7 +18,9 @@ export default async function warmPreview(config: FullConfig) {
     // Docs entries render the docs template rather than a component, so warm on a real story.
     const id = Object.entries(entries).find(([, entry]) => entry.type === "story")?.[0]
     if (id === undefined) throw new Error(`Storybook served no stories at ${baseURL}/index.json`)
-    await page.goto(`${baseURL}/iframe.html?id=${id}&viewMode=story`)
+    // The navigation itself waits for the cold preview bundle, so it needs the same cold-build deadline as
+    // the render below; Playwright's 30 s default expires while Vite is still optimizing dependencies.
+    await page.goto(`${baseURL}/iframe.html?id=${id}&viewMode=story`, { timeout: 300_000 })
     // Reloading repeatedly while the bundle is building keeps restarting the work, so this waits on
     // one load with a deadline that covers a cold build.
     await page.locator("#storybook-root > *").first().waitFor({ state: "attached", timeout: 300_000 })
