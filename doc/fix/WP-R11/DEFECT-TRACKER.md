@@ -300,3 +300,98 @@ decision cannot hide one inside the other.
   expand the checklist before asserting its contents. No assertion was relaxed.
 - **Evidence:** 6 passed, 0 failed, exit 0, 41.8 s; `doc/audit/screenshots/queue/`.
 - **Remaining risk:** none observed; the suite now fails loudly if the composer is not on the fixture.
+
+---
+
+## WP-R00 — repository reconciliation (2026-11-25)
+
+Baseline `origin/main@22f00cec`. Every entry below was re-verified against that baseline in this pass; none is
+copied from an earlier report. See `doc/fix/WP-R00/WP-R00-RECONCILIATION-REPORT.md`.
+
+### D-WP-R00-01 — `plugin.install` authorizes with a client-asserted flag (P0, OPEN — release blocker)
+
+- **Class:** confirmed security defect. Re-confirmed on `22f00cec`.
+- **Module:** `packages/server/src/handlers/plugin.ts` (`plugin.install` handler), `packages/core/src/plugin/management.ts`
+  (`install` gates only on `input.approve`).
+- **Evidence:** the handler passes `ctx.payload` unchanged to `PluginManagement.install`; `install` returns a
+  `FORBIDDEN` failure only when `approve` is falsy. No `Permission.CriticalCategory` decision, no project scope,
+  no audit event. `management.ts:44` states that plugins run in the server process with no per-plugin manifest.
+- **Same defect as** `D-R11-09` above, kept as a separate ID because this pass re-measured it independently.
+- **Fix owner:** WP-R08A. Until then third-party plugin installation stays policy-disabled for Marketplace use.
+
+### D-WP-R00-02 — Marketplace has no product path (P0, OPEN)
+
+`createMarketplace` and `createPluginMarketplace` have no caller outside their own modules and their tests; there
+is no `packages/protocol` route and no marketplace component. Owner: WP-R08B.
+
+### D-WP-R00-03 — a screenshot can never satisfy verification (P0, OPEN)
+
+`core/src/tool/plugin/screenshot.ts` declares `verificationStatus: Schema.Literal("not_run")`, so every capture
+reports `not_run` by construction. Owner: WP-R09A.
+
+### D-WP-R00-04 — no Java semantic analysis (P0, OPEN)
+
+No Eclipse JDT LS, no embeddings; `code-index` answers symbols/imports/references and bounded callers only.
+Carried in `doc/fix/intelligence/R10-REPORT.md`. Owner: WP-R10A.
+
+### D-WP-R00-05 — workflow automation does not exist (P0, OPEN)
+
+No workflow service, store, route or UI; only single scheduled runs (cron/interval/once). Owner: WP-R09B.
+
+### D-WP-R00-06 — local verification baseline (P0, PARTIAL)
+
+See `doc/fix/WP-R00/WP-R00-VERIFICATION.md` for the exact stage verdicts on this host. Summary: root `check`
+passes 34/34 uncached; the doctor fails on host tooling (`pwsh`, `rg`); the compiled-service smoke fails on its
+plugin-discovery wait; the app E2E stage produced widespread retry-storm failures with no source change in
+`packages/app`. None of these is attributed to a product regression without a clean-host re-run.
+
+### D-WP-R00-07 — CI cannot run at all (BLOCKED — owner action)
+
+Every job on `main@22f00cec` carries the annotation *"The job was not started because recent account payments
+have failed or your spending limit needs to be increased."* All 20 jobs failed with an empty step list. This is
+the account's Billing & plans state, not a workflow or source failure; no repository change can fix it.
+
+### D-WP-R00-08 — stacked PR chain merged into its own branches (P0, FIXED — process)
+
+#183–#186 each targeted the branch below it, so three of the four "merged" PRs delivered nothing to `main`
+(`594bb263`, `2d90d1e1`, `a0724705` are not ancestors of `main`). Content was re-landed by #188/#189/#191 and the
+WP-FIX-09 series; the one artefact never re-landed was the scheduler production E2E, recovered in WP-R00.
+**Process rule:** every PR in a stack must be re-targeted at `main`, or the stack must be merged bottom-up into
+`main`, before it is reported as delivered.
+
+### D-WP-R00-09 — stale minify assertion (P2, FIXED)
+
+`packages/desktop/electron.vite.config.test.ts` asserted that the main process minifies on a build. The config
+deliberately leaves `main.build.minify` false because Rolldown's minifier renames a top-level module function into
+the CommonJS shim banner's `require`, producing a chunk Electron cannot parse. The assertion contradicted a
+documented product decision and failed on `main`. It now pins main to `false` in both modes and keeps the
+build-only expectation for preload and renderer. Verified: `bun test electron.vite.config.test.ts` → 2 pass.
+
+### D-WP-R00-10 — local lint walked every sibling worktree (P1, FIXED)
+
+`oxlint` uses its own `ignorePatterns` and did not inherit `.gitignore`. `.w/` was untracked and unignored, so a
+root lint scanned 97 registered worktrees: 65,021 of the findings in one `verify:local` run came from `.w/`. The
+run was slow and semantically wrong (it linted other branches' code). `.w/`, `.worktrees/`, `.audit/` and the stray
+scratch directory are now ignored in both `.gitignore` and `.oxlintrc.json`.
+
+### D-WP-R00-11 — recovered scheduler E2E did not meet current lint policy (P2, FIXED)
+
+The recovered `schedule.spec.ts` predated the `anti-slop` rules (18 findings: untyped parameter, runtime `typeof`
+narrowing, unjustified assertions, unsafe dictionaries, spacing). It was rewritten to the idiom the sibling
+desktop suites already use (`createProjectAt(...) as { id?: string }` behind a `SAFETY:` justification, plus an
+explicit throw), and `lint:changed` is now clean. No assertion was weakened: the run-state check still rejects
+`queued`, and the slot/attempt invariants are unchanged.
+
+### D-WP-R00-12 — compiled service smoke cannot discover a created plugin (P1, OPEN — flake suspected)
+
+`packages/cli` `script/service-smoke.ts` fails with *"Compiled service did not discover the created plugin"* after
+its retry budget. Observed once, during a run that shared the host with a lint and a test process. Not yet
+attributed to a product defect: it needs an isolated re-run before it is classified. Owner: next baseline pass.
+
+### Closed by this reconciliation
+
+- **WP-FIX-09F is delivered on `main`**, not planned: `ca6db891` adds `core/src/session/correction.ts` (bounded
+  attempt ledger, stop reasons), `core/src/session/review.ts`, `schema/correction.ts`, `schema/review.ts`,
+  `test/correction.test.ts`, `test/review.test.ts` and `test/build-java.test.ts`. The previous audit classified
+  this package as unimplemented because it audited `0a4befa4`, which predates it.
+- **Scheduler production E2E** (`packages/desktop/e2e/scheduler/`) is restored and wired to `test:e2e:scheduler`.
