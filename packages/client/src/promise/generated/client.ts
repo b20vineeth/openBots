@@ -305,6 +305,8 @@ import type {
   CliLoginCancelOutput,
   CliModelsInput,
   CliModelsOutput,
+  ServerCatalogReadOutput,
+  ServerCatalogRefreshOutput,
   ProjectListInput,
   ProjectListOutput,
   ProjectProjectV2CreateInput,
@@ -2731,6 +2733,25 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ).then((value) => value.data),
+    },
+    "server.catalog": {
+      read: (requestOptions?: RequestOptions) =>
+        request<ServerCatalogReadOutput>(
+          { method: "GET", path: `/api/catalog`, successStatus: 200, declaredStatuses: [400, 401], empty: false },
+          requestOptions,
+        ),
+      refresh: (requestOptions?: RequestOptions) =>
+        request<ServerCatalogRefreshOutput>(
+          {
+            method: "POST",
+            path: `/api/catalog/refresh`,
+            body: {},
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
     },
     project: {
       list: (input?: ProjectListInput, requestOptions?: RequestOptions) =>

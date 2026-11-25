@@ -130,3 +130,24 @@ it.live("pairing redeems no credential while per-device revocation is undecided"
     expect((yield* call({ target: "/auth/connect/unknown" })).status).toBe(401)
   }),
 )
+
+it.live("serves the read-only marketplace catalog only to a credentialed caller", () =>
+  Effect.gen(function* () {
+    const { call } = yield* harness()
+    expect((yield* call({ target: "/api/catalog" })).status).toBe(401)
+
+    const allowed = yield* call({ target: "/api/catalog", headers: { authorization: basic(PASSWORD) } })
+    expect(allowed.status).toBe(200)
+    const view = allowed.body as {
+      trust: string
+      entries: unknown[]
+      source: { official: boolean }
+      state: { present: boolean }
+    }
+    // The route reads the snapshot only: whether one exists depends on the host, but it never fetches.
+    expect(view.trust).toBe("schema-only")
+    expect(Array.isArray(view.entries)).toBe(true)
+    expect(view.source.official).toBe(true)
+    expect(typeof view.state.present).toBe("boolean")
+  }),
+)

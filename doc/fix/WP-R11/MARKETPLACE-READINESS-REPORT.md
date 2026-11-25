@@ -11,6 +11,49 @@ Marketplace repository: `https://github.com/b20vineeth/openbots-marketplace.git`
 This audit inspected the current source, ran the existing automated suites and corrected two prior reports.
 No production Electron test was run, so no end-to-end journey result is claimed (see §5).
 
+## 0. Update — MP-WP02 and MP-WP03
+
+This section supersedes the rows it names. The audit below was taken against
+`fix/OB-autonomous-verification-correction@b2dd3a39`; MP-WP02/MP-WP03 are based on `origin/main@50f35a8c`.
+
+**M-06 correction (marketplace repository state).** §2.3, §4 and §7 describe the marketplace repository as six
+Markdown files with no catalog, schema, validator or CI. That is no longer true and was already stale when this
+report was written. `openbots-marketplace@main` (`b259da5e`, 5 commits) now contains:
+
+- `catalog.json` — `schemaVersion: 1`, `catalogVersion: 2026.11.25`, `generatedAt`, and an `extensions` array that
+  is **empty by design**: no placeholder or unreachable entry is published.
+- `schemas/catalog.schema.json` — JSON Schema 2020-12 with `additionalProperties: false`, a full-SHA commit
+  pattern, a `sha256:` digest pattern, a repository-relative manifest path pattern, semver range/platform
+  compatibility, publisher identity and revocation status.
+- `schemas/manifest.schema.json` — the per-extension manifest (`runtime`, `permissions`, `dependencies`, `auth`,
+  declarative `config` with OB-ENV references only).
+- `scripts/validate-catalog.mjs` — dependency-free validation of schemas, duplicate identities, icons, revocation
+  consistency and credential-shaped properties.
+- `.github/workflows/validate-catalog.yml` — runs that validator on every push and pull request.
+
+**MP-WP03 — read-only catalog integration.** OpenBots now consumes that contract; see
+`doc/design/marketplace-catalog/CATALOG-INTEGRATION.md`. What changed relative to this report:
+
+| Row | Was | Now |
+|---|---|---|
+| 2.3 Official Git Marketplace source | FAIL | `packages/schema/src/catalog.ts` mirrors the published schema; `packages/core/src/catalog` fetches the official URL by default and the source is a mounted global node |
+| 2.4 Trusted Git repositories | PARTIAL | Unchanged for installation; the catalog source is validated (HTTPS, no credentials, no cross-origin redirect) |
+| 2.6 Unified catalog | FAIL | One entry model now spans `plugin`, `skill`, `mcp` and `utcp` with compatibility and status; search and install remain absent |
+| 2.18 Cache and offline behavior | FAIL | Durable, atomically written snapshot with digest and ETag, offline restart reads, staleness reporting, failed-refresh retention |
+| §4 Marketplace repository audit | FAIL on every row | The repository now has the catalog, schemas, validator and CI described above |
+| §8 P0-4, P0-5 | Open | Source registration and a validated catalog exist; installation and enforcement do not |
+
+**MP-WP02 — D-WP-R00-23 fixed.** `Plugin.Service` is location-scoped and publishes its inventory only when an
+activation batch settles; `plugin.list` was the only consumer that did not await `Plugin.awaitActivation`. All
+management reads now wait on that latch. `packages/core/test/plugin-inventory.test.ts` reproduces the race and
+fails on the unfixed source; the packaged Windows artifact was not rebuilt or re-run here.
+
+**What the decisions still rest on.** Decisions A–D below are unchanged: there is still no Discover surface
+(row 2.5), no rollback (2.8), no signature or digest verification (2.14), no server-process isolation for plugins
+(2.15), no durable audit (2.16), and `plugin.install` still authorizes on a client-supplied `approve: true` (§3).
+The new work supplies the transport, contract and metadata layer those remediation packages need, and no more:
+`/api/catalog` and `/api/catalog/refresh` are read-only and expose no installation control.
+
 ---
 
 ## 1. Method and executed evidence

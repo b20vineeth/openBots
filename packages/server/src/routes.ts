@@ -7,6 +7,7 @@ import { Node } from "@openbots/util/effect/app-node"
 import { httpClient } from "@openbots/util/effect/app-node-platform"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { Bus } from "@openbots/core/bus"
+import { CatalogService } from "@openbots/core/catalog"
 import { EventLogger } from "@openbots/core/event-logger"
 import { FileSystemSearch } from "@openbots/core/filesystem/search"
 import { Credential } from "@openbots/core/credential"
@@ -100,6 +101,8 @@ const applicationServiceNodes = [
   Cli.node,
   WellKnown.node,
   ServerPairing.node,
+  // The marketplace catalog is read-only metadata: a snapshot on disk, fetched only on refresh.
+  CatalogService.node,
   LocationServiceMap.node,
   LocationActivity.node,
   SessionRestart.node,
