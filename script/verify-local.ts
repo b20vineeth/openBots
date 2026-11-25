@@ -734,7 +734,7 @@ const execute = async (step: Step, before: ResourceSnapshot | undefined): Promis
       detail:
         total === 0
           ? "no OpenBots-owned process, temporary directory or sandbox drive appeared during the run"
-          : `resources outlived the run: processes ${added.processes.join(",") || "none"}; temporary ${added.temporary.join(",") || "none"}; drives ${added.drives.join(",") || "none"}`,
+          : `resources outlived the run: processes ${added.processes.join(",") || "none"}; temporary ${added.temporary.join(",") || "none"}; drives ${added.drives.join(",") || "none"}; inspect with \`bun run clean:resources\` and remove only task-owned directories with \`--apply\``,
       seconds: 0,
     }
   }

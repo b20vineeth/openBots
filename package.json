@@ -30,6 +30,7 @@
     "verify:local": "bun script/verify-local.ts",
     "verify:release": "bun script/verify-release.ts",
     "doctor": "bun script/environment-doctor.ts",
+    "clean:resources": "bun script/clean-resources.ts",
     "test:lint-rules": "ast-grep test -c script/ast-grep/sgconfig.yml",
     "test:effect-simplification-rules": "ast-grep test -c script/ast-grep/effect-simplifications/sgconfig.yml",
     "typecheck": "bun script/typecheck.ts",

@@ -25,7 +25,7 @@ const requirements: Requirements = {
   node: ">=22.12.0",
   bun: "1.4.4",
   electron: "44.9.1",
-  ciNode: "24",
+  nodeBuild: "26.4.0",
   minMemoryMb: 8192,
   minDiskMb: 10240,
   ports: [3000, 6006],
@@ -78,6 +78,8 @@ describe("version requirements", () => {
     expect(read.node).toBe(pkg.engines.node)
     expect(read.bun).toBe(pkg.packageManager.split("@")[1])
     expect(read.electron).toMatch(/^\d+\.\d+\.\d+/)
+    // The Node SEA pin is a build-time requirement, read from the build script that enforces it.
+    expect(read.nodeBuild).toBe("26.4.0")
     // The trusted-dependency pin is what the desktop build actually resolves.
     expect(read.minMemoryMb).toBe(8192)
     expect(read.minDiskMb).toBe(10240)
@@ -89,6 +91,17 @@ describe("version requirements", () => {
     expect(read.minMemoryMb).toBe(2048)
     expect(read.minDiskMb).toBe(4096)
     expect(read.ports).toEqual([4000, 4001])
+  })
+
+  test("reports the Node SEA pin as a build requirement instead of a runtime floor", async () => {
+    const report = await runDoctor({ root, requirements, probes: healthy(), platform: "win32" })
+    const check = report.checks.find((entry) => entry.id === "node-build")
+    expect(check?.expected).toBe("= 26.4.0")
+    expect(check?.detected).toBe("v24.14.1")
+    // A host Node below the pin is not a blocker: the build downloads the pinned release.
+    expect(check?.status).toBe("pass")
+    expect(check?.reason).toContain("downloads it when the host differs")
+    expect(report.checks.find((entry) => entry.id === "node")?.expected).toBe(">=22.12.0")
   })
 
   test("compares Node ranges and the exact Bun pin", () => {
