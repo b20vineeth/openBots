@@ -11,12 +11,12 @@ tracker; no defect is recorded twice.
 | FIX-09A-01 | Environment doctor fails in `verify:local` | **BLOCKED** | `pwsh` and `rg` are genuinely absent on this host. Checks left intact; remediation is documented in the report. Not a product defect. |
 | FIX-09A-02 | 57 remaining lint diagnostics | **NOT REPRODUCED** | `bunx oxlint` exits 0 with 0 errors; `lint:changed` is clean. The earlier count was stale. |
 | FIX-09A-03 | Three `@openbots/schema` test failures | **RESOLVED** | Stale fixtures: the retry reopen from `cd1df81c` and seven durable events added later. Contracts were correct; 195/195 pass. |
-| FIX-09A-04 | MCP security test fails only in the full suite | **NOT REPRODUCED** | 14/14 independent, 0 failures in `--only mcp`, and the complete 503-case suite PASSes. |
+| FIX-09A-04 | MCP security test fails only in the full suite | **OPEN (intermittent)** | Reproduced: `mcp.test.ts:1121` failed in the second complete run and passed in the first, alone, and under `--only mcp`. A transport failure during the server restart is not classified as session expiry, so no reconnect is attempted. Analysis and recommended fix in the report §6. |
 | FIX-09A-05 | WP-FIX-01/02 corrections missing from `main` | **VERIFIED** | `a0309950` and `97d00a9b` are ancestors of `origin/main`. No cherry-pick needed. |
 | FIX-09A-06 | GitHub Actions billing blocker | **BLOCKED** | Private repo, no `gh`, unauthenticated API returns 404. Workflow and billing state could not be read from this host. |
 | FIX-09A-07 | Background service startup blocked | **VERIFIED** | Start, status, duplicate prevention, authenticated scheduler health, stop and port release all pass without Electron. |
 | FIX-09A-08 | PowerShell resolves `bun.ps1`, raising `PSSecurityException` | **RESOLVED (hardened)** | OpenBots already preferred `bun.EXE`; `PATHEXT` script shims and configured shim paths are now refused explicitly. Execution policy untouched. |
-| FIX-09A-09 | Incomplete local verification pipeline | **PARTIAL** | 7 passed, 3 failed, 5 not run. The three failures are host prerequisites and a pre-existing `packages/stats/*` install gap. |
+| FIX-09A-09 | Incomplete local verification pipeline | **PARTIAL** | 4 passed, 3 failed, 5 not run. `bun install --frozen-lockfile` repaired the `packages/stats/*` workspace link, so the typecheck stage now passes; the remaining failures are the two host prerequisites, eight pre-existing unit failures the repair unmasked, and the intermittent MCP race. |
 | FIX-09A-10 | PR stack and stale HEAD risk | **PARTIAL** | #183 merged. #184/#185/#186 still lack `91c817f2`, so each needs to merge/rebase onto current `main` before review. |
 
 
