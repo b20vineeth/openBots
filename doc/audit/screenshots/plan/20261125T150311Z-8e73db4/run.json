@@ -1,0 +1,9 @@
+{
+  "runID": "20261125T150311Z-8e73db4",
+  "startedAt": "2026-11-25T15:03:11.959Z",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "plan",
+  "directory": "doc/audit/screenshots/plan/20261125T150311Z-8e73db4"
+}

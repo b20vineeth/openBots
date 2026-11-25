@@ -382,14 +382,95 @@ desktop suites already use (`createProjectAt(...) as { id?: string }` behind a `
 explicit throw), and `lint:changed` is now clean. No assertion was weakened: the run-state check still rejects
 `queued`, and the slot/attempt invariants are unchanged.
 
-### D-WP-R00-12 — compiled service smoke cannot discover a created plugin (P1, OPEN — flake suspected)
+### D-WP-R00-12 — compiled service smoke cannot discover a created plugin (P1, FIXED 2026-11-25)
 
-`packages/cli` `script/service-smoke.ts` fails with *"Compiled service did not discover the created plugin"* after
-its retry budget. Observed once, during a run that shared the host with a lint and a test process. Not yet
-attributed to a product defect: it needs an isolated re-run before it is classified. Owner: next baseline pass.
+Not a product defect and not a flake. The smoke wrote its plugin to `<root>/.openbots/plugins/smoke.ts` while
+pointing the fixture's global configuration at `$XDG_CONFIG_HOME/openbots` (`<root>/config/openbots`); a file in
+`<root>/.openbots/plugins` sits in no configuration discovery root, so a healthy service could never list it. A
+probe against one profile per scenario showed the same plugin discovered in 2.2–2.5 s when placed under
+`<root>/config/openbots/plugins`, both before startup and when created while the service ran, which also clears
+plugin reloading of suspicion. `script/service-smoke.ts` now creates the plugin in the discovered directory.
+
+Behind it sat a second, independent defect: the teardown called `fs.rm` with `maxRetries`/`retryDelay`, which this
+runtime ignores, so a directory Windows holds for about ten seconds after the 263 MB service exits failed the whole
+smoke even though no process survived. The removal is now an explicit bounded retry (30 s deadline, 250 ms
+interval) that rethrows when the deadline passes, matching the Electron fixture's profile release. Verified:
+`bun run script/service-smoke.ts` exits 0.
+
+### D-WP-R00-13 — every Electron suite used the stale vendored dev sidecar (P0, FIXED 2026-11-25)
+
+The fixture selected `resources/openbots-cli-dev.exe` whenever the app ran isolated. That binary is a Nov-17 build
+with `openbots_VERSION`/`openbots_CHANNEL` baked in, so it ignored the fixture's `openbots_CHANNEL=local` and
+registered `service-phase-1-verification.json` under the legacy `state/opencode/`, while the fixture waited for
+`openbots/service-local.json` and timed out after 120 s ("Timed out waiting for the background service to start").
+`packages/desktop/e2e/support/backend.ts` now resolves a caller CLI, else `openbots_DESKTOP_CLI_DEV`, else the
+checkout's `packages/cli`, and always passes it to the app, so the vendored binary can no longer be picked. The
+stale artifact itself is still in `resources/`; rebuilding it is a packaging task (D-WP-R00-15 territory), not a
+test fix.
+
+### D-WP-R00-14 — a failed teardown leaked the profile and produced the `EPERM` (P1, FIXED 2026-11-25)
+
+The first pass reported `EPERM` on `removeProfile` as the scheduler failure. It was a symptom: `stopApplication`
+threw first, so the service was never stopped and the still-locked profile could not be removed. `close()` now
+stops a service it started even when `stopApplication` throws (rethrowing the error afterwards) and `dispose()`
+releases the profile in a `finally`. The scheduler suite then passed 2/2 and reported `stopped=true
+portReleased=true`.
+
+### D-WP-R00-15 — packaged CLI build graph contains a Drive-only rendering input (P1, OPEN)
+
+`bun run script/verify-artifact.ts packages\cli\dist\cli-windows-x64` fails with *"Build graph contains Drive-only
+rendering input: …/packages/simulation/src/frontend/png.…"*. The packaged CLI must not embed that module. Pre-existing
+and independent of this pass — it was never measured before because the earlier `verify:local` run stopped at the
+unit-test stage. Needs a build-graph fix in the CLI bundle, not a test change.
+
+### D-WP-R00-16 — test fixtures leave temporary profiles behind (P2, OPEN)
+
+`verify:local` stage 12 lists `openbots-key-*`, `openbots-profile-*`, `openbots-mcp-output-*`, `openbots-preview-*`
+and `openbots-window-state-*` directories created by the run's own tests that outlive it (no processes, directories
+only). `bun run doctor` separately counts 436 stale `%TEMP%\openbots-*` directories from earlier sessions. Hygiene,
+not correctness; the profiles this pass created were removed.
+
+### D-WP-R00-17 — `pwsh` and `rg` are absent from the host (P2, BLOCKED — owner action)
+
+`packages/desktop/scripts/windows-installer.test.ts` requires `pwsh` for `Get-Acl` SDDL and fails with
+`Executable not found in $PATH: "pwsh"`, which keeps `verify:local` stage 5 and the environment doctor red. `rg` is
+absent from `PATH`; the server fetches a managed ripgrep at runtime, so search still works. No PATH, execution-policy
+or security-policy change was made and no dependency was installed: install PowerShell 7 and expose `rg`.
+
+
+### D-WP-R00-18 — the app E2E mock has no route for the namespace-migration status (P0, OPEN)
+
+`packages/app` `test:e2e:built` fails **548 of 549** tests on this host. The dominant error, in 528 of them, is
+`Error: Unmocked API request: GET /api/experimental/migration/namespace (add it to e2e/utils/mock-server.ts)`: the
+app asks for the previous installation's upgrade state on every start, the mock API does not define
+`namespaceMigration.status`, its 404 is treated as an unmatched route, and the route handler throws so the page
+never reaches a usable state. Every downstream assertion in every spec fails as a consequence, which is why the
+suite looks catastrophically broken while the app itself is not.
+
+The fix is one endpoint in `packages/app/e2e/utils/mock-api.ts`
+(`HttpApiEndpoint.get("namespaceMigrationStatus", "/api/experimental/migration/namespace", { query: Schema.Struct({ directory: Schema.optional(Schema.String) }), success: Json })`)
+plus one handler in `packages/app/e2e/utils/mock-server.ts` answering `phase: "none", required: false` with empty
+counts, copies and conflicts. It was written and reverted in this pass: touching those two files makes them
+in-scope for `anti-slop`, and they carry 46 pre-existing warnings, so `lint:changed` refuses the branch. The fix
+belongs in a `fix/OB-app-e2e-mock-migration` style branch that also clears those warnings, not in a verification
+delivery.
+
+### D-WP-R00-19 — Storybook component groups time out before the first story loads (P2, OPEN)
+
+`bun --cwd packages/session-ui test:components` and `bun --cwd packages/app test:components` both fail in
+`packages/storybook/playwright/global-setup.ts:21` with `page.goto: Timeout 30000ms exceeded`, although Storybook
+prints `Storybook ready!` and a direct request for `/index.json` and for `iframe.html?id=…` answers 200 in under a
+second on the same host. The first attempt ran while the previous audit's orphaned Storybook still held port 6006
+(this pass stopped that tree); the rerun result is recorded in `doc/fix/WP-R00/WP-R00-VERIFICATION.md` §9. The
+harness budgets 300 s for the cold preview it waits on immediately afterwards, but the navigation before it keeps
+Playwright's 30 s default, which is the first thing to check.
 
 ### Closed by this reconciliation
 
+- **WP-R00 stability closure (2026-11-25)** fixed D-WP-R00-12/13/14, diagnosed D-WP-R00-18/19, and measured every reachable verification stage:
+  `bun run check` 34/34, scheduler E2E 2/2, production Electron suites 29/29 across scheduler, lifecycle, queue,
+  plan, sandbox and browser-app. Remaining reds are D-WP-R00-15 (packaged CLI), D-WP-R00-16 (temp hygiene),
+  D-WP-R00-17 (`pwsh`/`rg`), an unbuilt packaged desktop, and macOS as NOT TESTED.
 - **WP-FIX-09F is delivered on `main`**, not planned: `ca6db891` adds `core/src/session/correction.ts` (bounded
   attempt ledger, stop reasons), `core/src/session/review.ts`, `schema/correction.ts`, `schema/review.ts`,
   `test/correction.test.ts`, `test/review.test.ts` and `test/build-java.test.ts`. The previous audit classified

@@ -1,0 +1,14 @@
+{
+  "testCaseID": "TODO-E2E-01 a complex request generates one automatic checklist",
+  "executionID": "0bcf17a0c6512d46058b-cf8e95ac880b7016a0e6",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:03:30.036Z",
+  "outcome": "passed",
+  "feature": "plan",
+  "testRunID": "20261125T150311Z-8e73db4",
+  "file": "doc/audit/screenshots/plan/20261125T150311Z-8e73db4/todo-e2e-01-a-complex-request-generates-one-automatic-checklist--todo-01-generated-dark.png",
+  "source": "window",
+  "step": "todo-01-generated-dark",
+  "phase": "step"
+}

@@ -1,0 +1,14 @@
+{
+  "testCaseID": "TODO-E2E-08 the checklist stays usable in a narrow window",
+  "executionID": "0bcf17a0c6512d46058b-eda24fdeef6ea529ecc0",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:04:06.834Z",
+  "outcome": "passed",
+  "feature": "plan",
+  "testRunID": "20261125T150311Z-8e73db4",
+  "file": "doc/audit/screenshots/plan/20261125T150311Z-8e73db4/todo-e2e-08-the-checklist-stays-usable-in-a-narrow-window--todo-07-narrow-dark.png",
+  "source": "window",
+  "step": "todo-07-narrow-dark",
+  "phase": "step"
+}

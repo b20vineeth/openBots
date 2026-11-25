@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SANDBOX-E2E-C denies cross-project access and keeps the application usable",
+  "executionID": "938300ed68fe3b47f7ef-5b3da7f3868e1b2d0ed9",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:05:32.358Z",
+  "outcome": "passed",
+  "feature": "sandbox",
+  "testRunID": "20261125T150410Z-8e73db4",
+  "file": "doc/audit/screenshots/sandbox/20261125T150410Z-8e73db4/sandbox-e2e-c-denies-cross-project-access-and-keeps-the-application-usable--sandbox-c-cross-project-denied.png",
+  "source": "window",
+  "step": "sandbox-c-cross-project-denied",
+  "phase": "step"
+}

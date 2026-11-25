@@ -1,0 +1,30 @@
+[
+  {
+    "testCaseID": "a one-time schedule is claimed and executed by the server ticker",
+    "executionID": "0c763654641d7f9e8f11-520cce9d02d02ea62c61",
+    "commit": "5a2033b7e02624d9436c30916cf88374d73c7af1",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-25T15:01:47.745Z",
+    "outcome": "passed",
+    "feature": "scheduler",
+    "testRunID": "20261125T150116Z-5a2033b",
+    "file": "doc/audit/screenshots/scheduler/20261125T150116Z-5a2033b/a-one-time-schedule-is-claimed-and-executed-by-the-server-ticker--scheduler-01-one-time-run.png",
+    "source": "window",
+    "step": "scheduler-01-one-time-run",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "disabling a recurring schedule stops future occurrences",
+    "executionID": "0c763654641d7f9e8f11-bd8a4b017a33cd6938eb",
+    "commit": "5a2033b7e02624d9436c30916cf88374d73c7af1",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-25T15:01:47.930Z",
+    "outcome": "passed",
+    "feature": "scheduler",
+    "testRunID": "20261125T150116Z-5a2033b",
+    "file": "doc/audit/screenshots/scheduler/20261125T150116Z-5a2033b/disabling-a-recurring-schedule-stops-future-occurrences--scheduler-02-paused-schedule.png",
+    "source": "window",
+    "step": "scheduler-02-paused-schedule",
+    "phase": "step"
+  }
+]

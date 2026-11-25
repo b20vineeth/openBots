@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SANDBOX-E2E-E cancels a running command and terminates its process",
+  "executionID": "938300ed68fe3b47f7ef-6d694190a01dfcdcdd6b",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:06:02.165Z",
+  "outcome": "passed",
+  "feature": "sandbox",
+  "testRunID": "20261125T150410Z-8e73db4",
+  "file": "doc/audit/screenshots/sandbox/20261125T150410Z-8e73db4/sandbox-e2e-e-cancels-a-running-command-and-terminates-its-process--sandbox-e-cancellation.png",
+  "source": "window",
+  "step": "sandbox-e-cancellation",
+  "phase": "step"
+}

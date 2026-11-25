@@ -1,4 +1,5 @@
 import type { ElectronApplication } from "@playwright/test"
+import { Option, Schema } from "effect"
 import { spawnSync, type ChildProcess } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -8,18 +9,35 @@ import path from "node:path"
 
 /** How long the application's own quit may take before its process is signalled. */
 const QUIT_TIMEOUT = 20_000
+
 /** How long a signalled process may take to exit before it is reported as a leak. */
 const EXIT_TIMEOUT = 10_000
+
 /** How long a profile may take to become removable after the application it belonged to exited. */
 const PROFILE_RELEASE_TIMEOUT = 15_000
 
-type Registration = {
-  readonly pid: number
-  readonly url: string
-  readonly id?: string
-  readonly version?: string
-  readonly password?: string
-}
+/** The state file a CLI write for its build channel, as this fixture pins that channel. */
+const REGISTRATION_FILE = "service-local.json"
+
+/** The registration a service writes: the complete discovery contract for its own endpoint. */
+const RegistrationDocument = Schema.Struct({
+  pid: Schema.Int.check(Schema.isGreaterThan(0)),
+  url: Schema.String,
+  id: Schema.optional(Schema.String),
+  version: Schema.optional(Schema.String),
+  password: Schema.optional(Schema.String),
+})
+
+type Registration = typeof RegistrationDocument.Type
+
+/** A provider document the application already saved, read back so a restart keeps it. */
+const FixtureDocument = Schema.Struct({
+  providers: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
+  agents: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
+})
+
+/** A listening socket's own description; anything else is not an address. */
+const PortAddress = Schema.Struct({ port: Schema.Int })
 
 type OwnedProcess = {
   readonly pid: number
@@ -56,8 +74,10 @@ export function createIsolatedBackend(
   // throwaway profile: the developer's real home can hold a large Git tree whose snapshot stalls
   // the first turn, and a test must never read or write a person's own files.
   const home = path.join(root, "home")
-  const stateFile = path.join(userData, "openbots", "service-local.json")
+  const stateFile = path.join(userData, "openbots", REGISTRATION_FILE)
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
+  const cli = resolveCli(cliDev)
+
   const env: NodeJS.ProcessEnv = {
     ...inherited,
     openbots_DESKTOP_ISOLATED_SERVER: "1",
@@ -77,13 +97,15 @@ export function createIsolatedBackend(
       import.meta.dirname,
       "../../../core/native/windows-sandbox/bin/openbots-sandbox.exe",
     ),
+    openbots_DESKTOP_CLI_DEV: cli,
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),
-    // A custom provider authenticates through this variable; the value is a fixture, not a secret.
-    ...(options.fixture === undefined ? {} : { OPENBOTS_FIXTURE_API_KEY: "fixture-key" }),
-    ...(cliDev ? { openbots_DESKTOP_CLI_DEV: cliDev } : {}),
   }
+
+  // A custom provider authenticates through this variable; the value is a fixture, not a secret.
+  if (options.fixture !== undefined) env.OPENBOTS_FIXTURE_API_KEY = "fixture-key"
+
   let port = 0
   let owned: OwnedProcess | undefined
 
@@ -98,20 +120,20 @@ export function createIsolatedBackend(
       return port
     },
     get args() {
-      return [
-        `--user-data-dir=${path.join(root, "userdata")}`,
-        // Passed in argv as well as the environment: a lost environment override silently selects a
-        // stale bundled binary, which is exactly how the previous startup failure hid its cause.
-        ...(cliDev ? [`--openbots-cli-dev=${cliDev}`] : []),
-      ]
+      // Passed in argv as well as the environment: a lost environment override silently selects a
+      // stale bundled binary, which is exactly how the previous startup failure hid its cause.
+      return [`--user-data-dir=${path.join(root, "userdata")}`, `--openbots-cli-dev=${cli}`]
     },
 
     /** Choose this launch's port, seed onboarding, and reset the profile's service config. */
     async prepare() {
       if (owned !== undefined && processExists(owned.pid)) await backend.stop()
+
       if (existsSync(stateFile)) {
         const registration = readRegistration(stateFile)
+
         if (registration === undefined) throw new Error(`Unreadable test backend registration: ${stateFile}`)
+
         assertOwnedRegistration(stateFile, root, registration, registrationPort(registration))
         await stopOwnedService({ stateFile, root, expectedPort: registrationPort(registration) })
       }
@@ -119,24 +141,33 @@ export function createIsolatedBackend(
       mkdirSync(home, { recursive: true })
       port = await freePort()
       env.openbots_DESKTOP_SERVER_PORT = String(port)
+
       if (options.onboarding !== false) seedOnboarding()
+
       writeServiceConfig()
+
       if (options.fixture !== undefined) writeFixtureProvider(options.fixture)
+
       console.log(`[e2e-backend] launch id=${testId} port=${port} profile=${root}`)
     },
 
     /** Capture the PID this profile's backend registered, before the application is closed. */
     async capture(timeout = 90_000) {
       const deadline = Date.now() + timeout
+
       while (Date.now() < deadline) {
         const registration = readRegistration(stateFile)
+
         if (registration !== undefined) {
           assertOwnedRegistration(stateFile, root, registration, port)
           owned = { pid: registration.pid, url: registration.url }
+
           return owned
         }
+
         await delay(100)
       }
+
       throw new Error(`Test backend did not register at ${stateFile}`)
     },
 
@@ -147,6 +178,7 @@ export function createIsolatedBackend(
           `[e2e-backend] stop id=${testId} pid=${result.pid ?? "none"} stopped=${result.stopped} portReleased=${result.portReleased}`,
         )
         owned = undefined
+
         return result
       })
     },
@@ -159,7 +191,18 @@ export function createIsolatedBackend(
     async close(app?: ElectronApplication) {
       // Capture before quitting: a clean shutdown can remove the registration before the process exits.
       if (owned === undefined) await backend.capture(5_000).catch(() => {})
-      if (app !== undefined) await stopApplication(app)
+
+      try {
+        if (app !== undefined) await stopApplication(app)
+      } catch (error) {
+        // The owned service is stopped even when the application would not quit. A service that is
+        // still running keeps its profile's staged CLI mapped, so skipping its stop leaves the
+        // process, the port and an unremovable profile behind one failed quit.
+        await backend.stop().catch(() => {})
+
+        throw error
+      }
+
       return backend.stop()
     },
 
@@ -171,10 +214,11 @@ export function createIsolatedBackend(
      * CLI), and the shutdown failure is still reported to the caller afterwards.
      */
     async dispose(app?: ElectronApplication) {
-      const settled = await backend.close(app).catch((error: unknown) => error)
-      await removeProfile(root)
-      if (settled instanceof Error) throw settled
-      return settled
+      try {
+        await backend.close(app)
+      } finally {
+        await removeProfile(root)
+      }
     },
   }
 
@@ -185,8 +229,10 @@ export function createIsolatedBackend(
 
   function writeServiceConfig() {
     const config = path.join(root, "config", "openbots")
+
     mkdirSync(config, { recursive: true })
-    for (const name of ["service.json", "service-local.json"])
+
+    for (const name of ["service.json", REGISTRATION_FILE])
       writeFileSync(path.join(config, name), JSON.stringify({ port }))
   }
 
@@ -200,19 +246,17 @@ export function createIsolatedBackend(
     // name leaves the profile with no provider, and the application then falls back to whatever CLI
     // agent the machine happens to have installed — the developer's real provider, not the fixture.
     const config = path.join(root, "config", "openbots", "opencode.json")
+
     mkdirSync(path.dirname(config), { recursive: true })
+
     // A restart re-runs prepare on the same profile. Merge into the existing document so agents and
     // other settings saved through the application survive a fixture-provider relaunch.
-    const existing = existsSync(config)
-      ? (JSON.parse(readFileSync(config, "utf8")) as {
-          readonly providers?: Record<string, unknown>
-          readonly agents?: Record<string, unknown>
-        })
-      : {}
+    const existing = existsSync(config) ? existingFixture(config) : {}
     // Built-in agents route automatically, which on a machine with a CLI agent installed picks a
     // provider this isolated profile cannot authenticate; delegated tasks then hang instead of
     // finishing, and a plan never settles. Pinning every built-in agent to the fixture keeps plan
     // execution deterministic. Keep in sync with BuiltinAgent.ids in `packages/core/src/builtin-agent.ts`.
+
     const pinned = Object.fromEntries(
       [
         "build",
@@ -236,6 +280,7 @@ export function createIsolatedBackend(
         "orchestrator",
       ].map((id) => [id, { routing: { mode: "fixed", preferred: { providerID: "fixture", id: model } } }]),
     )
+
     writeFileSync(
       config,
       JSON.stringify(
@@ -269,6 +314,27 @@ export function createIsolatedBackend(
 }
 
 /**
+ * The CLI this fixture starts.
+ *
+ * A caller that names one keeps it; otherwise the checkout's own CLI is used. The bundled
+ * `resources/openbots-cli*` binary carries its own build channel and state directory — the
+ * `phase-1-verification` copy left in this workspace registers `service-phase-1-verification.json`
+ * under the legacy `opencode` directory — while this fixture pins `openbots_CHANNEL=local` and
+ * watches `openbots/service-local.json`. Selecting that binary leaves the application waiting out
+ * its whole readiness budget for a service that is already healthy and never appears, which fails
+ * every scenario in a suite at the shell instead of at its own assertion. Only the source CLI is
+ * compiled with the channel and version this fixture pins.
+ */
+function resolveCli(cliDev: string | undefined) {
+  return cliDev ?? process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli")
+}
+
+/** The provider and agent records the application saved in this profile. */
+function existingFixture(config: string) {
+  return Option.getOrUndefined(Schema.decodeUnknownOption(Schema.fromJsonString(FixtureDocument))(readText(config))) ?? {}
+}
+
+/**
  * Remove the throwaway profile, retrying while a just-ended application's children still hold a file.
  *
  * Windows releases a dead process's handles a moment after it exits, so a single removal attempt races
@@ -282,6 +348,7 @@ async function removeProfile(root: string) {
   while (Date.now() < deadline) {
     try {
       rmSync(root, { recursive: true, force: true })
+
       return
     } catch (error) {
       last = error
@@ -305,6 +372,7 @@ async function stopApplication(app: ElectronApplication) {
 
   if (child === undefined) {
     await app.close().catch(() => {})
+
     return
   }
 
@@ -312,23 +380,27 @@ async function stopApplication(app: ElectronApplication) {
   // fixture started: an application that died before asking to quit must not wait on a promise that
   // will never settle, and a crash is exactly when that happens.
   void app.close().catch(() => {})
+
   if (await exited(child, QUIT_TIMEOUT)) return
 
   console.log(`[e2e-backend] application pid=${child.pid} did not quit within ${QUIT_TIMEOUT}ms; signalling it`)
   // Only a process that is still there is signalled, so a recycled PID is never a target.
+
   if (child.pid !== undefined && processExists(child.pid)) signal(child.pid, "SIGKILL")
+
   if (await exited(child, EXIT_TIMEOUT)) return
 
   // A killed Windows parent keeps its window children, and an unresponsive renderer keeps the main
   // process alive; the tree still belongs to the PID this fixture launched.
-  if (process.platform === "win32" && child.pid !== undefined && processExists(child.pid))
-    terminateTree(child.pid)
+  if (process.platform === "win32" && child.pid !== undefined && processExists(child.pid)) terminateTree(child.pid)
+
   if (!(await exited(child, EXIT_TIMEOUT)))
     throw new Error(`Owned Electron process ${child.pid} did not exit after being signalled`)
 }
 
 function exited(child: ChildProcess, timeout: number) {
   const pid = child.pid
+
   return waitUntil(
     () => child.exitCode !== null || child.signalCode !== null || pid === undefined || !processExists(pid),
     timeout,
@@ -344,11 +416,12 @@ function terminateTree(pid: number) {
 export function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const probe = createServer()
+
     probe.once("error", reject)
     probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address()
-      const port = address !== null && typeof address === "object" ? address.port : 0
-      probe.close(() => resolve(port))
+      const address = Option.getOrUndefined(Schema.decodeUnknownOption(PortAddress)(probe.address()))
+
+      probe.close(() => resolve(address?.port ?? 0))
     })
   })
 }
@@ -368,6 +441,7 @@ export async function stopOwnedService(options: {
   readonly fallback?: OwnedProcess
 }): Promise<StopResult> {
   const registration = readRegistration(options.stateFile)
+
   if (registration !== undefined)
     assertOwnedRegistration(options.stateFile, options.root, registration, options.expectedPort)
 
@@ -380,50 +454,42 @@ export async function stopOwnedService(options: {
 
   if (target !== undefined && processExists(target.pid)) {
     signal(target.pid, "SIGTERM")
+
     if (!(await waitUntil(() => !processExists(target.pid), 20_000))) {
       // Re-read immediately before escalation: a replaced registration means this run no longer owns it.
       const latest = readRegistration(options.stateFile)
+
       if (latest !== undefined && latest.pid === target.pid && latest.url === target.url) signal(target.pid, "SIGKILL")
       else if (latest === undefined && !(await waitUntil(() => !processExists(target.pid), 2_000)))
         signal(target.pid, "SIGKILL")
+
       if (!(await waitUntil(() => !processExists(target.pid), 5_000)))
         throw new Error(`Test backend process ${target.pid} did not stop`)
     }
+
     rmSync(options.stateFile, { force: true })
-  } else if (registration !== undefined) {
-    rmSync(options.stateFile, { force: true })
-  }
+  } else if (registration !== undefined) rmSync(options.stateFile, { force: true })
 
   const portReleased = await waitUntil(() => portFree(options.expectedPort), 20_000)
+
   if (!portReleased)
     throw new Error(
       `Isolated backend port ${options.expectedPort} is still in use; refusing to stop an unowned process`,
     )
 
-  return {
-    ...(target === undefined ? {} : { pid: target.pid }),
-    stopped: target !== undefined && !processExists(target.pid),
-    portReleased,
-  }
+  if (target === undefined) return { stopped: false, portReleased }
+
+  return { pid: target.pid, stopped: !processExists(target.pid), portReleased }
 }
 
 export function readRegistration(file: string): Registration | undefined {
-  try {
-    const value: unknown = JSON.parse(readFileSync(file, "utf8"))
-    if (typeof value !== "object" || value === null) return
-    if (!("pid" in value) || typeof value.pid !== "number" || !Number.isInteger(value.pid) || value.pid <= 0) return
-    if (!("url" in value) || typeof value.url !== "string" || !URL.canParse(value.url)) return
+  const decoded = Schema.decodeUnknownOption(Schema.fromJsonString(RegistrationDocument))(readText(file))
 
-    return {
-      pid: value.pid,
-      url: value.url,
-      ...("id" in value && typeof value.id === "string" ? { id: value.id } : {}),
-      ...("version" in value && typeof value.version === "string" ? { version: value.version } : {}),
-      ...("password" in value && typeof value.password === "string" ? { password: value.password } : {}),
-    }
-  } catch {
-    return undefined
-  }
+  if (Option.isNone(decoded)) return undefined
+
+  if (!URL.canParse(decoded.value.url)) return undefined
+
+  return decoded.value
 }
 
 export function assertOwnedRegistration(
@@ -433,8 +499,10 @@ export function assertOwnedRegistration(
   expectedPort: number,
 ) {
   const relative = path.relative(path.resolve(root), path.resolve(stateFile))
+
   if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative))
     throw new Error(`Refusing backend cleanup outside the test profile: ${stateFile}`)
+
   if (registrationPort(registration) !== expectedPort)
     throw new Error(
       `Refusing backend cleanup: registration port ${registrationPort(registration)} does not match ${expectedPort}`,
@@ -445,9 +513,18 @@ function registrationPort(registration: Registration) {
   return Number(new URL(registration.url).port)
 }
 
+function readText(file: string) {
+  try {
+    return readFileSync(file, "utf8")
+  } catch {
+    return ""
+  }
+}
+
 function processExists(pid: number) {
   try {
     process.kill(pid, 0)
+
     return true
   } catch {
     return false
@@ -463,6 +540,7 @@ function signal(pid: number, name: NodeJS.Signals) {
 function portFree(port: number) {
   return new Promise<boolean>((resolve) => {
     const probe = createServer()
+
     probe.once("error", () => resolve(false))
     probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)))
   })
@@ -474,9 +552,12 @@ function delay(ms: number) {
 
 async function waitUntil(check: () => boolean | Promise<boolean>, timeout: number) {
   const deadline = Date.now() + timeout
+
   while (Date.now() < deadline) {
     if (await check()) return true
+
     await delay(100)
   }
+
   return check()
 }

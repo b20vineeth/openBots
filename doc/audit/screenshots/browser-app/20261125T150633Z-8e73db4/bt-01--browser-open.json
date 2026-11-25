@@ -1,0 +1,15 @@
+{
+  "testCaseID": "BT-01",
+  "executionID": "6dcbcda632d818ada191-8519de251b0a83200dbb",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:06:45.778Z",
+  "outcome": "passed",
+  "feature": "browser-app",
+  "testRunID": "20261125T150633Z-8e73db4",
+  "file": "doc/audit/screenshots/browser-app/20261125T150633Z-8e73db4/bt-01--browser-open.png",
+  "source": "window",
+  "step": "browser-open",
+  "phase": "step",
+  "note": "the built-in browser pane in the shipped application"
+}

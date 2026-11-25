@@ -33,7 +33,7 @@ const processes: Array<ReturnType<typeof Bun.spawn>> = []
 const errors: Array<Promise<string>> = []
 let failure: unknown
 try {
-  await fs.mkdir(path.join(root, ".openbots", "plugins"), { recursive: true })
+  await fs.mkdir(path.join(root, "config", "openbots", "plugins"), { recursive: true })
   spawnService()
   spawnService()
   const registration = await waitForRegistration()
@@ -54,7 +54,11 @@ try {
   if (tokenOpenApi.status !== 200) throw new Error("Compiled application rejected query authentication")
   await verifyWebUi(info.url)
   if ((await pluginIDs(info.url, headers)).includes("smoke")) throw new Error("Smoke plugin existed before creation")
-  const plugin = path.join(root, ".openbots", "plugins", "smoke.ts")
+  // Config discovery loads plugins from the configuration directories it reads, and this fixture points
+  // its global configuration at `$XDG_CONFIG_HOME/openbots` (`<root>/config/openbots`). A plugin written
+  // to `<root>/.openbots/plugins` lands in no discovery root, so neither startup nor the watcher can see
+  // it and the smoke can only ever time out on a healthy service.
+  const plugin = path.join(root, "config", "openbots", "plugins", "smoke.ts")
   await fs.writeFile(plugin, pluginSource())
   await waitForPlugin(info.url, headers, plugin)
 
@@ -94,8 +98,11 @@ try {
 }
 
 const output = await Promise.all(errors)
-// Windows can retain directory handles briefly after the service processes exit.
-await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch((cause: unknown) => {
+// Windows releases a dead process's handles after the process exits: measured here, the directory this
+// smoke just ran a 263 MB service from stays busy for about ten seconds afterwards and is removable by
+// hand once that window passes. `fs.rm` does not honour its retry options in this runtime, so the wait is
+// explicit and bounded, like the Electron fixture's profile-release budget.
+await removeProfile(root).catch((cause: unknown) => {
   console.error("Failed to remove service smoke-test directory", cause)
   failure ??= cause
 })
@@ -103,6 +110,21 @@ if (failure)
   throw new Error(output.filter(Boolean).join("\n") || "Compiled service lifecycle smoke test failed", {
     cause: failure,
   })
+
+async function removeProfile(root: string) {
+  const deadline = Date.now() + 30_000
+  let last: unknown
+  while (Date.now() < deadline) {
+    try {
+      await fs.rm(root, { recursive: true, force: true })
+      return
+    } catch (cause) {
+      last = cause
+      await Bun.sleep(250)
+    }
+  }
+  throw last instanceof Error ? last : new Error(`Could not remove the smoke-test profile at ${root}`)
+}
 
 function spawnService() {
   const process = Bun.spawn([binary, "serve", "--service"], { env, stdout: "ignore", stderr: "pipe" })
