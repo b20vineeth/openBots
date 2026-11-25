@@ -52,10 +52,26 @@ export interface Command {
   readonly coversTests: boolean
 }
 
+/**
+ * A narrower run of the same lifecycle, for a change that only touches part of a project.
+ *
+ * Both lists are project-declared names, never arbitrary arguments: a token that is not a plain
+ * module path or test selector is dropped and reported, so a caller cannot turn targeting into
+ * command injection.
+ */
+export interface Targets {
+  /** Maven module paths (`service-api`) or Gradle subproject paths (`app`). */
+  readonly modules?: readonly string[]
+  /** Maven `-Dtest` selectors (`ProfileTest`) or Gradle `--tests` patterns (`*ProfileTest`). */
+  readonly tests?: readonly string[]
+}
+
 export interface Plan {
   readonly stack: Stack
   /** Workspace-relative POSIX directory owning this project or module root; `.` for the workspace root. */
   readonly root: string
+  /** A framework the manifest declares, so a caller can report what the plan actually covers. */
+  readonly framework?: "spring-boot"
   /** Executable this plan needs, for example `mvnw.cmd`, `bun`, or `cargo`. */
   readonly executable: string
   /** The executable ships inside the workspace, so it is present whenever its wrapper file is. */
@@ -82,6 +98,8 @@ export interface Input {
    * build from a detection whose evidence was only partially read.
    */
   readonly complete: boolean
+  /** Restricts the planned lifecycle to named modules or test classes. Omitted plans the whole project. */
+  readonly targets?: Targets
 }
 
 export interface Detection {
@@ -149,27 +167,54 @@ function maven(input: Input): Found {
     // A wrapper the project ships but this platform cannot run blocks the plan. A project that ships no
     // wrapper at all still plans the PATH toolchain, which is the only case a fallback is honest.
     const planned = found.executable ?? (blocked ? undefined : "mvn")
-    const modules = modulesOf(read(input.workspace, at(root, "pom.xml")))
+    const pom = read(input.workspace, at(root, "pom.xml"))
+    const modules = modulesOf(pom)
+    const selection = selectionOf(input.targets)
 
     return {
       plan: {
         stack: "maven",
         root: cwd(root),
+        ...(pom?.includes("spring-boot") === true ? { framework: "spring-boot" as const } : {}),
         executable: planned ?? found.unsupported[0] ?? "mvn",
         wrapper: found.executable !== undefined || blocked,
-        ...(planned === undefined
-          ? {}
-          : { build: { argv: [planned, "-B", "verify"], cwd: cwd(root), coversTests: true } }),
+        ...(planned === undefined ? {} : mavenCommands(planned, cwd(root), selection)),
         notes: [
           ...(found.executable === undefined ? [] : [wrapperNote("mvnw")]),
+          ...(pom?.includes("spring-boot") === true
+            ? ["The pom declares Spring Boot, so `verify` runs its application-context tests."]
+            : []),
           ...(modules.length === 0 ? [] : [`The root lifecycle builds all ${modules.length} declared modules.`]),
+          ...targetNotes(selection),
         ],
       } satisfies Plan,
-      ambiguous: found.unsupported.map((name) => unsupportedNote(root, name)),
+      ambiguous: [...found.unsupported.map((name) => unsupportedNote(root, name)), ...selection.dropped],
     }
   })
 
   return { plans: entries.map((entry) => entry.plan), ambiguous: entries.flatMap((entry) => entry.ambiguous) }
+}
+
+/**
+ * Maven's targeted lifecycles.
+ *
+ * A test selector needs a compile that skips tests, or `verify` would run the whole suite anyway and
+ * the targeted test would be reported twice. A module list keeps `-am`, so the modules the selection
+ * depends on are built rather than resolved from a stale local repository.
+ */
+function mavenCommands(
+  executable: string,
+  cwd: string,
+  selection: ReturnType<typeof selectionOf>,
+): { readonly build: Command; readonly test?: Command } {
+  const scope = selection.modules.length === 0 ? [] : ["-pl", selection.modules.join(","), "-am"]
+  if (selection.tests.length === 0)
+    return { build: { argv: [executable, "-B", "verify", ...scope], cwd, coversTests: true } }
+
+  return {
+    build: { argv: [executable, "-B", "-DskipTests", "compile", ...scope], cwd, coversTests: false },
+    test: { argv: [executable, "-B", "test", `-Dtest=${selection.tests.join(",")}`, ...scope], cwd, coversTests: false },
+  }
 }
 
 function gradle(input: Input): Found {
@@ -180,6 +225,7 @@ function gradle(input: Input): Found {
     const settings =
       read(input.workspace, at(root, "settings.gradle")) ?? read(input.workspace, at(root, "settings.gradle.kts"))
     const included = settings === undefined ? 0 : [...settings.matchAll(/^\s*include\b/gm)].length
+    const selection = selectionOf(input.targets)
 
     return {
       plan: {
@@ -187,17 +233,43 @@ function gradle(input: Input): Found {
         root: cwd(root),
         executable: planned ?? found.unsupported[0] ?? "gradle",
         wrapper: found.executable !== undefined || blocked,
-        ...(planned === undefined ? {} : { build: { argv: [planned, "build"], cwd: cwd(root), coversTests: true } }),
+        ...(planned === undefined ? {} : gradleCommands(planned, cwd(root), selection)),
         notes: [
           ...(found.executable === undefined ? [] : [wrapperNote("gradlew")]),
           ...(included === 0 ? [] : [`The settings include ${included} subproject declaration(s).`]),
+          ...targetNotes(selection),
         ],
       } satisfies Plan,
-      ambiguous: found.unsupported.map((name) => unsupportedNote(root, name)),
+      ambiguous: [...found.unsupported.map((name) => unsupportedNote(root, name)), ...selection.dropped],
     }
   })
 
   return { plans: entries.map((entry) => entry.plan), ambiguous: entries.flatMap((entry) => entry.ambiguous) }
+}
+
+/**
+ * Gradle's targeted lifecycles, expressed as task paths and test filters.
+ *
+ * A subproject is addressed by the task path its settings declare, and a test filter needs `test`
+ * rather than `build`, because `build` would run the full suite the filter was meant to narrow.
+ */
+function gradleCommands(
+  executable: string,
+  cwd: string,
+  selection: ReturnType<typeof selectionOf>,
+): { readonly build: Command; readonly test?: Command } {
+  const scope = selection.modules.map((module) => `:${module}:build`)
+  if (selection.tests.length === 0)
+    return { build: { argv: [executable, scope.length === 0 ? "build" : "assemble", ...scope], cwd, coversTests: scope.length === 0 } }
+
+  return {
+    build: { argv: [executable, "assemble", ...scope], cwd, coversTests: false },
+    test: {
+      argv: [executable, "test", ...selection.tests.flatMap((test) => ["--tests", test]), ...scope],
+      cwd,
+      coversTests: false,
+    },
+  }
 }
 
 const managers = [
@@ -436,6 +508,33 @@ const directory = (path: string) => (path.includes("/") ? path.slice(0, path.las
 const has = (workspace: Workspace, path: string) => workspace.paths.includes(path)
 
 const read = (workspace: Workspace, path: string) => workspace.contents[path]
+
+/**
+ * The usable module paths and test selectors, plus what was refused.
+ *
+ * A selector is a project name, so anything that could be read as a flag, an option value or a
+ * path traversal is dropped and reported instead of being passed to the build. The build never sees
+ * an argument the project did not declare.
+ */
+function selectionOf(targets: Targets | undefined) {
+  const usable = (value: string) => /^[A-Za-z0-9._*][A-Za-z0-9._:*-]*$/.test(value)
+  const refused = (value: string) =>
+    `The target ${JSON.stringify(value)} is not a plain module or test selector, so it was not planned.`
+  const split = (values: readonly string[] | undefined) => (values ?? []).map((value) => value.trim())
+  const modules = split(targets?.modules)
+  const tests = split(targets?.tests)
+
+  return {
+    modules: modules.filter(usable),
+    tests: tests.filter(usable),
+    dropped: [...modules, ...tests].filter((value) => !usable(value)).map(refused),
+  }
+}
+
+const targetNotes = (selection: ReturnType<typeof selectionOf>) => [
+  ...(selection.modules.length === 0 ? [] : [`The plan is narrowed to ${selection.modules.length} module(s).`]),
+  ...(selection.tests.length === 0 ? [] : [`The plan is narrowed to ${selection.tests.length} test selector(s).`]),
+]
 
 function modulesOf(pom: string | undefined) {
   return pom === undefined ? [] : [...pom.matchAll(/<module>\s*([^<]+?)\s*<\/module>/g)].map((match) => match[1])
