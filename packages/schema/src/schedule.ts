@@ -35,6 +35,8 @@ export const RunStatus = Schema.Literals([
   "failed",
   "cancelled",
   "interrupted",
+  /** The scheduler was not running at this occurrence; recorded so a gap stays visible. */
+  "missed",
 ]).annotate({ identifier: "Schedule.RunStatus" })
 export type RunStatus = typeof RunStatus.Type
 
