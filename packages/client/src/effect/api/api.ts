@@ -3214,6 +3214,8 @@ export type ProjectProjectV2UpdateInput = {
   readonly color?: string | null | undefined
   readonly roots?: ReadonlyArray<AbsolutePath> | undefined
   readonly defaultRoot?: AbsolutePath | null | undefined
+  readonly removeRoots?: "block" | "detach" | "reassign" | undefined
+  readonly reassignTo?: AbsolutePath | undefined
   readonly preferences?: ProjectV2.Preferences | null | undefined
   readonly isPinned?: boolean | undefined
 }

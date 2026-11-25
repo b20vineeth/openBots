@@ -1,7 +1,7 @@
 export * as ProjectV2 from "./project-v2.js"
 
 import { Context, Effect, Layer, Schema } from "effect"
-import { asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 import path from "path"
 import { AbsolutePath } from "./schema.js"
 import { Bus } from "./bus.js"
@@ -318,28 +318,61 @@ export const layer = Layer.effect(
           }
         }
 
-        // A removed root would leave its conversations in the project while their working
-        // directory is outside every configured root. Nothing rewrites a session directory,
-        // so refuse the edit instead of persisting an association we cannot honour.
+        // A removed root would leave its conversations in the project while their working directory is
+        // outside every configured root, so the removal is a decision the caller has to make explicitly:
+        // refuse it (the default), keep the conversations and move them to the project's primary folder,
+        // or move them to a folder the caller names. Only the conversation's working directory changes;
+        // its messages, attachments, checkpoints and the folder on disk are untouched.
         const removed = existing.roots.filter((root) => !nextRoots.some((next) => sameDirectory(next, root)))
         if (removed.length > 0) {
-          const directories = yield* db
-            .select({ directory: SessionTable.directory })
+          const sessions = yield* db
+            .select({ id: SessionTable.id, directory: SessionTable.directory })
             .from(SessionTable)
             .where(eq(SessionTable.project_v2_id, input.projectID))
             .all()
             .pipe(Effect.orDie)
-          const blocked = removed
-            .map((root) => ({
-              root,
-              count: directories.filter((row) => containsDirectory(root, row.directory)).length,
-            }))
-            .find((item) => item.count > 0)
-          if (blocked)
-            return yield* new ValidationError({
-              message: `Cannot remove source folder '${blocked.root}': ${blocked.count} conversation(s) still use it`,
-              field: "roots",
-            })
+          const affected = sessions.filter((row) =>
+            removed.some((root) => containsDirectory(root, row.directory)),
+          )
+          if (affected.length > 0) {
+            const policy = input.removeRoots ?? "block"
+            if (policy === "block")
+              return yield* new ValidationError({
+                message: `Cannot remove source folder '${removed[0]}': ${affected.length} conversation(s) still use it`,
+                field: "roots",
+              })
+            // A reassignment must name a folder that stays configured; a detach falls back to the
+            // project's primary folder, which is the only one an existing conversation may move to
+            // without the caller choosing.
+            const reassignTo = input.reassignTo
+            const reassigned =
+              policy === "reassign" && reassignTo !== undefined
+                ? nextRoots.find((root) => sameDirectory(root, reassignTo))
+                : undefined
+            const target = policy === "reassign" ? reassigned : (nextDefault ?? nextRoots[0])
+            if (!target)
+              return yield* new ValidationError({
+                message:
+                  policy === "reassign"
+                    ? "Choose a remaining source folder to move these conversations to"
+                    : "Add another source folder before removing the one these conversations use",
+                field: policy === "reassign" ? "reassignTo" : "roots",
+              })
+            yield* db
+              .update(SessionTable)
+              .set({ directory: target })
+              .where(
+                and(
+                  eq(SessionTable.project_v2_id, input.projectID),
+                  inArray(
+                    SessionTable.id,
+                    affected.map((row) => row.id),
+                  ),
+                ),
+              )
+              .run()
+              .pipe(Effect.orDie)
+          }
         }
 
         // One folder always identifies its own primary, so an edit that leaves a single folder stores it
