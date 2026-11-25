@@ -74,7 +74,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 55 | OCR | P1 | None | No | — | — | NOT IMPLEMENTED |
 | 56 | Voice Interaction | P1 | Partial surfaces | Yes | Not exercised | BLOCKED | DEFERRED |
 | 57 | Agent Task Replay | P1 | Partial | Yes | Not exercised | BLOCKED | DEFERRED |
-| 58 | Production Electron E2E | P0 | This pass | Yes | 5 suites green, quote fails | BLOCKED | PARTIAL |
+| 58 | Production Electron E2E | P0 | This pass | Yes | 6 suites green — 29/29 (scheduler 2, lifecycle 2, queue 6, plan 10, sandbox 5, browser-app 4); quote fails | BLOCKED | PARTIAL |
 
 ## Source and evidence references
 
@@ -84,6 +84,10 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 - File Activity: `packages/desktop/e2e/file-activity/` — 5/5.
 - Browser automation, popups and screenshots: `packages/desktop/e2e/browser-app/` — 4/4.
 - Quote/navigation: `packages/desktop/e2e/quote/` — 9 pass, 1 fail, 5 did not run.
+- Application E2E: `packages/app/e2e/` — 314 pass / 235 fail of 549 with 0 unmocked requests (WP-R00A); the
+  remainder is expectation drift against the redesigned interface, not missing coverage.
+- Component suites: `packages/app/component-tests/` — 148/24; `packages/session-ui/component-tests/` — 153/1.
+  Both are only meaningful with the preview-worker cap from D-WP-R00-21, without which they read 106/66 and 110/44.
 - Tool inventory: `packages/core/test/location-layer.test.ts`, both expected lists now include `code_log_analyze`.
 - Integrated intelligence: `packages/core/src/context-orchestrator.ts`, `packages/core/src/document/*`,
   `packages/core/src/tool/plugin/document.ts`, `packages/plugin-browser/src/tools.ts`.

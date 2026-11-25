@@ -283,9 +283,13 @@ Re-measured by the 2026-11-25 stability closure on `origin/main@8e73db49`; full 
 | Desktop production build (`electron-vite build`) | **PASSED** |
 | Desktop unit suite | 365 pass / 2 unique failures (1 environmental, 1 stale assertion now fixed) |
 | Compiled service smoke | **PASSED** after fixing `D-WP-R00-12`: the plugin now lands in a discovery root, and the teardown retries the Windows handle release |
-| Production Electron suites (scheduler, lifecycle, queue, plan, sandbox, browser-app) | **PASSED — 29/29** |
+| Production Electron suites (scheduler, lifecycle, queue, plan, sandbox, browser-app) | **PASSED — 29/29**, re-confirmed on the WP-R00A branch |
 | Scheduler production E2E (`packages/desktop/e2e/scheduler/`) | **PASSED — 2/2 in 32.9 s**, `stopped=true portReleased=true` |
 | App E2E stage | **FAILED — stale `e2e/utils/serve.ts` held port 3000**; re-run after freeing the port, result recorded in the verification report §9 |
+| Application E2E after WP-R00A | **314 passed / 235 failed of 549, 0 unmocked requests** — D-WP-R00-18 is closed; the remainder is D-WP-R00-20 spec drift |
+| Component suites after WP-R00A | **session-ui 153 passed / 1 failed**, **app 148 passed / 24 failed** once D-WP-R00-21 capped the preview workers; the remainder is D-WP-R00-22 spec drift |
+| `lint:changed` on the WP-R00A files | **PASSED** — 0 problems in 7 changed files |
+| `bun run check` on the WP-R00A branch | **PASSED** — exit 0, 34/34 tasks including the app and desktop typechecks |
 | Packaged CLI artifact | **FAILED** — `D-WP-R00-15`, a Drive-only rendering input in the CLI build graph |
 | Packaged desktop | **BLOCKED** — no `win-unpacked` build on this host |
 | `lint:changed` on the touched files | **PASSED** — 0 problems |
@@ -342,5 +346,6 @@ registered worktrees are live development state and were left untouched. Nothing
 | Reconciliation base | `origin/main@22f00cec` |
 | Recovered implementation commit | `d7952652` — `test(scheduler): verify scheduled execution in the production app` |
 | Stability-closure branch | `fix/OB-wp-r00-stability-closure`, based on `origin/main@8e73db49` |
+| Application-regression branch | `fix/OB-wp-r00a-app-e2e-closure`, based on `origin/main@8e73db49`; pushed with its PR URL recorded in the final WP-R00A report |
 | No force-push, no reset, no clean, no worktree removal, no branch deletion | confirmed |
 | Untouched | `doc/fix/drive-lifecycle/test-evidence.json` (pre-existing modification), all 97 worktrees, all audit evidence |

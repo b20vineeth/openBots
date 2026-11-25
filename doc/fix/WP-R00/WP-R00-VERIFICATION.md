@@ -211,6 +211,31 @@ The two Storybook groups therefore do run on this host once port 6006 is free: t
 bounded set of pre-existing visual/interaction failures, not a systemic timeout, and none of them touches the
 files this pass changed.
 
+### 9.1 WP-R00A — application regression closure (2026-11-25)
+
+Branch `fix/OB-wp-r00a-app-e2e-closure` off `origin/main@8e73db49`. The missing mock route, the 46 `anti-slop`
+warnings and the two infrastructure defects are fixed; the residual failures are spec drift (D-WP-R00-20,
+D-WP-R00-22).
+
+| Suite | Before (WP-R00) | After (WP-R00A) | Duration | Evidence |
+| --- | --- | --- | --- | --- |
+| Application E2E, 549 tests | 1 passed / 548 failed, 528 unmocked | **314 passed / 235 failed**, **0 unmocked** | 29.2 m | `.audit/wp-r00a/e2e-full-3.log` |
+| Session UI components, 154 tests | 143 passed / 11 failed | **153 passed / 1 failed** | 4.0 m | `.audit/wp-r00a/comp-sui-2.log` |
+| App components, 172 tests | 145 passed / 27 failed | **148 passed / 24 failed** | 7.6 m | `.audit/wp-r00a/comp-app-2.log` |
+| `bun run lint:changed origin/main` | refused — 46 warnings in the two mock files | **exit 0**, 0 problems in 7 changed files | — | — |
+
+The component numbers are only comparable after **D-WP-R00-21**: at Playwright's default six workers the same
+code scored 106 passed / 66 failed and 110 passed / 44 failed, and every extra failure was a blank
+`#storybook-root`, a stylesheet that had not applied yet, or a teardown timeout. Capping the pages one preview
+server feeds removed that whole class (`Received: hidden` 46 → 0 and 42 → 0).
+
+`bun run check` re-ran green on this branch (exit 0), and so did the 29/29 production Electron suites —
+scheduler 2/2, lifecycle 2/2, queue 6/6, plan 10/10, sandbox 5/5, browser-app 4/4
+(`.audit/wp-r00a/electron-*.log`) — so the corrections introduce no security or project-isolation regression.
+
+No row above is a product defect: D-WP-R00-20 and D-WP-R00-22 are expectations written against the pre-redesign
+interface, and closing them needs the spec-refresh package rather than a further mock or timeout change.
+
 ## 10. Missing `pwsh` and `rg`
 
 - `Get-Command pwsh` / `which pwsh` → not found. Windows PowerShell 5.1 is present at
@@ -246,10 +271,22 @@ What keeps it from VERIFIED:
    `verify:local` is red.
 2. `packaged-cli` fails on a real artifact defect (D-WP-R00-15) that is outside this pass's scope.
 3. `packaged-desktop` was never built on this host, so the packaged application stage is BLOCKED.
-4. App and component E2E results are recorded in §9; any failure there is a pre-existing `packages/app` regression,
-   not caused by these fixes.
+4. App E2E and both component results are recorded in §9 and §9.1. WP-R00A closed the mock gap, the lint warnings
+   and the preview-contention defect; the residual 235 + 24 + 1 failures are expectations written against the
+   pre-redesign interface (D-WP-R00-20, D-WP-R00-22) and need their own spec-refresh package.
 5. macOS is NOT TESTED — no host.
 6. Node ≥ 26.4.0 build step is BLOCKED on this host.
 
 WP-R08A may begin only after items 1, 2 and 3 are cleared or explicitly accepted as external blockers; the
 corrections in this pass do not block it.
+
+**WP-R00A: PARTIAL.** Closed: the `GET /api/experimental/migration/namespace` mock (D-WP-R00-18), the 46
+`anti-slop` warnings that made those two files unlintable, the Storybook cold-start navigation timeout
+(D-WP-R00-19) and the preview-worker contention (D-WP-R00-21). Application E2E went from 1 to **314 of 549** with
+zero unmocked requests, session-ui from 143/11 to **153/1**, app components from 145/27 to **148/24**, and the
+29 production Electron tests stayed green.
+
+Not VERIFIED because the application E2E suite (235), app components (24) and session-ui (1) still carry failures,
+and every one of them is a stale expectation against the redesigned interface (D-WP-R00-20, D-WP-R00-22). The
+packaged CLI (D-WP-R00-15), the unbuilt packaged desktop, Node ≥ 26.4.0, `pwsh`/`rg` (D-WP-R00-17), temp-directory
+hygiene (D-WP-R00-16) and macOS are untouched by this pass and stay recorded in §10 and §11.

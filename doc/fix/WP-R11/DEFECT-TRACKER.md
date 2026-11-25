@@ -438,32 +438,113 @@ absent from `PATH`; the server fetches a managed ripgrep at runtime, so search s
 or security-policy change was made and no dependency was installed: install PowerShell 7 and expose `rg`.
 
 
-### D-WP-R00-18 — the app E2E mock has no route for the namespace-migration status (P0, OPEN)
+### D-WP-R00-18 — the app E2E mock has no route for the namespace-migration status (P0, FIXED in WP-R00A)
 
-`packages/app` `test:e2e:built` fails **548 of 549** tests on this host. The dominant error, in 528 of them, is
+`packages/app` `test:e2e:built` failed **548 of 549** tests. The dominant error, in 528 of them, was
 `Error: Unmocked API request: GET /api/experimental/migration/namespace (add it to e2e/utils/mock-server.ts)`: the
-app asks for the previous installation's upgrade state on every start, the mock API does not define
-`namespaceMigration.status`, its 404 is treated as an unmatched route, and the route handler throws so the page
-never reaches a usable state. Every downstream assertion in every spec fails as a consequence, which is why the
-suite looks catastrophically broken while the app itself is not.
+app asks for the previous installation's upgrade state on every start, the mock API did not define
+`namespaceMigration.status`, its 404 was treated as an unmatched route, and the route handler threw so the page
+never reached a usable state. Every downstream assertion in every spec failed as a consequence, which is why the
+suite looked catastrophically broken while the app itself was not.
 
-The fix is one endpoint in `packages/app/e2e/utils/mock-api.ts`
-(`HttpApiEndpoint.get("namespaceMigrationStatus", "/api/experimental/migration/namespace", { query: Schema.Struct({ directory: Schema.optional(Schema.String) }), success: Json })`)
-plus one handler in `packages/app/e2e/utils/mock-server.ts` answering `phase: "none", required: false` with empty
-counts, copies and conflicts. It was written and reverted in this pass: touching those two files makes them
-in-scope for `anti-slop`, and they carry 46 pre-existing warnings, so `lint:changed` refuses the branch. The fix
-belongs in a `fix/OB-app-e2e-mock-migration` style branch that also clears those warnings, not in a verification
-delivery.
+WP-R00A added, against the real contract in `packages/protocol/src/groups/namespace-migration.ts`:
 
-### D-WP-R00-19 — Storybook component groups time out before the first story loads (P2, OPEN)
+- `packages/app/e2e/utils/mock-api.ts`: `namespaceMigrationStatus` (`GET /api/experimental/migration/namespace`
+  with the protocol's `directory` query) plus the two routes the suite then uncovered,
+  `sessionDiff` (`GET /api/session/:sessionID/diff`) and `sessionQueue` (`POST /api/session/:sessionID/queue`
+  with `{ held: boolean }`), and the `projectID` query the real `/api/environment/defaults` takes.
+- `packages/app/e2e/utils/mock-server.ts`: a `MockNamespaceMigration` contract, the fresh-installation default
+  (`phase: "none"`, `required: false`, zero counts) with a `namespaceMigration` seed for the `available`,
+  `conflict`, `running`, `completed` and `failed` phases, and handlers for the three new routes. Strict
+  unmocked-request detection is unchanged: an undefined route still answers 501 and throws.
 
-`bun --cwd packages/session-ui test:components` and `bun --cwd packages/app test:components` both fail in
+The same change cleared the 46 pre-existing `anti-slop` warnings the files carried (`no-unknown-parameters`,
+`no-unknown-returns`, `no-unsafe-dictionary-type`, `require-safety-comment-for-type-assertion`,
+`no-array-filter-map`, `no-conditional-empty-object-spread`, 24 × `require-readable-spacing`) by naming the
+environment, plugin-preview and migration contracts, removing the type assertions they made unnecessary, and
+replacing the filter/map pair with `flatMap`. `bunx oxlint` on both files: **0 warnings, 0 errors**.
+
+Result: 1 → **314 passed** of 549, with **0** unmocked-request errors (see §D-WP-R00-20 for the remainder).
+
+### D-WP-R00-19 — Storybook component groups time out before the first story loads (P2, FIXED in WP-R00A)
+
+`bun --cwd packages/session-ui test:components` and `bun --cwd packages/app test:components` failed in
 `packages/storybook/playwright/global-setup.ts:21` with `page.goto: Timeout 30000ms exceeded`, although Storybook
-prints `Storybook ready!` and a direct request for `/index.json` and for `iframe.html?id=…` answers 200 in under a
-second on the same host. The first attempt ran while the previous audit's orphaned Storybook still held port 6006
-(this pass stopped that tree); the rerun result is recorded in `doc/fix/WP-R00/WP-R00-VERIFICATION.md` §9. The
-harness budgets 300 s for the cold preview it waits on immediately afterwards, but the navigation before it keeps
-Playwright's 30 s default, which is the first thing to check.
+printed `Storybook ready!` and a direct request for `/index.json` and for `iframe.html?id=…` answered 200 in under
+a second on the same host. The navigation itself waits for the cold preview bundle, because the first iframe
+request is what builds it and triggers Vite's dependency optimization, while the line after it budgets 300 s for
+that same cold build. WP-R00A passes `{ timeout: 300_000 }` to that `page.goto`, so the navigation and the render
+wait share one cold-build deadline.
+
+### D-WP-R00-20 — the app E2E spec corpus drifted from the redesigned interface (P1, OPEN)
+
+After D-WP-R00-18 the suite runs instead of aborting, and **314 of 549** tests pass; 235 still fail and **none**
+of them for an unmocked route. The failures are assertions written against an older interface, not mock gaps:
+
+- `home.spec.ts` (10) expects `[data-component="home-session-row"]` on `/`, but Home now opens the selected
+  project's detail surface ("Project instructions", "Recent chats") and the session rows live only in the
+  sidebar. The same spec still parameterises local, worktree, closed-worktree and unopened-worktree projects
+  although `e0180b51` removed Worktrees from the interface, and expects `#opencode-v2-icon-monitor` /
+  `-outline-worktree` on the session project trigger, which now renders one `folder` glyph.
+- Sprite ids were renamed `opencode-v2-icon-*` → `openbots-v2-icon-*`; WP-R00A updated the three stale
+  expectations it found (`home.spec.ts` ×3, `component-tests/timeline-detail.spec.ts` ×2,
+  `session-timeline-reducer-projection.spec.ts` ×1) but the class recurs elsewhere.
+- The rest are layout, screenshot and selector drift: 61 `element(s) not found`, 40 click timeouts, 30
+  `toBeVisible`, 21 `toHaveText`, 20 `toHaveCount`, 14 `toHaveScreenshot`, spread over `timeline-stream` (20),
+  `new-session` (13), `settings` (12), `session-header` (11), `mobile-timeline-scroll` (11), `session-queue` (10)
+  and others.
+
+A `fixture` change that made `mockStressTimeline` declare a v2 project was measured and **rejected**: it makes the
+sidebar group correctly but switches every stress-timeline spec into project mode and takes unrelated suites down
+with it (105 failures at 292 tests). Restoring the previous fixture left the failure count unchanged (101 at 290),
+which is how this class was shown to be pre-existing rather than caused by the mock work.
+
+Closing it needs a dedicated spec-refresh package that rewrites the expectations against the current Home, sidebar
+and icon set, then re-baselines the screenshot assertions on a reference host. It is not a mock defect and must
+not be papered over by deleting or `skip`ping the failing tests.
+
+### D-WP-R00-21 — the Storybook component groups outran the one preview server (P1, FIXED in WP-R00A)
+
+`packages/storybook/playwright/config.ts` left `workers` at Playwright's default (half the logical cores, six on
+this 12-core host) while every worker page loads the whole preview bundle from the single Storybook dev server
+that the same config starts, and that server compiles the module graph on demand. Pages therefore either kept an
+empty `#storybook-root` (`Received: hidden` after 49 polls and 30 s) or rendered before their styles module had
+applied (`toHaveCSS` reading `0px` where the stylesheet sets `16px`), and teardown then exceeded the 60 s test
+timeout (`browserContext.close: Test ended`).
+
+Evidence that pinned the cause to contention rather than to the components:
+
+| Run | Scope | Workers | Result |
+| --- | --- | --- | --- |
+| `assistant-card-borders.spec.ts` alone | 3 tests | 1 | **3 passed / 0 failed** (20.2 s) |
+| `assistant-card-borders`, `timeline-detail`, `websearch`, `session-question-dock` | 30 tests | 6 | 10 passed / **20 failed** (3.1 m) |
+| the same four specs | 30 tests | 3 | 19 passed / **11 failed** (3.4 m) |
+| `app test:components` | 172 tests | 6 (default) | 106 passed / **66 failed** (19.7 m) |
+| `app test:components` | 172 tests | 3 | **148 passed / 24 failed** (7.6 m) |
+| `session-ui test:components` | 154 tests | 6 (default) | 110 passed / **44 failed** (15.5 m) |
+| `session-ui test:components` | 154 tests | 3 | **153 passed / 1 failed** (4.0 m) |
+
+The fix caps the pages one preview server feeds (`PLAYWRIGHT_STORYBOOK_WORKERS`, default 3, still 2 on CI) and
+leaves every assertion, timeout and mock as it was. After it the `#storybook-root` class disappears from both logs
+(`Received: hidden` 46 → 0 in `app`, 42 → 0 in `session-ui`) and both suites finish faster, because the failures
+were spending their deadlines instead of rendering.
+
+### D-WP-R00-22 — the component spec corpus drifted from the redesigned components (P1, OPEN)
+
+With D-WP-R00-21 fixed, the remaining component failures are assertions against older components, not
+infrastructure. `component-tests/timeline-detail.spec.ts` (10) clicks
+`getByRole("button", { name: "Advanced", exact: true })` while the redesigned accordion names itself
+`Advanced Checkpoint & Diff Engine Parameters` (`packages/app/src/settings/timeline-detail.tsx:180`), and it
+measures `margin-top: 16px` on `.timeline-scale`, which `timeline-detail.css` no longer sets.
+`inline-permission-card.spec.ts` (4) expects the heading "Permission Required" where the card now renders
+"Terminal execution". The rest are geometry and copy assertions in `chat-surface` (2), `composer` (2),
+`websearch`, `chat-layout`, `button-foundation`, `dialog-foundation` and `chatgpt-connected-dialog`.
+`packages/session-ui` is down to one: `markdown.spec.ts` pins inline-code height to `18px` and this host renders
+`17px`.
+
+This is the same spec-refresh package D-WP-R00-20 names, applied to the component corpus: rewrite the
+expectations against the current components and re-baseline the geometry on a reference host. Skipping or
+relaxing the assertions would hide the drift rather than close it.
 
 ### Closed by this reconciliation
 
