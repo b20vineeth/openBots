@@ -24,10 +24,10 @@ const allowed: Readonly<Record<TaskPlan.Status, readonly TaskPlan.Status[]>> = {
   running: ["completed", "failed", "cancelled", "paused", "waiting_for_approval", "interrupted"],
   paused: ["ready", "waiting", "running", "waiting_for_approval", "cancelled", "interrupted"],
   completed: [],
-  failed: [],
+  failed: ["ready"],
   cancelled: [],
   skipped: [],
-  interrupted: [],
+  interrupted: ["ready"],
 }
 
 const statuses = Object.keys(allowed) as TaskPlan.Status[]
@@ -49,9 +49,18 @@ describe("TaskPlan unified status model", () => {
     for (const status of statuses) expect(TaskPlan.canTransition(status, status)).toBe(true)
   })
 
-  test("settled work never moves again", () => {
+  test("settled work only moves again through the documented retry reopen", () => {
     for (const settled of TaskPlan.Terminal) {
-      for (const status of statuses) expect(TaskPlan.canTransition(settled, status)).toBe(status === settled)
+      for (const status of statuses) {
+        // A person's retry is the only way out of a settled status: it reopens a failed or
+        // interrupted attempt as ready, and never turns finished work into a success.
+        const reopened = status === "ready" && (settled === "failed" || settled === "interrupted")
+        expect([settled, status, TaskPlan.canTransition(settled, status)]).toEqual([
+          settled,
+          status,
+          status === settled || reopened,
+        ])
+      }
     }
   })
 

@@ -167,7 +167,10 @@ export const Issue = Schema.Struct({
 }).annotate({ identifier: "TaskPlan.Issue" })
 export type Issue = typeof Issue.Type
 
-/** Statuses a task never leaves. */
+/**
+ * Statuses a task has settled in. A settled task never re-enters work on its own; the only way out
+ * is the explicit retry reopen below, which returns a failed or interrupted task to `ready`.
+ */
 export const Terminal: ReadonlySet<Status> = new Set(["completed", "failed", "cancelled", "skipped", "interrupted"])
 
 /**
