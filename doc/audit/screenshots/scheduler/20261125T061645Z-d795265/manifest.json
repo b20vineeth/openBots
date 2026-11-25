@@ -1,0 +1,17 @@
+[
+  {
+    "testCaseID": "a one-time schedule is claimed and executed by the server ticker",
+    "executionID": "0c763654641d7f9e8f11-520cce9d02d02ea62c61",
+    "commit": "d795265296e0956847202dbc4a2e127a38d66c23",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-25T06:19:32.729Z",
+    "outcome": "failed",
+    "feature": "scheduler",
+    "testRunID": "20261125T061645Z-d795265",
+    "file": "doc/audit/screenshots/scheduler/20261125T061645Z-d795265/a-one-time-schedule-is-claimed-and-executed-by-the-server-ticker--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('[data-slot=\"titlebar-v2\"]')\nExpected: visible\nTimeout: 120000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 120000ms\n  - waiting for locator('[data-slot=\"titlebar-v2\"]')\n"
+  }
+]

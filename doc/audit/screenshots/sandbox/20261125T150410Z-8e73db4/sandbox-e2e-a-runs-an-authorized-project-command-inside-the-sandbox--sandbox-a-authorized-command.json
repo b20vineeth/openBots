@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SANDBOX-E2E-A runs an authorized project command inside the sandbox",
+  "executionID": "938300ed68fe3b47f7ef-2da187c49b041d8d5caa",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:04:40.646Z",
+  "outcome": "passed",
+  "feature": "sandbox",
+  "testRunID": "20261125T150410Z-8e73db4",
+  "file": "doc/audit/screenshots/sandbox/20261125T150410Z-8e73db4/sandbox-e2e-a-runs-an-authorized-project-command-inside-the-sandbox--sandbox-a-authorized-command.png",
+  "source": "window",
+  "step": "sandbox-a-authorized-command",
+  "phase": "step"
+}

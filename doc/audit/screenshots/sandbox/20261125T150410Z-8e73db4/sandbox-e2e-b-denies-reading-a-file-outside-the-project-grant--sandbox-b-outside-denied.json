@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SANDBOX-E2E-B denies reading a file outside the project grant",
+  "executionID": "938300ed68fe3b47f7ef-fc908e5083d61faf829a",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:04:57.241Z",
+  "outcome": "passed",
+  "feature": "sandbox",
+  "testRunID": "20261125T150410Z-8e73db4",
+  "file": "doc/audit/screenshots/sandbox/20261125T150410Z-8e73db4/sandbox-e2e-b-denies-reading-a-file-outside-the-project-grant--sandbox-b-outside-denied.png",
+  "source": "window",
+  "step": "sandbox-b-outside-denied",
+  "phase": "step"
+}

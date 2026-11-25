@@ -382,14 +382,176 @@ desktop suites already use (`createProjectAt(...) as { id?: string }` behind a `
 explicit throw), and `lint:changed` is now clean. No assertion was weakened: the run-state check still rejects
 `queued`, and the slot/attempt invariants are unchanged.
 
-### D-WP-R00-12 — compiled service smoke cannot discover a created plugin (P1, OPEN — flake suspected)
+### D-WP-R00-12 — compiled service smoke cannot discover a created plugin (P1, FIXED 2026-11-25)
 
-`packages/cli` `script/service-smoke.ts` fails with *"Compiled service did not discover the created plugin"* after
-its retry budget. Observed once, during a run that shared the host with a lint and a test process. Not yet
-attributed to a product defect: it needs an isolated re-run before it is classified. Owner: next baseline pass.
+Not a product defect and not a flake. The smoke wrote its plugin to `<root>/.openbots/plugins/smoke.ts` while
+pointing the fixture's global configuration at `$XDG_CONFIG_HOME/openbots` (`<root>/config/openbots`); a file in
+`<root>/.openbots/plugins` sits in no configuration discovery root, so a healthy service could never list it. A
+probe against one profile per scenario showed the same plugin discovered in 2.2–2.5 s when placed under
+`<root>/config/openbots/plugins`, both before startup and when created while the service ran, which also clears
+plugin reloading of suspicion. `script/service-smoke.ts` now creates the plugin in the discovered directory.
+
+Behind it sat a second, independent defect: the teardown called `fs.rm` with `maxRetries`/`retryDelay`, which this
+runtime ignores, so a directory Windows holds for about ten seconds after the 263 MB service exits failed the whole
+smoke even though no process survived. The removal is now an explicit bounded retry (30 s deadline, 250 ms
+interval) that rethrows when the deadline passes, matching the Electron fixture's profile release. Verified:
+`bun run script/service-smoke.ts` exits 0.
+
+### D-WP-R00-13 — every Electron suite used the stale vendored dev sidecar (P0, FIXED 2026-11-25)
+
+The fixture selected `resources/openbots-cli-dev.exe` whenever the app ran isolated. That binary is a Nov-17 build
+with `openbots_VERSION`/`openbots_CHANNEL` baked in, so it ignored the fixture's `openbots_CHANNEL=local` and
+registered `service-phase-1-verification.json` under the legacy `state/opencode/`, while the fixture waited for
+`openbots/service-local.json` and timed out after 120 s ("Timed out waiting for the background service to start").
+`packages/desktop/e2e/support/backend.ts` now resolves a caller CLI, else `openbots_DESKTOP_CLI_DEV`, else the
+checkout's `packages/cli`, and always passes it to the app, so the vendored binary can no longer be picked. The
+stale artifact itself is still in `resources/`; rebuilding it is a packaging task (D-WP-R00-15 territory), not a
+test fix.
+
+### D-WP-R00-14 — a failed teardown leaked the profile and produced the `EPERM` (P1, FIXED 2026-11-25)
+
+The first pass reported `EPERM` on `removeProfile` as the scheduler failure. It was a symptom: `stopApplication`
+threw first, so the service was never stopped and the still-locked profile could not be removed. `close()` now
+stops a service it started even when `stopApplication` throws (rethrowing the error afterwards) and `dispose()`
+releases the profile in a `finally`. The scheduler suite then passed 2/2 and reported `stopped=true
+portReleased=true`.
+
+### D-WP-R00-15 — packaged CLI build graph contains a Drive-only rendering input (P1, OPEN)
+
+`bun run script/verify-artifact.ts packages\cli\dist\cli-windows-x64` fails with *"Build graph contains Drive-only
+rendering input: …/packages/simulation/src/frontend/png.…"*. The packaged CLI must not embed that module. Pre-existing
+and independent of this pass — it was never measured before because the earlier `verify:local` run stopped at the
+unit-test stage. Needs a build-graph fix in the CLI bundle, not a test change.
+
+### D-WP-R00-16 — test fixtures leave temporary profiles behind (P2, OPEN)
+
+`verify:local` stage 12 lists `openbots-key-*`, `openbots-profile-*`, `openbots-mcp-output-*`, `openbots-preview-*`
+and `openbots-window-state-*` directories created by the run's own tests that outlive it (no processes, directories
+only). `bun run doctor` separately counts 436 stale `%TEMP%\openbots-*` directories from earlier sessions. Hygiene,
+not correctness; the profiles this pass created were removed.
+
+### D-WP-R00-17 — `pwsh` and `rg` are absent from the host (P2, BLOCKED — owner action)
+
+`packages/desktop/scripts/windows-installer.test.ts` requires `pwsh` for `Get-Acl` SDDL and fails with
+`Executable not found in $PATH: "pwsh"`, which keeps `verify:local` stage 5 and the environment doctor red. `rg` is
+absent from `PATH`; the server fetches a managed ripgrep at runtime, so search still works. No PATH, execution-policy
+or security-policy change was made and no dependency was installed: install PowerShell 7 and expose `rg`.
+
+
+### D-WP-R00-18 — the app E2E mock has no route for the namespace-migration status (P0, FIXED in WP-R00A)
+
+`packages/app` `test:e2e:built` failed **548 of 549** tests. The dominant error, in 528 of them, was
+`Error: Unmocked API request: GET /api/experimental/migration/namespace (add it to e2e/utils/mock-server.ts)`: the
+app asks for the previous installation's upgrade state on every start, the mock API did not define
+`namespaceMigration.status`, its 404 was treated as an unmatched route, and the route handler threw so the page
+never reached a usable state. Every downstream assertion in every spec failed as a consequence, which is why the
+suite looked catastrophically broken while the app itself was not.
+
+WP-R00A added, against the real contract in `packages/protocol/src/groups/namespace-migration.ts`:
+
+- `packages/app/e2e/utils/mock-api.ts`: `namespaceMigrationStatus` (`GET /api/experimental/migration/namespace`
+  with the protocol's `directory` query) plus the two routes the suite then uncovered,
+  `sessionDiff` (`GET /api/session/:sessionID/diff`) and `sessionQueue` (`POST /api/session/:sessionID/queue`
+  with `{ held: boolean }`), and the `projectID` query the real `/api/environment/defaults` takes.
+- `packages/app/e2e/utils/mock-server.ts`: a `MockNamespaceMigration` contract, the fresh-installation default
+  (`phase: "none"`, `required: false`, zero counts) with a `namespaceMigration` seed for the `available`,
+  `conflict`, `running`, `completed` and `failed` phases, and handlers for the three new routes. Strict
+  unmocked-request detection is unchanged: an undefined route still answers 501 and throws.
+
+The same change cleared the 46 pre-existing `anti-slop` warnings the files carried (`no-unknown-parameters`,
+`no-unknown-returns`, `no-unsafe-dictionary-type`, `require-safety-comment-for-type-assertion`,
+`no-array-filter-map`, `no-conditional-empty-object-spread`, 24 × `require-readable-spacing`) by naming the
+environment, plugin-preview and migration contracts, removing the type assertions they made unnecessary, and
+replacing the filter/map pair with `flatMap`. `bunx oxlint` on both files: **0 warnings, 0 errors**.
+
+Result: 1 → **314 passed** of 549, with **0** unmocked-request errors (see §D-WP-R00-20 for the remainder).
+
+### D-WP-R00-19 — Storybook component groups time out before the first story loads (P2, FIXED in WP-R00A)
+
+`bun --cwd packages/session-ui test:components` and `bun --cwd packages/app test:components` failed in
+`packages/storybook/playwright/global-setup.ts:21` with `page.goto: Timeout 30000ms exceeded`, although Storybook
+printed `Storybook ready!` and a direct request for `/index.json` and for `iframe.html?id=…` answered 200 in under
+a second on the same host. The navigation itself waits for the cold preview bundle, because the first iframe
+request is what builds it and triggers Vite's dependency optimization, while the line after it budgets 300 s for
+that same cold build. WP-R00A passes `{ timeout: 300_000 }` to that `page.goto`, so the navigation and the render
+wait share one cold-build deadline.
+
+### D-WP-R00-20 — the app E2E spec corpus drifted from the redesigned interface (P1, OPEN)
+
+After D-WP-R00-18 the suite runs instead of aborting, and **314 of 549** tests pass; 235 still fail and **none**
+of them for an unmocked route. The failures are assertions written against an older interface, not mock gaps:
+
+- `home.spec.ts` (10) expects `[data-component="home-session-row"]` on `/`, but Home now opens the selected
+  project's detail surface ("Project instructions", "Recent chats") and the session rows live only in the
+  sidebar. The same spec still parameterises local, worktree, closed-worktree and unopened-worktree projects
+  although `e0180b51` removed Worktrees from the interface, and expects `#opencode-v2-icon-monitor` /
+  `-outline-worktree` on the session project trigger, which now renders one `folder` glyph.
+- Sprite ids were renamed `opencode-v2-icon-*` → `openbots-v2-icon-*`; WP-R00A updated the three stale
+  expectations it found (`home.spec.ts` ×3, `component-tests/timeline-detail.spec.ts` ×2,
+  `session-timeline-reducer-projection.spec.ts` ×1) but the class recurs elsewhere.
+- The rest are layout, screenshot and selector drift: 61 `element(s) not found`, 40 click timeouts, 30
+  `toBeVisible`, 21 `toHaveText`, 20 `toHaveCount`, 14 `toHaveScreenshot`, spread over `timeline-stream` (20),
+  `new-session` (13), `settings` (12), `session-header` (11), `mobile-timeline-scroll` (11), `session-queue` (10)
+  and others.
+
+A `fixture` change that made `mockStressTimeline` declare a v2 project was measured and **rejected**: it makes the
+sidebar group correctly but switches every stress-timeline spec into project mode and takes unrelated suites down
+with it (105 failures at 292 tests). Restoring the previous fixture left the failure count unchanged (101 at 290),
+which is how this class was shown to be pre-existing rather than caused by the mock work.
+
+Closing it needs a dedicated spec-refresh package that rewrites the expectations against the current Home, sidebar
+and icon set, then re-baselines the screenshot assertions on a reference host. It is not a mock defect and must
+not be papered over by deleting or `skip`ping the failing tests.
+
+### D-WP-R00-21 — the Storybook component groups outran the one preview server (P1, FIXED in WP-R00A)
+
+`packages/storybook/playwright/config.ts` left `workers` at Playwright's default (half the logical cores, six on
+this 12-core host) while every worker page loads the whole preview bundle from the single Storybook dev server
+that the same config starts, and that server compiles the module graph on demand. Pages therefore either kept an
+empty `#storybook-root` (`Received: hidden` after 49 polls and 30 s) or rendered before their styles module had
+applied (`toHaveCSS` reading `0px` where the stylesheet sets `16px`), and teardown then exceeded the 60 s test
+timeout (`browserContext.close: Test ended`).
+
+Evidence that pinned the cause to contention rather than to the components:
+
+| Run | Scope | Workers | Result |
+| --- | --- | --- | --- |
+| `assistant-card-borders.spec.ts` alone | 3 tests | 1 | **3 passed / 0 failed** (20.2 s) |
+| `assistant-card-borders`, `timeline-detail`, `websearch`, `session-question-dock` | 30 tests | 6 | 10 passed / **20 failed** (3.1 m) |
+| the same four specs | 30 tests | 3 | 19 passed / **11 failed** (3.4 m) |
+| `app test:components` | 172 tests | 6 (default) | 106 passed / **66 failed** (19.7 m) |
+| `app test:components` | 172 tests | 3 | **148 passed / 24 failed** (7.6 m) |
+| `session-ui test:components` | 154 tests | 6 (default) | 110 passed / **44 failed** (15.5 m) |
+| `session-ui test:components` | 154 tests | 3 | **153 passed / 1 failed** (4.0 m) |
+
+The fix caps the pages one preview server feeds (`PLAYWRIGHT_STORYBOOK_WORKERS`, default 3, still 2 on CI) and
+leaves every assertion, timeout and mock as it was. After it the `#storybook-root` class disappears from both logs
+(`Received: hidden` 46 → 0 in `app`, 42 → 0 in `session-ui`) and both suites finish faster, because the failures
+were spending their deadlines instead of rendering.
+
+### D-WP-R00-22 — the component spec corpus drifted from the redesigned components (P1, OPEN)
+
+With D-WP-R00-21 fixed, the remaining component failures are assertions against older components, not
+infrastructure. `component-tests/timeline-detail.spec.ts` (10) clicks
+`getByRole("button", { name: "Advanced", exact: true })` while the redesigned accordion names itself
+`Advanced Checkpoint & Diff Engine Parameters` (`packages/app/src/settings/timeline-detail.tsx:180`), and it
+measures `margin-top: 16px` on `.timeline-scale`, which `timeline-detail.css` no longer sets.
+`inline-permission-card.spec.ts` (4) expects the heading "Permission Required" where the card now renders
+"Terminal execution". The rest are geometry and copy assertions in `chat-surface` (2), `composer` (2),
+`websearch`, `chat-layout`, `button-foundation`, `dialog-foundation` and `chatgpt-connected-dialog`.
+`packages/session-ui` is down to one: `markdown.spec.ts` pins inline-code height to `18px` and this host renders
+`17px`.
+
+This is the same spec-refresh package D-WP-R00-20 names, applied to the component corpus: rewrite the
+expectations against the current components and re-baseline the geometry on a reference host. Skipping or
+relaxing the assertions would hide the drift rather than close it.
 
 ### Closed by this reconciliation
 
+- **WP-R00 stability closure (2026-11-25)** fixed D-WP-R00-12/13/14, diagnosed D-WP-R00-18/19, and measured every reachable verification stage:
+  `bun run check` 34/34, scheduler E2E 2/2, production Electron suites 29/29 across scheduler, lifecycle, queue,
+  plan, sandbox and browser-app. Remaining reds are D-WP-R00-15 (packaged CLI), D-WP-R00-16 (temp hygiene),
+  D-WP-R00-17 (`pwsh`/`rg`), an unbuilt packaged desktop, and macOS as NOT TESTED.
 - **WP-FIX-09F is delivered on `main`**, not planned: `ca6db891` adds `core/src/session/correction.ts` (bounded
   attempt ledger, stop reasons), `core/src/session/review.ts`, `schema/correction.ts`, `schema/review.ts`,
   `test/correction.test.ts`, `test/review.test.ts` and `test/build-java.test.ts`. The previous audit classified

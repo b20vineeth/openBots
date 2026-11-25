@@ -1,0 +1,14 @@
+{
+  "testCaseID": "keeps the queued prompts, and their order, across a restart",
+  "executionID": "8b19bd16a2f2611b834e-b1227c3a2bbd9251ab46",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:02:41.118Z",
+  "outcome": "passed",
+  "feature": "queue",
+  "testRunID": "20261125T150219Z-8e73db4",
+  "file": "doc/audit/screenshots/queue/20261125T150219Z-8e73db4/keeps-the-queued-prompts-and-their-order-across-a-restart--queue-01-restored-after-restart.png",
+  "source": "window",
+  "step": "queue-01-restored-after-restart",
+  "phase": "step"
+}

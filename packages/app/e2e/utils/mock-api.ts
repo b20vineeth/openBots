@@ -143,7 +143,12 @@ const Group = HttpApiGroup.make("mock")
     }),
   )
   .add(HttpApiEndpoint.get("environmentOptions", "/api/environment/options", { success: Json }))
-  .add(HttpApiEndpoint.get("environmentDefaults", "/api/environment/defaults", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("environmentDefaults", "/api/environment/defaults", {
+      query: Schema.Struct({ projectID: Schema.optional(Schema.String) }),
+      success: Json,
+    }),
+  )
   .add(
     HttpApiEndpoint.post("environmentReveal", "/api/environment/:variableID/reveal", {
       params: { variableID: Schema.String },
@@ -304,6 +309,12 @@ const Group = HttpApiGroup.make("mock")
       success: HttpApiSchema.NoContent,
     }),
   )
+  .add(
+    HttpApiEndpoint.get("namespaceMigrationStatus", "/api/experimental/migration/namespace", {
+      query: Schema.Struct({ directory: Schema.optional(Schema.String) }),
+      success: Json,
+    }),
+  )
   .add(HttpApiEndpoint.get("websearchProviders", "/api/websearch/provider", { success: Json }))
   .add(
     HttpApiEndpoint.get("worktreeList", "/api/worktree", {
@@ -438,6 +449,17 @@ const Group = HttpApiGroup.make("mock")
     }),
   )
   .add(
+    HttpApiEndpoint.get("sessionDiff", "/api/session/:sessionID/diff", {
+      params: SessionParams,
+      query: Schema.Struct({
+        from: Schema.optional(Schema.String),
+        to: Schema.optional(Schema.String),
+        context: Schema.optional(Schema.NumberFromString),
+      }),
+      success: Json,
+    }),
+  )
+  .add(
     HttpApiEndpoint.delete("sessionRemove", "/api/session/:sessionID", {
       params: SessionParams,
       success: NoContent,
@@ -499,6 +521,13 @@ const Group = HttpApiGroup.make("mock")
       params: SessionParams,
       payload: JsonPayload,
       success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post("sessionQueue", "/api/session/:sessionID/queue", {
+      params: SessionParams,
+      payload: Schema.Struct({ held: Schema.Boolean }),
+      success: NoContent,
     }),
   )
   .add(

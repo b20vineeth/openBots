@@ -1,0 +1,14 @@
+{
+  "testCaseID": "associates a plan with the queued complex request, not the simple one",
+  "executionID": "8b19bd16a2f2611b834e-257d11b86675041e3445",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:03:05.745Z",
+  "outcome": "passed",
+  "feature": "queue",
+  "testRunID": "20261125T150219Z-8e73db4",
+  "file": "doc/audit/screenshots/queue/20261125T150219Z-8e73db4/associates-a-plan-with-the-queued-complex-request-not-the-simple-one--queue-06-queued-request-plan.png",
+  "source": "window",
+  "step": "queue-06-queued-request-plan",
+  "phase": "step"
+}

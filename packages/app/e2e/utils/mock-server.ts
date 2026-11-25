@@ -37,6 +37,56 @@ export type MockSession = { id: string; projectV2ID?: string } & Record<string, 
 
 export type MockMcpStatus = { status: string; error?: string }
 
+// One environment-variable row the settings page lists; `value` is null for a secret, which only `reveal` answers.
+export type MockEnvironmentVariable = {
+  id: string
+  key: string
+  type: string
+  description?: string
+  isSecret: boolean
+  scope: "global" | "project"
+  projectID?: string
+  profile: string
+  integration?: string
+  value: string | null
+  hasValue: boolean
+  time: { created: number; updated: number }
+}
+
+// What `/api/plugin/preview` answers for a local folder or an npm package.
+export type MockPluginPreview = {
+  name: string
+  version: string
+  publisher: string
+  source: { type: "local"; path: string } | { type: "package"; target: string; version: string }
+  target: string
+  permissions: string[]
+  warning: string
+}
+
+/**
+ * `GET /api/experimental/migration/namespace`: whether a previous OpenCode installation still holds data the
+ * canonical tree does not. `counts` decides which categories the restore offer lists.
+ */
+export type MockNamespaceMigration = {
+  phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
+  required: boolean
+  legacy: { config: boolean; data: boolean }
+  counts: { config: number; skills: number; plans: number; databases: number; projects: number }
+  copies: { kind: string; from: string; to: string }[]
+  conflicts: { kind?: string; from: string; to: string; reason: string }[]
+}
+
+// A fresh installation: nothing legacy to copy, so the startup gate opens no dialog.
+const freshInstallation: MockNamespaceMigration = {
+  phase: "none",
+  required: false,
+  legacy: { config: false, data: false },
+  counts: { config: 0, skills: 0, plans: 0, databases: 0, projects: 0 },
+  copies: [],
+  conflicts: [],
+}
+
 export type MockFileContent =
   | string
   | { type?: string; content: string; encoding?: string; mimeType?: string }
@@ -72,6 +122,8 @@ export interface MockServerConfig {
   // Replaces the `/api/project-v2` inventory (the project-first sidebar's projects), which defaults to none.
   // Creates, updates, and archives mutate a configured array in place.
   projectV2s?: Resolvable<unknown[]>
+  // File diffs the session's changes panel lists (`GET /api/session/:sessionID/diff`). None by default.
+  sessionDiff?: Resolvable<Schema.Json[]>
   sessions: MockSession[]
   pageMessages: (
     sessionId: string,
@@ -120,15 +172,15 @@ export interface MockServerConfig {
   onIntegrationOAuthStatus?: (attemptID: string) => "pending" | "complete"
   plugins?: Resolvable<unknown[]>
   // Plugin management. Preview defaults to metadata derived from the requested source; hooks record mutations.
-  onPluginPreview?: (input: unknown) => unknown
-  onPluginInstall?: (input: unknown) => void
-  onPluginRemove?: (input: unknown) => void
-  onPluginEnabled?: (input: unknown) => void
-  onPluginConfigure?: (input: unknown) => void
+  onPluginPreview?: (input: Schema.JsonObject) => MockPluginPreview
+  onPluginInstall?: (input: Schema.JsonObject) => void
+  onPluginRemove?: (input: Schema.JsonObject) => void
+  onPluginEnabled?: (input: Schema.JsonObject) => void
+  onPluginConfigure?: (input: Schema.JsonObject) => void
   skills?: Resolvable<unknown[]>
   // Records `POST /api/skill/create`; the fixture list is unchanged, so a caller that wants the new row
   // in the list answers the next listing itself.
-  onSkillCreate?: (body: unknown) => void
+  onSkillCreate?: (body: Schema.JsonObject) => void
   // Served by `/api/provider/health`; one entry per provider with `status`, `verified`, `message`, `checkedAt`.
   providerHealth?: Resolvable<unknown[]>
   // Delays the health answer, so a scenario can prove the page renders before health arrives.
@@ -137,7 +189,7 @@ export interface MockServerConfig {
   cli?: Resolvable<unknown[]>
   // Environment variables served by `/api/environment*`. A seed's `plain` is its revealable value, so a scenario can
   // assert a revealed secret without the fixture carrying it in `value`; creates, updates, and deletes mutate this list.
-  environment?: Resolvable<unknown[]>
+  environment?: Resolvable<Schema.Json[]>
   // Replaces the `/api/worktree` inventory, which defaults to the directory plus project sandboxes.
   worktrees?: Resolvable<unknown[]>
   // Without them, creating or removing a worktree answers 501 MockUnsupported. `onWorktreeCreate` may hold the request
@@ -180,6 +232,11 @@ export interface MockServerConfig {
   password?: Resolvable<string>
   // Serves GET /auth/connect/:code: `code` redeems once for `token` (send it as the password); others answer 401.
   pairing?: { code: string; token: string }
+  /**
+   * `GET /api/experimental/migration/namespace`. Defaults to a fresh installation, where the startup gate opens
+   * no dialog; seed `available` or `conflict` to exercise the restore offer.
+   */
+  namespaceMigration?: Resolvable<MockNamespaceMigration>
 }
 
 export type MockPtyInfo = {
@@ -406,6 +463,7 @@ export async function mockOpenCodeServer(page: Page, config: MockServerConfig) {
     const password = config.password === undefined ? undefined : resolve(config.password)
 
     const authorization = await route.request().headerValue("authorization")
+
     const accepted =
       password === undefined || authorization === `Basic ${btoa(`openbots:${password}`)}`
 
@@ -766,6 +824,7 @@ function mockHandlers(
   // Each run starts from the scenario's policy and then stores what the settings page saves. A project
   // with no stored policy reports the default `ask` mode at revision 1, like the server.
   const approvals = new Map<string, unknown>()
+
   const approvalPolicy = (projectID: string) => {
     const stored = approvals.get(projectID) ?? resolve(config.approval ?? {})
     const value = Predicate.isObject(stored) ? stored : {}
@@ -776,6 +835,7 @@ function mockHandlers(
       revision: Predicate.isNumber(value.revision) ? value.revision : 1,
     }
   }
+
   const delay = config.messageDelay === undefined ? Effect.void : Effect.sleep(Duration.millis(config.messageDelay))
   const configEntries = config.configEntries ?? []
 
@@ -799,7 +859,7 @@ function mockHandlers(
     )
 
   // Environment variables live for the server's lifetime, like the vault rows behind the real endpoints.
-  const environmentVariables = new Map<string, Record<string, unknown>>()
+  const environmentVariables = new Map<string, MockEnvironmentVariable>()
   const environmentValues = new Map<string, string>()
   const environmentSequence = { count: 0 }
   const secretTypes = new Set(["password", "api_key", "token", "secret"])
@@ -811,7 +871,7 @@ function mockHandlers(
     return `envv_mock_${environmentSequence.count}`
   }
 
-  const seedEnvironment = (item: unknown) => {
+  const seedEnvironment = (item: Schema.JsonObject) => {
     if (!Predicate.isObject(item)) return
     const id = Predicate.isString(item.id) ? item.id : nextEnvironmentID()
     const type = Predicate.isString(item.type) ? item.type : "text"
@@ -837,8 +897,8 @@ function mockHandlers(
   }
 
   // A create merges its payload over nothing; an update over the stored entry, treating null as "clear this field".
-  const environmentEntry = (id: string, payload: Record<string, unknown>, existing?: Record<string, unknown>) => {
-    const type = (Predicate.isString(payload.type) ? payload.type : (existing?.type as string)) ?? "text"
+  const environmentEntry = (id: string, payload: Schema.JsonObject, existing?: MockEnvironmentVariable) => {
+    const type = (Predicate.isString(payload.type) ? payload.type : existing?.type) ?? "text"
     const value = Predicate.isString(payload.value) ? payload.value : undefined
 
     if (value !== undefined) environmentValues.set(id, value)
@@ -846,45 +906,51 @@ function mockHandlers(
 
     return {
       id,
-      key: (Predicate.isString(payload.key) ? payload.key : (existing?.key as string)) ?? "VARIABLE",
+      key: (Predicate.isString(payload.key) ? payload.key : existing?.key) ?? "VARIABLE",
       type,
       description:
         payload.description === null
           ? undefined
-          : (Predicate.isString(payload.description) ? payload.description : (existing?.description as string)),
+          : (Predicate.isString(payload.description) ? payload.description : existing?.description),
       isSecret: secretTypes.has(type),
       scope:
         payload.scope === "project" || payload.scope === "global"
           ? payload.scope
-          : ((existing?.scope as string) ?? "global"),
+          : (existing?.scope ?? "global"),
       projectID:
         payload.projectID === null
           ? undefined
-          : (Predicate.isString(payload.projectID) ? payload.projectID : (existing?.projectID as string)),
-      profile: (Predicate.isString(payload.profile) ? payload.profile : (existing?.profile as string)) ?? "default",
+          : (Predicate.isString(payload.projectID) ? payload.projectID : existing?.projectID),
+      profile: (Predicate.isString(payload.profile) ? payload.profile : existing?.profile) ?? "default",
       integration:
         payload.integration === null
           ? undefined
           : (Predicate.isString(payload.integration)
               ? payload.integration
-              : (existing?.integration as string)),
+              : existing?.integration),
       value: secretTypes.has(type) ? null : plain,
       hasValue: plain.length > 0,
-      time: { created: (existing?.time as { created: number })?.created ?? Date.now(), updated: Date.now() },
+      time: { created: existing?.time.created ?? Date.now(), updated: Date.now() },
     }
   }
 
   const missingEnvironment = (variableID: string) =>
     new MockNotFound({ message: `Environment variable not found: ${variableID}` })
 
-  for (const item of config.environment ? resolve(config.environment) : []) seedEnvironment(item)
+  for (const item of config.environment ? resolve(config.environment) : []) {
+    const seed = Option.getOrUndefined(decodeJsonObject(item))
+
+    if (seed) seedEnvironment(seed)
+  }
 
   // Configured servers plus definitions written through this dialog; a saved definition wins over a configured one.
   const mcpServers = (directory: string) => {
-    const saved = [...state.mcpSaved.entries()]
-      .filter(([key]) => key.startsWith(`${directory}\n`))
-      .map(([, server]) => server)
+    const saved = [...state.mcpSaved.entries()].flatMap(([key, server]) =>
+      key.startsWith(`${directory}\n`) ? [server] : [],
+    )
+
     const savedNames = new Set(saved.map((server) => server.name))
+
     const configured = (Predicate.isFunction(config.mcp) ? config.mcp(directory) : (config.mcp ?? [])).filter(
       (server) => !Predicate.isObject(server) || !savedNames.has(String(server.name)),
     )
@@ -987,6 +1053,7 @@ function mockHandlers(
             title: config.createdSessionTitle ?? fields?.title ?? "New session",
             parentID: fields?.parentID,
           }
+
           config.sessions.push(fixture)
 
           return HttpServerResponse.jsonUnsafe({ data: currentSession(fixture, config.directory) })
@@ -1017,21 +1084,30 @@ function mockHandlers(
             ],
           }),
         cliList: () => Effect.sync(() => ({ data: resolve(config.cli ?? []) })),
+        // Read-only on startup: the app only opens the restore offer for a phase that needs attention.
+        namespaceMigrationStatus: () => Effect.succeed(resolve(config.namespaceMigration ?? freshInstallation)),
         environmentList: (ctx) =>
           Effect.sync(() => {
             const query = ctx.query
             const page = Math.max(1, Number(query.page ?? "1") || 1)
             const pageSize = Math.max(1, Number(query.pageSize ?? "25") || 25)
+
             const items = [...environmentVariables.values()]
               .filter((item) => {
                 const key = String(item.key).toLowerCase()
 
                 if (query.search && !key.includes(query.search.toLowerCase())) return false
+
                 if (query.type && item.type !== query.type) return false
+
                 if (query.filter === "secret" && !item.isSecret) return false
+
                 if (query.filter === "nonsecret" && item.isSecret) return false
+
                 if ((query.filter === "global" || query.filter === "project") && item.scope !== query.filter) return false
+
                 if (query.profile && item.profile !== query.profile) return false
+
                 if (query.integration && item.integration !== query.integration) return false
 
                 return true
@@ -1183,24 +1259,46 @@ function mockHandlers(
           })),
         skill: () => Effect.sync(() => ({ location: location(config), data: resolve(config.skills ?? []) })),
         skillCreate: (ctx) =>
-          Effect.sync(() => config.onSkillCreate?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+          Effect.sync(() => {
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+
+            config.onSkillCreate?.(payload)
+          }).pipe(Effect.andThen(noContent)),
         plugin: () => Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
         pluginCheck: () =>
           Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
         pluginUpdate: () => noContent,
         pluginPreview: (ctx) =>
           Effect.sync(() => {
-            const preview = config.onPluginPreview?.(ctx.payload) ?? previewPlugin(ctx.payload)
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+            const preview = config.onPluginPreview?.(payload) ?? previewPlugin(payload)
+
             return { location: location(config), data: preview }
           }),
         pluginInstall: (ctx) =>
-          Effect.sync(() => config.onPluginInstall?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+          Effect.sync(() => {
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+
+            config.onPluginInstall?.(payload)
+          }).pipe(Effect.andThen(noContent)),
         pluginRemove: (ctx) =>
-          Effect.sync(() => config.onPluginRemove?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+          Effect.sync(() => {
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+
+            config.onPluginRemove?.(payload)
+          }).pipe(Effect.andThen(noContent)),
         pluginEnabled: (ctx) =>
-          Effect.sync(() => config.onPluginEnabled?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+          Effect.sync(() => {
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+
+            config.onPluginEnabled?.(payload)
+          }).pipe(Effect.andThen(noContent)),
         pluginConfigure: (ctx) =>
-          Effect.sync(() => config.onPluginConfigure?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+          Effect.sync(() => {
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+
+            config.onPluginConfigure?.(payload)
+          }).pipe(Effect.andThen(noContent)),
         mcp: (ctx) =>
           Effect.sync(() => {
             const directory = requestDirectory(config, ctx.request)
@@ -1263,14 +1361,17 @@ function mockHandlers(
           Effect.sync(() => {
             if (!Array.isArray(config.projectV2s)) config.projectV2s = []
             const now = Date.now()
+            const payload = Predicate.isObject(ctx.payload) ? ctx.payload : {}
+
             const created = {
               name: "New Project",
               roots: [],
               defaultRoot: null,
               isPinned: false,
               time: { created: now, updated: now, active: now },
-              ...(Predicate.isObject(ctx.payload) ? ctx.payload : {}),
+              ...payload,
             }
+
             config.projectV2s.push(created)
 
             return created
@@ -1310,11 +1411,13 @@ function mockHandlers(
               return Effect.fail(new MockConflict({ message: "The project policy changed before the save" }))
 
             config.onApprovalUpdate?.({ projectID: ctx.params.projectID, body })
+
             const stored = {
               mode: Predicate.isString(body.mode) ? body.mode : policy.mode,
               categories: Predicate.isObject(body.categories) ? body.categories : policy.categories,
               revision: policy.revision + 1,
             }
+
             approvals.set(ctx.params.projectID, stored)
 
             return Effect.succeed(stored)
@@ -1610,6 +1713,9 @@ function mockHandlers(
               data: session.projectV2ID === undefined ? info : { ...info, projectV2ID: session.projectV2ID },
             })
           }),
+        sessionDiff: () => Effect.succeed({ data: resolve(config.sessionDiff ?? []) }),
+        // A queue hold is durable server state; the mock accepts the write and the page reflects it.
+        sessionQueue: () => noContent,
         sessionRemove: () => noContent,
         sessionShell: () => noContent,
         sessionForm: (ctx) =>
@@ -1687,17 +1793,21 @@ function mockHandlers(
         sessionInboxReorder: (ctx) =>
           Effect.suspend(() => {
             const sessionID = ctx.params.sessionID
+
             const inbox = () =>
               resolve(config.inbox ?? []).filter((row) => Predicate.isObject(row) && row.sessionID === sessionID)
+
             const queued = inbox().flatMap((row) =>
               Predicate.isObject(row) && row.type === "user" && row.delivery === "queue" && Predicate.isString(row.id)
                 ? [row.id]
                 : [],
             )
+
             const ids = [...ctx.payload.ids]
             const conflict = (message: string) => Effect.fail(new MockConflict({ message }))
 
             if (new Set(ids).size !== ids.length) return conflict("Duplicate inbox IDs")
+
             if (queued.length !== ids.length || !queued.every((id) => ids.includes(id)))
               return conflict("The queued prompts changed before the reorder")
 
@@ -1837,12 +1947,12 @@ function mockHandlers(
 }
 
 // The requested workspace (directory) inside the configured project.
-function previewPlugin(input: unknown) {
-  const payload = Predicate.isObject(input) ? input : {}
+function previewPlugin(payload: Schema.JsonObject): MockPluginPreview {
   const source = Predicate.isObject(payload.source) ? payload.source : {}
 
   if (source.type === "local" && Predicate.isString(source.path)) {
     const name = source.path.split(/[\\/]/).filter(Boolean).at(-1) ?? source.path
+
     return {
       name,
       version: "1.0.0",
@@ -1858,6 +1968,7 @@ function previewPlugin(input: unknown) {
     const spec = source.package
     const segment = spec.split("/").filter(Boolean).at(-1) ?? spec
     const [name, version] = segment.startsWith("@") ? [spec, "1.0.0"] : segment.split("@")
+
     return {
       name,
       version: version || "1.0.0",

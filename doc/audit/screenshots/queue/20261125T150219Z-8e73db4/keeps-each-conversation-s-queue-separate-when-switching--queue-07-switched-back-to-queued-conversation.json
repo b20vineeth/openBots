@@ -1,0 +1,14 @@
+{
+  "testCaseID": "keeps each conversation's queue separate when switching",
+  "executionID": "8b19bd16a2f2611b834e-af5a62e7a82a8d53da51",
+  "commit": "8e73db49e20d8254d99bcfbe72b0445c852f05b3",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-25T15:03:09.042Z",
+  "outcome": "passed",
+  "feature": "queue",
+  "testRunID": "20261125T150219Z-8e73db4",
+  "file": "doc/audit/screenshots/queue/20261125T150219Z-8e73db4/keeps-each-conversation-s-queue-separate-when-switching--queue-07-switched-back-to-queued-conversation.png",
+  "source": "window",
+  "step": "queue-07-switched-back-to-queued-conversation",
+  "phase": "step"
+}

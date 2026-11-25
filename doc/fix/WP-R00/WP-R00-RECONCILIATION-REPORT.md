@@ -272,22 +272,32 @@ deferral.
 
 Full commands, logs and verdicts: `doc/fix/WP-R00/WP-R00-VERIFICATION.md`.
 
+Re-measured by the 2026-11-25 stability closure on `origin/main@8e73db49`; full detail in
+`doc/fix/WP-R00/WP-R00-VERIFICATION.md`.
+
 | Check | Verdict |
 |---|---|
-| `bun run check` (root) | **PASSED** — exit 0, 34/34 tasks, **0 cached**, 1m12.8s |
-| `bun run doctor` | **FAILED** — 13 pass / 3 warn / 2 fail (`pwsh`, `rg` missing on PATH) |
-| `bun run verify:local --all --concurrency=1` | **INCOMPLETE** — stages 1–9 recorded, stopped in stage 10 |
+| `bun run check` (root) | **PASSED** — exit 0, 34/34 tasks |
+| `bun run doctor` | **FAILED** — 12 pass / 4 warn / 2 fail (`pwsh`, `rg` missing on PATH) |
+| `bun run verify:local --all --concurrency=1` | **FAILED, 8 stages red** — all environmental or pre-existing; see the verification report §8 for the stage table |
 | Desktop production build (`electron-vite build`) | **PASSED** |
 | Desktop unit suite | 365 pass / 2 unique failures (1 environmental, 1 stale assertion now fixed) |
-| Compiled service smoke | FAILED — plugin-discovery wait; open item `D-WP-R00-12` |
-| App E2E stage | FAILED wholesale (≈1,208 failed attempts / 549 tests) on a host with 1.9 GiB free and 20 residual browser processes — reported as incomplete, not as a regression |
-| Scheduler production E2E (`packages/desktop/e2e/scheduler/`) | NOT TESTED — interrupted before `beforeAll` completed |
-| `lint:changed` on the touched files | **PASSED** — 0 problems after the rewrite |
+| Compiled service smoke | **PASSED** after fixing `D-WP-R00-12`: the plugin now lands in a discovery root, and the teardown retries the Windows handle release |
+| Production Electron suites (scheduler, lifecycle, queue, plan, sandbox, browser-app) | **PASSED — 29/29**, re-confirmed on the WP-R00A branch |
+| Scheduler production E2E (`packages/desktop/e2e/scheduler/`) | **PASSED — 2/2 in 32.9 s**, `stopped=true portReleased=true` |
+| App E2E stage | **FAILED — stale `e2e/utils/serve.ts` held port 3000**; re-run after freeing the port, result recorded in the verification report §9 |
+| Application E2E after WP-R00A | **314 passed / 235 failed of 549, 0 unmocked requests** — D-WP-R00-18 is closed; the remainder is D-WP-R00-20 spec drift |
+| Component suites after WP-R00A | **session-ui 153 passed / 1 failed**, **app 148 passed / 24 failed** once D-WP-R00-21 capped the preview workers; the remainder is D-WP-R00-22 spec drift |
+| `lint:changed` on the WP-R00A files | **PASSED** — 0 problems in 7 changed files |
+| `bun run check` on the WP-R00A branch | **PASSED** — exit 0, 34/34 tasks including the app and desktop typechecks |
+| Packaged CLI artifact | **FAILED** — `D-WP-R00-15`, a Drive-only rendering input in the CLI build graph |
+| Packaged desktop | **BLOCKED** — no `win-unpacked` build on this host |
+| `lint:changed` on the touched files | **PASSED** — 0 problems |
 | macOS | **NOT TESTED — BLOCKED** (no host) |
 | GitHub Actions | **BLOCKED** — account billing; no job starts |
 
-The one result that changed materially from the previous audit is the root check: it now ran with an empty turbo
-cache, so 34/34 reflects executed work rather than replayed results.
+The two results that changed materially are the scheduler suite, which now passes end to end, and the compiled
+service smoke, whose failure was a test-path defect rather than a product fault.
 
 ## 10. Revised execution sequence
 
@@ -332,8 +342,10 @@ registered worktrees are live development state and were left untouched. Nothing
 
 | Item | Value |
 |---|---|
-| Branch | `fix/OB-repository-baseline-reconciliation` |
-| Base | `origin/main@22f00cec` |
+| Reconciliation branch (merged) | `fix/OB-repository-baseline-reconciliation` → PR #196, merged in `8e73db49` |
+| Reconciliation base | `origin/main@22f00cec` |
 | Recovered implementation commit | `d7952652` — `test(scheduler): verify scheduled execution in the production app` |
+| Stability-closure branch | `fix/OB-wp-r00-stability-closure`, based on `origin/main@8e73db49` |
+| Application-regression branch | `fix/OB-wp-r00a-app-e2e-closure`, based on `origin/main@8e73db49`; pushed with its PR URL recorded in the final WP-R00A report |
 | No force-push, no reset, no clean, no worktree removal, no branch deletion | confirmed |
 | Untouched | `doc/fix/drive-lifecycle/test-evidence.json` (pre-existing modification), all 97 worktrees, all audit evidence |

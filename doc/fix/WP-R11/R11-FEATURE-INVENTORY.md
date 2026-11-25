@@ -1,8 +1,10 @@
 # WP-R11 — consolidated feature inventory
 
-Baseline: `origin/main@22f00cecee39cfde0a437b2bbf540bd4135f8cd8` (reconciled in WP-R00; previously `9c1add58`).
-Integration branch: `fix/OB-repository-baseline-reconciliation`.
+Baseline: `origin/main@8e73db49` (PR #196 merged; WP-R00 reconciled `22f00cec` and `9c1add58` below it).
+Integration branch: `fix/OB-wp-r00-stability-closure` (stability closure, 2026-11-25).
 Platform: Windows 11 x64. macOS: **BLOCKED** (no host).
+Production Electron evidence for the 2026-11-25 rows: 29/29 across scheduler, lifecycle, queue, plan, sandbox and
+browser-app suites; see `doc/fix/WP-R00/WP-R00-VERIFICATION.md`.
 Historical note: the `9c1add58` rows below were produced before PRs #187–#195 landed. Where WP-R00 re-measured a
 row, the newer result replaces the older text and the reconciliation report carries the delta
 (`doc/fix/WP-R00/WP-R00-RECONCILIATION-REPORT.md`).
@@ -15,7 +17,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 
 | # | Feature area | Priority | Implementation | Integration | Windows | macOS | Final status |
 |---|---|---|---|---|---|---|---|
-| 1 | Application Startup | P0 | Main + R11 | Yes | Lifecycle 2/2 | BLOCKED | VERIFIED (Windows production) |
+| 1 | Application Startup | P0 | Main + R11 | Yes | Lifecycle 2/2, scheduler 2/2 (titlebar after service elect, 2026-11-25) | BLOCKED | VERIFIED (Windows production) |
 | 2 | Project Management | P0 | Main | Yes | Create/open/switch in E2E | BLOCKED | PARTIAL |
 | 3 | Workspace Security | P0 | Main | Yes | Folder-required dialog; no traversal suite | BLOCKED | PARTIAL |
 | 4 | Chat Management | P0 | Main | Yes | Quote suite; long-chat not measured | BLOCKED | PARTIAL |
@@ -63,7 +65,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 46 | Mermaid | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 47 | Apache ECharts | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 48 | Onboarding | P0 | Main | Yes | Not re-run in this pass | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
-| 49 | Security Sandbox (OB-40) | P0 | Main; re-measured 2026-11-25 | Yes | Launcher present; AppContainer bundle-isolation test passes (Windows). macOS driver unverified | BLOCKED | PARTIAL (Windows only) |
+| 49 | Security Sandbox (OB-40) | P0 | Main; re-measured 2026-11-25 | Yes | Launcher present; AppContainer bundle-isolation test passes and the production sandbox suite is 5/5 (Windows). macOS driver unverified | BLOCKED | PARTIAL (Windows only) |
 | 50 | Application Reliability | P0 | Main + PR #176 | Yes | Lifecycle crash/quit only | BLOCKED | PARTIAL |
 | 51 | Performance | P0 | Main | Yes | No benchmark suite run | BLOCKED | NOT MEASURED |
 | 52 | Storage Management | P0 | Main | Yes | Audit measured; cleanup not added | BLOCKED | PARTIAL |
@@ -72,7 +74,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 55 | OCR | P1 | None | No | — | — | NOT IMPLEMENTED |
 | 56 | Voice Interaction | P1 | Partial surfaces | Yes | Not exercised | BLOCKED | DEFERRED |
 | 57 | Agent Task Replay | P1 | Partial | Yes | Not exercised | BLOCKED | DEFERRED |
-| 58 | Production Electron E2E | P0 | This pass | Yes | 5 suites green, quote fails | BLOCKED | PARTIAL |
+| 58 | Production Electron E2E | P0 | This pass | Yes | 6 suites green — 29/29 (scheduler 2, lifecycle 2, queue 6, plan 10, sandbox 5, browser-app 4); quote fails | BLOCKED | PARTIAL |
 
 ## Source and evidence references
 
@@ -82,6 +84,10 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 - File Activity: `packages/desktop/e2e/file-activity/` — 5/5.
 - Browser automation, popups and screenshots: `packages/desktop/e2e/browser-app/` — 4/4.
 - Quote/navigation: `packages/desktop/e2e/quote/` — 9 pass, 1 fail, 5 did not run.
+- Application E2E: `packages/app/e2e/` — 314 pass / 235 fail of 549 with 0 unmocked requests (WP-R00A); the
+  remainder is expectation drift against the redesigned interface, not missing coverage.
+- Component suites: `packages/app/component-tests/` — 148/24; `packages/session-ui/component-tests/` — 153/1.
+  Both are only meaningful with the preview-worker cap from D-WP-R00-21, without which they read 106/66 and 110/44.
 - Tool inventory: `packages/core/test/location-layer.test.ts`, both expected lists now include `code_log_analyze`.
 - Integrated intelligence: `packages/core/src/context-orchestrator.ts`, `packages/core/src/document/*`,
   `packages/core/src/tool/plugin/document.ts`, `packages/plugin-browser/src/tools.ts`.

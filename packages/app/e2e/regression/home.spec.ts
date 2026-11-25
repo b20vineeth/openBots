@@ -273,7 +273,7 @@ for (const state of [
         await expect(header.getByRole("button", { name: "More options", exact: true })).toBeVisible()
       }
 
-      await expect(trigger.locator("use")).toHaveAttribute("href", `#opencode-v2-icon-${state.icon}`)
+      await expect(trigger.locator("use")).toHaveAttribute("href", `#openbots-v2-icon-${state.icon}`)
       await trigger.click()
       await expect(menu.getByRole("menuitem")).toHaveText([name, state.directory, "Project Settings"])
       await expect(pathItem).toBeDisabled()
@@ -322,7 +322,7 @@ test("the project menu path arrow has a glyph when the page has an older icon sp
         response,
         body: (await response.text()).replace(
           '<div id="root"',
-          '<svg id="opencode-v2-icon-sprite" width="0" height="0" aria-hidden="true"><symbol id="opencode-v2-icon-monitor" viewBox="0 0 16 16"><path d="M1 1h14v14H1z"/></symbol></svg><div id="root"',
+          '<svg id="openbots-v2-icon-sprite" width="0" height="0" aria-hidden="true"><symbol id="openbots-v2-icon-monitor" viewBox="0 0 16 16"><path d="M1 1h14v14H1z"/></symbol></svg><div id="root"',
         ),
       })
     },
@@ -341,5 +341,5 @@ test("the project menu path arrow has a glyph when the page has an older icon sp
   await expect
     .poll(() => arrow.locator("svg").evaluate((element: SVGSVGElement) => element.getBBox().width))
     .toBeGreaterThan(0)
-  await expect(page.locator("#opencode-v2-icon-sprite")).toHaveCount(1)
+  await expect(page.locator("#openbots-v2-icon-sprite")).toHaveCount(1)
 })

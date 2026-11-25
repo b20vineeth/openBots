@@ -3,6 +3,14 @@ import { defineConfig, devices } from "@playwright/test"
 
 const port = Number(process.env.PLAYWRIGHT_STORYBOOK_PORT ?? 6006)
 const baseURL = process.env.PLAYWRIGHT_STORYBOOK_URL ?? `http://127.0.0.1:${port}`
+/**
+ * Every page loads the whole preview bundle from the one dev server this config starts, and that server compiles
+ * the module graph on demand. Playwright's default (half the cores, so six here) outruns it: pages stay on an
+ * empty `#storybook-root`, or render before their styles apply, until the mount deadline expires. The same
+ * stories render in seconds when fewer pages ask for them, so the suite caps the load instead of raising
+ * timeouts that would hide the contention.
+ */
+const workers = Number(process.env.PLAYWRIGHT_STORYBOOK_WORKERS ?? (process.env.CI ? 2 : 3))
 
 export function componentConfig(directory: string) {
   return defineConfig({
@@ -16,7 +24,7 @@ export function componentConfig(directory: string) {
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 2 : undefined,
+    workers,
     reporter: [["html", { outputFolder: `${directory}/component-tests/playwright-report`, open: "never" }], ["line"]],
     webServer: {
       // Storybook runs on Node: Bun 1.4.2's node:http crashes the server with an uncaught "write after end" when a
