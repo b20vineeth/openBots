@@ -5,6 +5,36 @@
 Baseline `origin/main@9c1add58`, integration branch `feature/OB-r11-integration`, repair head `23165ba9`.
 The entries below are current. The older `8a5c2039` section further down is retained as historical evidence.
 
+### D-R11-09 — `plugin.install` authorizes with a client-asserted flag (P0, OPEN)
+
+- **Class:** security / authorization — in-process third-party code.
+- **Module:** `packages/server/src/handlers/plugin.ts:116`, `packages/core/src/plugin/management.ts:261`.
+- **Reproduction:** send `plugin.install` with a package specifier and `approve: true` over the paired API.
+  `management.ts:261` accepts it, installs the npm/Git package and resolves its server entrypoint into the
+  server process.
+- **Expected:** installation authorization decided in the backend from the project's approval policy, as
+  `extension-repository/security.ts` `decide()` already does for the Git extension pipeline.
+- **Actual:** the caller's own `approve` boolean is the only gate. No `Permission.CriticalCategory`
+  decision, no project scope, no audit event. `management.ts:44` states that plugins run inside the server
+  process with no per-plugin permission manifest.
+- **Severity:** P0 for marketplace and third-party plugin readiness. Not a regression: no marketplace route
+  consumes it.
+- **Required fix:** route installation through `ExtensionSecurity.decide()` over
+  `Permission.ApprovalSettings`, emit an audit event, keep `extension.execute` human-only. Recorded as P0-1
+  in `MARKETPLACE-READINESS-REPORT.md`.
+
+### D-R11-10 — marketplace repository has no catalog (P0, OPEN)
+
+- **Class:** deliverable absence.
+- **Evidence:** `openbots-marketplace` at `main@2f433e11` contains 6 files and 1 commit; every file is
+  Markdown (`MARKETPLACE-*.md`, a 27-byte `README.md`). No catalog, index, manifest, schema, CI workflow or
+  contribution guide.
+- **Impact:** there is nothing for OpenBots to register as an official source and nothing to validate, so no
+  public marketplace decision can be positive regardless of application-side work.
+- **Required fix:** schema-validated catalog with versioned manifests, publisher and compatibility metadata,
+  digest and provenance fields, and a CI validation job. Recorded as P0-5 in
+  `MARKETPLACE-READINESS-REPORT.md`.
+
 ### D-R11-08 — automatic correction had no bound and no completion gate (RESOLVED in WP-FIX-09F)
 
 - **Class:** verification/correction correctness — unbounded retry and false completion.
