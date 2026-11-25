@@ -26,11 +26,20 @@ export const Manifest = Schema.Struct({
   /** Who publishes the extension, shown with the other metadata. */
   publisher: Schema.optionalKey(text(256)),
   description: Schema.optionalKey(text(2_048)),
-  /** CommonJS bundle the renderer host evaluates. */
-  renderer: path,
+  /**
+   * CommonJS bundle a future installed-renderer host would evaluate. Optional, and evaluated by
+   * nothing today: an extension whose only window presence is a declarative `ui` document needs no
+   * bundle at all.
+   */
+  renderer: Schema.optionalKey(path),
   /** CommonJS bundle the main host evaluates; it exports `default` (the setup) and optionally `i18n`. */
   main: Schema.optionalKey(path),
   style: Schema.optionalKey(path),
+  /**
+   * Declarative UI contribution. The host validates the document named here and the window renders it
+   * from its own components, so no extension code runs in the OpenBots renderer.
+   */
+  ui: Schema.optionalKey(path),
   /** Modules each bundle may `require`; the hosts supply them. */
   imports: Schema.Struct({
     renderer: Schema.Array(Schema.String),

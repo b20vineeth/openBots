@@ -1,6 +1,8 @@
 import { TextWriter, Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from "@zip.js/zip.js"
+import { Option } from "effect"
 import { ExtensionError } from "./error"
 import { archivePath, decodeManifest } from "./manifest"
+import { decodeUi, uiLimit, validationFailure } from "./ui"
 import { mainImportAllowed } from "./module"
 
 export const archiveLimit = 104_857_600
@@ -19,7 +21,8 @@ export async function readArchive(data: Uint8Array) {
   })
 
   return read(reader)
-    .catch((error: unknown) => {
+    // zip.js rejects with an Error; a rejection that is not one is still carried as the cause.
+    .catch((error: Error) => {
       if (error instanceof ExtensionError) throw error
       throw new ExtensionError("invalidArchive", { cause: error })
     })
@@ -42,7 +45,7 @@ async function read(reader: ZipReader<Uint8Array>) {
   if (!metadata?.getData || metadata.uncompressedSize > 65_536) throw new ExtensionError("invalidManifest")
   const decoded = decodeManifest(await metadata.getData(new TextWriter()))
 
-  if (decoded._tag === "None") throw new ExtensionError("invalidManifest")
+  if (Option.isNone(decoded)) throw new ExtensionError("invalidManifest")
   const manifest = decoded.value
   const entrypoints = [manifest.renderer, manifest.main, manifest.style].filter((path) => path !== undefined)
   entrypoints.forEach(archivePath)
@@ -65,8 +68,24 @@ async function read(reader: ZipReader<Uint8Array>) {
   if (!entrypoints.every((path) => files.some((file) => file.path === path)))
     throw new ExtensionError("invalidManifest")
 
+  // A declarative contribution is validated here, with the manifest, so a package the host would not
+  // be able to render is refused before it displaces the version that works.
+  if (manifest.ui !== undefined) {
+    const document = files.find((file) => file.path === manifest.ui)
+
+    if (!document || document.data.byteLength > uiLimit)
+      throw new ExtensionError("invalidManifest", { message: manifest.ui })
+    const decoded = decodeUi(document.data.toString("utf8"))
+
+    if (Option.isNone(decoded)) throw new ExtensionError("invalidManifest", { message: manifest.ui })
+    const problem = validationFailure(decoded.value, manifest.permissions ?? [])
+
+    if (problem) throw new ExtensionError("invalidManifest", { message: problem })
+  }
+
   // Reject syntax errors before replacing a working installation; evaluation happens in the hosts.
   const broken = [manifest.renderer, manifest.main]
+    .filter((path) => path !== undefined)
     .flatMap((path) => files.filter((file) => file.path === path))
     .find((file) => !compiles(file.data.toString("utf8")))
 

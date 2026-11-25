@@ -6,7 +6,7 @@ import { extensionEnabled } from "@openbots/gui-extensions/sdk/bridge"
 import type { Database } from "../storage/database"
 import { extension, extensionFile } from "../storage/schema"
 import { ExtensionError } from "./error"
-import { compatibilityFailure, decodeManifest, type Host } from "./manifest"
+import { compareVersions, compatibilityFailure, decodeManifest, type Host } from "./manifest"
 import { readEnableState } from "./enable-state"
 
 /**
@@ -29,6 +29,7 @@ export function createManager(
 
     if (failure) throw failure
   }
+
   return {
     /** Every installed archive. A manifest that no longer decodes is reported, not dropped. */
     installed() {
@@ -43,6 +44,7 @@ export function createManager(
           revision: item.revision ?? undefined,
           manifest: Option.getOrUndefined(decodeManifest(item.manifest)),
           permissions: Option.match(decodeManifest(item.manifest), {
+            // SAFETY: an empty permission list is a readonly string list; the literal only states it.
             onNone: () => [] as readonly string[],
             onSome: (manifest) => manifest.permissions ?? [],
           }),
@@ -62,7 +64,10 @@ export function createManager(
     bump(id: string) {
       db.update(extension).set({ revision: randomUUID() }).where(eq(extension.id, id)).run()
     },
-    file(id: string, path: string) {
+    /** One file an extension shipped, or `undefined` when it shipped none by that path. */
+    file(id: string, path: string | undefined) {
+      if (path === undefined) return undefined
+
       return db
         .select({ data: extensionFile.data })
         .from(extensionFile)
@@ -78,7 +83,31 @@ export function createManager(
 
       refuse(archive.manifest)
 
-      const values = { enabled: true, manifest: JSON.stringify(archive.manifest), revision: randomUUID() }
+      // Replacing a working installation is judged before anything is written. Installing a newer build
+      // must not switch a disabled extension back on, and an older build must not take the place of the
+      // version the person already reviewed.
+      const previous = db
+        .select({ enabled: extension.enabled, manifest: extension.manifest })
+        .from(extension)
+        .where(eq(extension.id, id))
+        .get()
+
+      const previousManifest =
+        previous?.manifest === null || previous?.manifest === undefined
+          ? undefined
+          : Option.getOrUndefined(decodeManifest(previous.manifest))
+
+      if (previousManifest && compareVersions(archive.manifest.version, previousManifest.version) < 0)
+        throw new ExtensionError("incompatibleVersion", {
+          message: `Installed ${previousManifest.version} is newer than ${archive.manifest.version}.`,
+        })
+
+      const values = {
+        enabled: previous?.enabled ?? true,
+        manifest: JSON.stringify(archive.manifest),
+        revision: randomUUID(),
+      }
+
       db.transaction((tx) => {
         tx.delete(extensionFile).where(eq(extensionFile.extension_id, id)).run()
         tx.insert(extension)
