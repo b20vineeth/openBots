@@ -3172,6 +3172,155 @@ export interface CliApi<E = never> {
   readonly models: CliModelsOperation<E>
 }
 
+export type ServerCatalogReadOutput = {
+  readonly source: { readonly id: string; readonly name: string; readonly url: string; readonly official: boolean }
+  readonly schemaVersion?: 1 | undefined
+  readonly catalogVersion?: string | undefined
+  readonly generatedAt?: string | undefined
+  readonly entries: ReadonlyArray<{
+    readonly entry: {
+      readonly id: string
+      readonly name: string
+      readonly description: string
+      readonly type: "plugin" | "skill" | "mcp" | "utcp"
+      readonly category: string
+      readonly publisher: { readonly id: string; readonly name: string; readonly verified: boolean }
+      readonly version: string
+      readonly repository: {
+        readonly url: string
+        readonly tag: string
+        readonly commit: string
+        readonly manifestPath: string
+        readonly digest: string
+      }
+      readonly compatibility: {
+        readonly openbots: string
+        readonly platforms: ReadonlyArray<"win32" | "darwin" | "linux">
+      }
+      readonly icon: string
+      readonly tags: ReadonlyArray<string>
+      readonly documentation: string
+      readonly status: {
+        readonly enabled: boolean
+        readonly revoked: boolean
+        readonly revokedReason?: string | undefined
+      }
+    }
+    readonly compatibility:
+      | "compatible"
+      | "incompatible-version"
+      | "unsupported-platform"
+      | "revoked"
+      | "disabled"
+      | "unknown"
+    readonly reasons: ReadonlyArray<string>
+  }>
+  readonly state: {
+    readonly present: boolean
+    readonly stale: boolean
+    readonly offline: boolean
+    readonly validation: "valid" | "invalid" | "absent"
+    readonly lastSuccessfulRefresh?: number | undefined
+    readonly lastAttempt?: number | undefined
+    readonly etag?: string | undefined
+    readonly contentDigest?: string | undefined
+    readonly error?:
+      | {
+          readonly code:
+            | "INVALID_SOURCE"
+            | "UNAVAILABLE"
+            | "TIMEOUT"
+            | "RESPONSE_TOO_LARGE"
+            | "HTTP_ERROR"
+            | "INVALID_CATALOG"
+            | "DUPLICATE_IDENTITY"
+            | "CACHE_UNAVAILABLE"
+          readonly message: string
+          readonly detail?: string | undefined
+        }
+      | undefined
+  }
+  readonly trust: "schema-only"
+}
+export type ServerCatalogReadOperation<E = never> = () => Effect.Effect<ServerCatalogReadOutput, E>
+
+export type ServerCatalogRefreshOutput = {
+  readonly source: { readonly id: string; readonly name: string; readonly url: string; readonly official: boolean }
+  readonly schemaVersion?: 1 | undefined
+  readonly catalogVersion?: string | undefined
+  readonly generatedAt?: string | undefined
+  readonly entries: ReadonlyArray<{
+    readonly entry: {
+      readonly id: string
+      readonly name: string
+      readonly description: string
+      readonly type: "plugin" | "skill" | "mcp" | "utcp"
+      readonly category: string
+      readonly publisher: { readonly id: string; readonly name: string; readonly verified: boolean }
+      readonly version: string
+      readonly repository: {
+        readonly url: string
+        readonly tag: string
+        readonly commit: string
+        readonly manifestPath: string
+        readonly digest: string
+      }
+      readonly compatibility: {
+        readonly openbots: string
+        readonly platforms: ReadonlyArray<"win32" | "darwin" | "linux">
+      }
+      readonly icon: string
+      readonly tags: ReadonlyArray<string>
+      readonly documentation: string
+      readonly status: {
+        readonly enabled: boolean
+        readonly revoked: boolean
+        readonly revokedReason?: string | undefined
+      }
+    }
+    readonly compatibility:
+      | "compatible"
+      | "incompatible-version"
+      | "unsupported-platform"
+      | "revoked"
+      | "disabled"
+      | "unknown"
+    readonly reasons: ReadonlyArray<string>
+  }>
+  readonly state: {
+    readonly present: boolean
+    readonly stale: boolean
+    readonly offline: boolean
+    readonly validation: "valid" | "invalid" | "absent"
+    readonly lastSuccessfulRefresh?: number | undefined
+    readonly lastAttempt?: number | undefined
+    readonly etag?: string | undefined
+    readonly contentDigest?: string | undefined
+    readonly error?:
+      | {
+          readonly code:
+            | "INVALID_SOURCE"
+            | "UNAVAILABLE"
+            | "TIMEOUT"
+            | "RESPONSE_TOO_LARGE"
+            | "HTTP_ERROR"
+            | "INVALID_CATALOG"
+            | "DUPLICATE_IDENTITY"
+            | "CACHE_UNAVAILABLE"
+          readonly message: string
+          readonly detail?: string | undefined
+        }
+      | undefined
+  }
+  readonly trust: "schema-only"
+}
+export type ServerCatalogRefreshOperation<E = never> = () => Effect.Effect<ServerCatalogRefreshOutput, E>
+
+export interface ServerCatalogApi<E = never> {
+  readonly read: ServerCatalogReadOperation<E>
+  readonly refresh: ServerCatalogRefreshOperation<E>
+}
+
 export type ProjectListInput = { readonly archived?: boolean | undefined }
 export type ProjectListOutput = ReadonlyArray<Project.Info>
 export type ProjectListOperation<E = never> = (input?: ProjectListInput) => Effect.Effect<ProjectListOutput, E>
@@ -4506,6 +4655,7 @@ export interface AppApi<E = never> {
   readonly schedule: ScheduleApi<E>
   readonly knowledge: KnowledgeApi<E>
   readonly cli: CliApi<E>
+  readonly "server.catalog": ServerCatalogApi<E>
   readonly project: ProjectApi<E>
   readonly form: FormApi<E>
   readonly permission: PermissionApi<E>

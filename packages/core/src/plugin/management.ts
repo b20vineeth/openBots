@@ -156,8 +156,16 @@ const layer = Layer.effect(
 
     const entries = () => config.entries().pipe(Effect.map((value) => configured(value)))
 
+    // A request can arrive while the supervisor is still activating plugins, and the inventory is
+    // published only when that batch settles. Every management read waits for it instead of
+    // reporting an empty list; the wait is the lifecycle's own latch, not a poll.
+    const inventoryWhenReady = Effect.fnUntraced(function* () {
+      yield* plugins.awaitActivation
+      return yield* plugins.list()
+    })
+
     const list = Effect.fn("PluginManagement.list")(function* () {
-      const inventory = yield* plugins.list()
+      const inventory = yield* inventoryWhenReady()
       const state = yield* entries()
       const rows: PluginSchema.Info[] = inventory.map((plugin) => {
         const configured = state.get(knownTarget(plugin, state) ?? "")
@@ -263,7 +271,7 @@ const layer = Layer.effect(
         yield* Effect.try({ try: () => assertNoSecrets(input.options), catch: (cause) => cause as Failure })
       }
 
-      const inventory = yield* plugins.list()
+      const inventory = yield* inventoryWhenReady()
       if (input.source.type === "package") {
         const spec = yield* validatePackage(input.source.package)
         const state = yield* entries()
@@ -302,7 +310,7 @@ const layer = Layer.effect(
     const remove = Effect.fn("PluginManagement.remove")(function* (input: PluginSchema.TargetInput) {
       const target = input.target.trim()
       if (!target) return yield* failure("A plugin target is required.", "target")
-      const inventory = yield* plugins.list()
+      const inventory = yield* inventoryWhenReady()
       const selected = inventory.find(
         (plugin) =>
           plugin.id === target ||
@@ -327,7 +335,7 @@ const layer = Layer.effect(
     const setEnabled = Effect.fn("PluginManagement.setEnabled")(function* (input: PluginSchema.EnabledInput) {
       const target = input.target.trim()
       if (!target) return yield* failure("A plugin target is required.", "target")
-      const inventory = yield* plugins.list()
+      const inventory = yield* inventoryWhenReady()
       const selected = inventory.find(
         (plugin) =>
           plugin.id === target ||

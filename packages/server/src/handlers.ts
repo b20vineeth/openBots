@@ -38,6 +38,7 @@ import { MigrationHandler } from "./handlers/migration"
 import { NamespaceMigrationHandler } from "./handlers/namespace-migration"
 import { ConfigHandler } from "./handlers/config"
 import { CliHandler } from "./handlers/cli"
+import { CatalogHandler } from "./handlers/catalog"
 
 export const handlers = Layer.mergeAll(
   ServerHandler,
@@ -78,4 +79,5 @@ export const handlers = Layer.mergeAll(
   VcsHandler,
   ConfigHandler,
   CliHandler,
+  CatalogHandler,
 )

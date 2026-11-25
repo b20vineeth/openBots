@@ -311,6 +311,8 @@ import type {
   CliLoginCancelOutput,
   CliModelsInput,
   CliModelsOutput,
+  ServerCatalogReadOutput,
+  ServerCatalogRefreshOutput,
   ProjectListInput,
   ProjectListOutput,
   ProjectProjectV2CreateInput,
@@ -2154,6 +2156,19 @@ const adaptGroupCli = (raw: RawClient["server.cli"]) => ({
   models: EndpointCliModels(raw),
 })
 
+const EndpointServerCatalogRead = (raw: RawClient["server.catalog"]) => () =>
+  preserveEffect<ServerCatalogReadOutput>()(raw["catalog.read"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointServerCatalogRefresh = (raw: RawClient["server.catalog"]) => () =>
+  preserveEffect<ServerCatalogRefreshOutput>()(
+    raw["catalog.refresh"]({ payload: {} }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroupServerCatalog = (raw: RawClient["server.catalog"]) => ({
+  read: EndpointServerCatalogRead(raw),
+  refresh: EndpointServerCatalogRefresh(raw),
+})
+
 const EndpointProjectList = (raw: RawClient["server.project"]) => (input?: ProjectListInput) =>
   preserveEffect<ProjectListOutput>()(
     raw["project.list"]({ query: { archived: input?.["archived"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2927,6 +2942,7 @@ const adaptClient = (raw: RawClient) => ({
   schedule: adaptGroupSchedule(raw["server.schedule"]),
   knowledge: adaptGroupKnowledge(raw["server.knowledge"]),
   cli: adaptGroupCli(raw["server.cli"]),
+  "server.catalog": adaptGroupServerCatalog(raw["server.catalog"]),
   project: adaptGroupProject(raw["server.project"]),
   form: adaptGroupForm(raw["server.form"]),
   permission: adaptGroupPermission(raw["server.permission"]),

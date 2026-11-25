@@ -625,6 +625,38 @@ export type CliAttemptStatus =
       time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
     }
 
+export type CatalogSource = { id: string; name: string; url: string; official: boolean }
+
+export type CatalogType = "plugin" | "skill" | "mcp" | "utcp"
+
+export type CatalogPublisher = { id: string; name: string; verified: boolean }
+
+export type CatalogRepository = { url: string; tag: string; commit: string; manifestPath: string; digest: string }
+
+export type CatalogPlatform = "win32" | "darwin" | "linux"
+
+export type CatalogStatus = { enabled: boolean; revoked: boolean; revokedReason?: string }
+
+export type CatalogCompatibilityStatus =
+  | "compatible"
+  | "incompatible-version"
+  | "unsupported-platform"
+  | "revoked"
+  | "disabled"
+  | "unknown"
+
+export type CatalogValidation = "valid" | "invalid" | "absent"
+
+export type CatalogErrorCode =
+  | "INVALID_SOURCE"
+  | "UNAVAILABLE"
+  | "TIMEOUT"
+  | "RESPONSE_TOO_LARGE"
+  | "HTTP_ERROR"
+  | "INVALID_CATALOG"
+  | "DUPLICATE_IDENTITY"
+  | "CACHE_UNAVAILABLE"
+
 export type ProjectVcs = string
 
 export type ProjectIcon = { url?: string; override?: string; color?: string }
@@ -1634,6 +1666,10 @@ export type KnowledgeFile = {
   hash?: string
   time: { created: number; updated: number }
 }
+
+export type CatalogCompatibility = { openbots: string; platforms: Array<CatalogPlatform> }
+
+export type CatalogFailure = { code: CatalogErrorCode; message: string; detail?: string }
 
 export type Project = {
   id: ProjectID
@@ -3263,6 +3299,34 @@ export type EnvironmentImportOutput2 = {
   failed: number
 }
 
+export type CatalogEntry = {
+  id: string
+  name: string
+  description: string
+  type: CatalogType
+  category: string
+  publisher: CatalogPublisher
+  version: string
+  repository: CatalogRepository
+  compatibility: CatalogCompatibility
+  icon: string
+  tags: Array<string>
+  documentation: string
+  status: CatalogStatus
+}
+
+export type CatalogState = {
+  present: boolean
+  stale: boolean
+  offline: boolean
+  validation: CatalogValidation
+  lastSuccessfulRefresh?: number | "Infinity" | "-Infinity" | "NaN"
+  lastAttempt?: number | "Infinity" | "-Infinity" | "NaN"
+  etag?: string
+  contentDigest?: string
+  error?: CatalogFailure
+}
+
 export type PermissionApprovalPolicy = {
   mode: PermissionApprovalMode
   categories: PermissionApprovalCategories
@@ -3875,6 +3939,12 @@ export type CredentialEntry = {
   value: CredentialValue
 }
 
+export type CatalogEntryView = {
+  entry: CatalogEntry
+  compatibility: CatalogCompatibilityStatus
+  reasons: Array<string>
+}
+
 export type SkillImportPreview = {
   source: { type: "file" | "folder" | "zip" | "git"; location: string; commit?: string | undefined }
   skills: Array<SkillImportSkill>
@@ -3958,6 +4028,16 @@ export type IntegrationOAuthMethod = { id: IntegrationMethodID; type: "oauth"; l
 export type IntegrationKeyMethod = { type: "key"; label?: string; form?: FormFields }
 
 export type IntegrationExternalMethod = { id: IntegrationMethodID; type: "external"; label: string; form?: FormFields }
+
+export type CatalogView = {
+  source: CatalogSource
+  schemaVersion?: 1
+  catalogVersion?: string
+  generatedAt?: string
+  entries: Array<CatalogEntryView>
+  state: CatalogState
+  trust: "schema-only"
+}
 
 export type FormInfo1 = { id: FormID; sessionID: string; title: string; metadata?: FormMetadata1; fields: FormFields2 }
 
@@ -10466,6 +10546,10 @@ export type CliModelsOutput = {
     note?: string
   }
 }["data"]
+
+export type ServerCatalogReadOutput = CatalogView
+
+export type ServerCatalogRefreshOutput = CatalogView
 
 export type ProjectListInput = { readonly archived?: { readonly archived?: boolean | undefined }["archived"] }
 

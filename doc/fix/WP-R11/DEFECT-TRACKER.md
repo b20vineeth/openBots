@@ -452,14 +452,30 @@ the CLI build embeds; the runtime requirement is `engines.node >= 22.12.0` with 
 the pin as `node-build` instead of `ciNode`, so a host on Node 22/24 with a 26.4.0 build pin reads as satisfied.
 Node, Bun, Git, Electron and native dependencies pass; `pwsh` and `rg` remain the only host gaps.
 
-### D-WP-R00-23 — `GET /api/plugin` returns an empty list in the packaged desktop run (P3, OPEN)
+### D-WP-R00-23 — `GET /api/plugin` returns an empty list in the packaged desktop run (P3, FIXED in MP-WP02)
 
 In the packaged Windows launch the bundled service logs `msg="loading plugin" … plugins\smoke.ts`, but
 `GET /api/plugin?location[directory]=…` answers `{location, data: []}`. The plugin is loaded, so nothing is lost
-functionally, but the API projection disagrees with the loader. Either the list is scoped to a location the
-packaged service never registered, or the projection lags the loader. Needs a scoped reproduction (packaged vs
-source runtime, same plugin directory) before any fix; the packaged smoke records both facts separately rather
-than treating the empty list as a pass.
+functionally, but the API projection disagrees with the loader.
+
+**Root cause (source-verified).** `Plugin.Service` is a location-scoped node whose `inventory` starts empty and
+is published only when an activation batch settles. `plugin.list` was the only consumer that read the inventory
+without awaiting `Plugin.awaitActivation`; every session entry point already waited. A request served by a fresh
+location layer — the packaged smoke used its own profile and request directory — therefore read the registry
+before the batch had settled.
+
+**Correction.** `PluginManagement` now reads the inventory through one helper that awaits activation first, and
+`install`, `remove` and `enable/disable` use the same read, so the projection cannot disagree with the loader.
+The wait is the lifecycle's readiness latch: no sleeps, polling or unbounded waits, and an interrupted request
+leaves activation untouched.
+
+**Evidence.** `packages/core/test/plugin-inventory.test.ts` reproduces the race deterministically (the test fails
+on the unfixed source and passes with the fix), and covers a failed activation, interruption of a waiting read
+and the empty inventory. Regression run: 412 passing plugin tests, no new failures; `bun typecheck` clean in
+`packages/core`.
+
+**Not verified.** The packaged Windows launch was not re-run in this work package; the remaining check is the
+WP-R00B smoke's `plugin.list` assertion against a rebuilt artifact.
 
 
 ### D-WP-R00-18 — the app E2E mock has no route for the namespace-migration status (P0, FIXED in WP-R00A)
