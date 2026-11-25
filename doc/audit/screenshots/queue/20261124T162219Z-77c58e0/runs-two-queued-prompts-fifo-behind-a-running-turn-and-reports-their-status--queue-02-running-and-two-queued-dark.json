@@ -1,0 +1,14 @@
+{
+  "testCaseID": "runs two queued prompts FIFO behind a running turn and reports their status",
+  "executionID": "8b19bd16a2f2611b834e-73dadedfaae6d3f620d0",
+  "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T16:22:42.444Z",
+  "outcome": "passed",
+  "feature": "queue",
+  "testRunID": "20261124T162219Z-77c58e0",
+  "file": "doc/audit/screenshots/queue/20261124T162219Z-77c58e0/runs-two-queued-prompts-fifo-behind-a-running-turn-and-reports-their-status--queue-02-running-and-two-queued-dark.png",
+  "source": "window",
+  "step": "queue-02-running-and-two-queued-dark",
+  "phase": "step"
+}

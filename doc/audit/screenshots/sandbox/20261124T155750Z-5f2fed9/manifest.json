@@ -1,0 +1,17 @@
+[
+  {
+    "testCaseID": "SANDBOX-E2E-E cancels a running command and terminates its process",
+    "executionID": "938300ed68fe3b47f7ef-6d694190a01dfcdcdd6b",
+    "commit": "5f2fed9486fbbb94640e2dcdabd1c6add9bb470d",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-24T15:59:17.791Z",
+    "outcome": "failed",
+    "feature": "sandbox",
+    "testRunID": "20261124T155750Z-5f2fed9",
+    "file": "doc/audit/screenshots/sandbox/20261124T155750Z-5f2fed9/sandbox-e2e-e-cancels-a-running-command-and-terminates-its-process--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: [{\"id\":\"msg_20e47502a001xgs72J7uFqWGJ2\",\"time\":{\"created\":1795535884330},\"type\":\"idle\",\"outcome\":\"succeeded\",\"text\":\"\"},{\"id\":\"msg_20e474f17001J4mHnNTSjKUDKk\",\"time\":{\"created\":1795535884070,\"streamed\":1795535884158,\"completed\":1795535884323},\"type\":\"assistant\",\"agent\":\"build\",\"model\":{\"id\":\"fixture-1\",\"providerID\":\"fixture\",\"variant\":\"default\"},\"content\":[{\"type\":\"text\",\"text\":\"I will start the long project check.\"}],\"snapshot\":{\"end\":\"8c8822b5e6d894b503b076253e03dcc470452f96\"},\"finish\":\"stop\",\"rawFinish\":\"stop\",\"cost\":0,\"tokens\":{\"input\":32,\"output\":16,\"reasoning\":0,\"cache\":{\"read\":0,\"write\":0}},\"text\":\"I will start the long project check.\"},{\"id\":\"msg_20e47451f001MnCM3CaJkDuqxy\",\"time\":{\"created\":1795535881587,\"streamed\":1795535881718,\"completed\":1795535884026},\"type\":\"assistant\",\"agent\":\"build\",\"model\":{\"id\":\"fixture-1\",\"providerID\":\"fixture\",\"variant\":\"default\"},\"content\":[{\"type\":\"tool\",\"id\":\"call_1\",\"name\":\"shell\",\"executed\":false,\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"bun sandbox-long-1795535877356.js\"},\"content\":[{\"type\":\"text\",\"text\":\"bun : File C:\\\\Users\\\\Vineeth\\\\AppData\\\\Roaming\\\\npm\\\\bun.ps1 cannot be loaded because running scripts is disabled on this \\r\\nsystem. For more information, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170.\\r\\nAt line:1 char:1\\r\\n+ bun sandbox-long-1795535877356.js\\r\\n+ ~~~\\r\\n    + CategoryInfo          : SecurityError: (:) [], PSSecurityException\\r\\n    + FullyQualifiedErrorId : UnauthorizedAccess\\r\\n\"},{\"type\":\"text\",\"text\":\"Change set: this command changed 1 path(s) the session had not reserved: sandbox-long-1795535877356.js. Files changed in this session: 1.\"},{\"type\":\"text\",\"text\":\"Exited with code 1\"}],\"metadata\":{\"status\":\"completed\",\"truncated\":false,\"exit\":1}},\"time\":{\"created\":1795535881674,\"ran\":1795535881703,\"completed\":1795535883899}}],\"snapshot\":{\"end\":\"8c8822b5e6d894b503b076253e03dcc470452f96\",\"files\":[]},\"finish\":\"tool-calls\",\"rawFinish\":\"tool_calls\",\"cost\":0,\"to"
+  }
+]

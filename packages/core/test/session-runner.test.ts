@@ -3881,10 +3881,22 @@ describe("SessionRunnerLLM", () => {
     yield* tools.release
     yield* Fiber.join(run)
 
+    // The first step describes the prompt it is about to answer, so its baseline carries the
+    // capability guidance for that prompt instead of arriving one request late.
+    const baseline = [
+      "Initial context",
+      [
+        "<capability_selection>",
+        "These capabilities look relevant to the current request. Relevance is not authorization: a skill loads through the skill tool and a tool runs through execute, each under its own permission rules.",
+        "- tool `echo` (allow) — matches echo; call it through execute",
+        "</capability_selection>",
+      ].join("\n"),
+    ].join("\n\n")
+
     expect(s.requests.map((request) => request.model)).toEqual([model, replacementModel])
     expect(s.requests.map((request) => request.system.map((part) => part.text))).toEqual([
-      [defaultSystem, fakeIdentity, "Initial context"],
-      [defaultSystem, replacementIdentity, "Initial context"],
+      [defaultSystem, fakeIdentity, baseline],
+      [defaultSystem, replacementIdentity, baseline],
     ])
     expect(systemTexts(s.requests[1])).toContain("Replacement context")
   })

@@ -1,0 +1,14 @@
+{
+  "testCaseID": "edits and removes queued prompts before they run",
+  "executionID": "8b19bd16a2f2611b834e-6374b54c2da9a51e4593",
+  "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T16:27:17.017Z",
+  "outcome": "passed",
+  "feature": "queue",
+  "testRunID": "20261124T162650Z-77c58e0",
+  "file": "doc/audit/screenshots/queue/20261124T162650Z-77c58e0/edits-and-removes-queued-prompts-before-they-run--queue-04-edited-and-removed.png",
+  "source": "window",
+  "step": "queue-04-edited-and-removed",
+  "phase": "step"
+}

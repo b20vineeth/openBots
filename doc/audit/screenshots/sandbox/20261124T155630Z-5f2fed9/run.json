@@ -1,0 +1,9 @@
+{
+  "runID": "20261124T155630Z-5f2fed9",
+  "startedAt": "2026-11-24T15:56:30.121Z",
+  "commit": "5f2fed9486fbbb94640e2dcdabd1c6add9bb470d",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "sandbox",
+  "directory": "doc/audit/screenshots/sandbox/20261124T155630Z-5f2fed9"
+}

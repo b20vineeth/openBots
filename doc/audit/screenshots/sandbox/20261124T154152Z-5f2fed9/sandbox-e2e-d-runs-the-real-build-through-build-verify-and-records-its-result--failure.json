@@ -1,0 +1,15 @@
+{
+  "testCaseID": "SANDBOX-E2E-D runs the real build through build_verify and records its result",
+  "executionID": "938300ed68fe3b47f7ef-933baed02113078948f4",
+  "commit": "5f2fed9486fbbb94640e2dcdabd1c6add9bb470d",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T15:42:20.251Z",
+  "outcome": "failed",
+  "feature": "sandbox",
+  "testRunID": "20261124T154152Z-5f2fed9",
+  "file": "doc/audit/screenshots/sandbox/20261124T154152Z-5f2fed9/sandbox-e2e-d-runs-the-real-build-through-build-verify-and-records-its-result--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(received).toContain(expected) // indexOf\n\nExpected substring: \"BUILD_OK\"\nReceived string:    \"[{\\\"id\\\":\\\"msg_20e38b33f001IOFzF3qvlmO2ku\\\",\\\"time\\\":{\\\"created\\\":1795534926655},\\\"type\\\":\\\"idle\\\",\\\"outcome\\\":\\\"succeeded\\\",\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"msg_20e38b222001il22P1kVv73U1k\\\",\\\"time\\\":{\\\"created\\\":1795534926398,\\\"streamed\\\":1795534926447,\\\"completed\\\":1795534926649},\\\"type\\\":\\\"assistant\\\",\\\"agent\\\":\\\"build\\\",\\\"model\\\":{\\\"id\\\":\\\"fixture-1\\\",\\\"providerID\\\":\\\"fixture\\\",\\\"variant\\\":\\\"default\\\"},\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"I will verify the project build.\\\"}],\\\"snapshot\\\":{\\\"end\\\":\\\"1ddcc13744b52059d174b433b1aeae8edb0048aa\\\"},\\\"finish\\\":\\\"stop\\\",\\\"rawFinish\\\":\\\"stop\\\",\\\"cost\\\":0,\\\"tokens\\\":{\\\"input\\\":32,\\\"output\\\":16,\\\"reasoning\\\":0,\\\"cache\\\":{\\\"read\\\":0,\\\"write\\\":0}},\\\"text\\\":\\\"I will verify the project build.\\\"},{\\\"id\\\":\\\"msg_20e38a8c2001Bs3XVgtai2q2ti\\\",\\\"time\\\":{\\\"created\\\":1795534924146,\\\"streamed\\\":1795534924216,\\\"completed\\\":1795534926339},\\\"type\\\":\\\"assistant\\\",\\\"agent\\\":\\\"build\\\",\\\"model\\\":{\\\"id\\\":\\\"fixture-1\\\",\\\"providerID\\\":\\\"fixture\\\",\\\"variant\\\":\\\"default\\\"},\\\"content\\\":[{\\\"type\\\":\\\"tool\\\",\\\"id\\\":\\\"call_1\\\",\\\"name\\\":\\\"build_verify\\\",\\\"executed\\\":false,\\\"state\\\":{\\\"status\\\":\\\"completed\\\",\\\"input\\\":{},\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"Build verification (FAILED) in C:\\\\\\\\Users\\\\\\\\Vineeth\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\openbots-settings-e2e-WgjS8R\\\\\\\\workspace\\\\\\\\sandbox-1\\\\n- build: bun, failed (failed_build) — exit 1 — 1947 ms — `& 'C:\\\\\\\\Users\\\\\\\\Vineeth\\\\\\\\AppData\\\\\\\\Roaming\\\\\\\\npm\\\\\\\\bun.exe' 'run' 'build'` — evidence: C:\\\\\\\\Users\\\\\\\\Vineeth\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\openbots-settings-e2e-WgjS8R\\\\\\\\data\\\\\\\\openbots\\\\\\\\shell\\\\\\\\bf44b5a0b3930060ae1665e85ca7324bcc989d30\\\\\\\\sh_20e38aa58001bmqxrkeJSTFLUE.out — error: exited with code 1\\\"}],\\\"metadata\\\":{\\\"planID\\\":\\\"build-verify:ses_df1c7661bffesJEMeZ5ujX5LFz\\\",\\\"workspace\\\":\\\"C:\\\\\\\\Users\\\\\\\\Vineeth\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\openbots-settings-e2e-WgjS8R\\\\\\\\workspa"
+}

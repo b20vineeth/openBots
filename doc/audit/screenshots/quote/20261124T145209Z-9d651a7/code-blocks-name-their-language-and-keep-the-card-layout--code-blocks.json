@@ -1,0 +1,14 @@
+{
+  "testCaseID": "code blocks name their language and keep the card layout",
+  "executionID": "c3d6f9efcc03eab1ee5f-90c100ae949940970133",
+  "commit": "9d651a79d11dd587481cb57527fd60a405319a11",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T14:52:30.075Z",
+  "outcome": "passed",
+  "feature": "quote",
+  "testRunID": "20261124T145209Z-9d651a7",
+  "file": "doc/audit/screenshots/quote/20261124T145209Z-9d651a7/code-blocks-name-their-language-and-keep-the-card-layout--code-blocks.png",
+  "source": "window",
+  "step": "code-blocks",
+  "phase": "step"
+}

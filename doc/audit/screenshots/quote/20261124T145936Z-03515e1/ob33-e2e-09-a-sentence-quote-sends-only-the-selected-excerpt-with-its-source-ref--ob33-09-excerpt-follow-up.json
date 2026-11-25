@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB33-E2E-09 a sentence quote sends only the selected excerpt with its source reference",
+  "executionID": "9056fc4f94c24a29ec09-69dd25ca4ff731fa35f7",
+  "commit": "03515e1f1259e9f1df5c8a8d1465a8c88898346f",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T15:00:33.416Z",
+  "outcome": "passed",
+  "feature": "quote",
+  "testRunID": "20261124T145936Z-03515e1",
+  "file": "doc/audit/screenshots/quote/20261124T145936Z-03515e1/ob33-e2e-09-a-sentence-quote-sends-only-the-selected-excerpt-with-its-source-ref--ob33-09-excerpt-follow-up.png",
+  "source": "window",
+  "step": "ob33-09-excerpt-follow-up",
+  "phase": "step"
+}

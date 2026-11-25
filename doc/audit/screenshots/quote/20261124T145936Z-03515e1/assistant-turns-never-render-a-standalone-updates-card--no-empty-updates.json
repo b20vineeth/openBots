@@ -1,0 +1,14 @@
+{
+  "testCaseID": "assistant turns never render a standalone Updates card",
+  "executionID": "cba6dfc73b9ea0ef70ba-c88069872fff0459ec6a",
+  "commit": "03515e1f1259e9f1df5c8a8d1465a8c88898346f",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T15:00:11.324Z",
+  "outcome": "passed",
+  "feature": "quote",
+  "testRunID": "20261124T145936Z-03515e1",
+  "file": "doc/audit/screenshots/quote/20261124T145936Z-03515e1/assistant-turns-never-render-a-standalone-updates-card--no-empty-updates.png",
+  "source": "window",
+  "step": "no-empty-updates",
+  "phase": "step"
+}

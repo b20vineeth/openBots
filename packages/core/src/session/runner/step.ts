@@ -67,12 +67,12 @@ interface Input {
   readonly recoverOverflow: Effect.Effect<boolean>
 }
 
+// `aborted` is the established tool-level contract for an execution that will not settle normally:
+// `publish-llm-event` keys child-session settlement and `restart` recovery on it, and the crash
+// recovery path reports the same shape. A deliberate stop is still reported as a cancellation at the
+// task and execution level (`cancelled`), so the tool call keeps the interruption type its consumers
+// already understand.
 const TOOLS_INTERRUPTED = { type: "aborted", message: "Tool execution interrupted" } as const
-// A deliberate stop (the Stop control, a dismissed approval, or a cancelled question) is a
-// cancellation, not a tool failure. The error type is what the queue, history, audit and replay
-// surfaces classify; keeping it distinct from `aborted` prevents cancellation being reported as
-// an execution error or as success.
-const TOOLS_CANCELLED = { type: "cancelled", message: "Tool execution cancelled" } as const
 const STEP_INTERRUPTED = { type: "aborted", message: "Step interrupted" } as const
 const RESULT_MISSING = { type: "tool.result-missing", message: "Provider did not return a tool result" } as const
 // Snapshot diffs are best-effort metadata. A huge worktree must delay settlement by at most this budget.
@@ -290,7 +290,7 @@ export const make = Effect.gen(function* () {
 
         for (const decline of tools.declines)
           yield* publisher.failTool(decline.call.id, {
-            type: "cancelled",
+            type: "aborted",
             message: input.isLocationClosed()
               ? "Interaction cancelled because the location shut down"
               : decline.reason._tag === "QuestionTool.CancelledError"
@@ -299,9 +299,7 @@ export const make = Effect.gen(function* () {
           })
         const interrupted = tools.declines.length > 0 || streamInterrupted || tools.interrupted
         const toolFailure = interrupted
-          ? tools.declines.length > 0 || tools.interrupted
-            ? TOOLS_CANCELLED
-            : TOOLS_INTERRUPTED
+          ? TOOLS_INTERRUPTED
           : tools.failure !== undefined
             ? toSessionError(Cause.squash(tools.failure))
             : recorded.providerFailed

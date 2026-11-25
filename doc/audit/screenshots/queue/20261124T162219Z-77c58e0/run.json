@@ -1,0 +1,9 @@
+{
+  "runID": "20261124T162219Z-77c58e0",
+  "startedAt": "2026-11-24T16:22:19.712Z",
+  "commit": "77c58e0962fd053818bb955ece9cb935bcdc3ca6",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "queue",
+  "directory": "doc/audit/screenshots/queue/20261124T162219Z-77c58e0"
+}

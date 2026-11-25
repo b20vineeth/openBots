@@ -1,0 +1,15 @@
+{
+  "testCaseID": "SANDBOX-E2E-D runs the real build through build_verify and records its result",
+  "executionID": "938300ed68fe3b47f7ef-933baed02113078948f4",
+  "commit": "5f2fed9486fbbb94640e2dcdabd1c6add9bb470d",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-24T15:41:28.425Z",
+  "outcome": "failed",
+  "feature": "sandbox",
+  "testRunID": "20261124T153950Z-5f2fed9",
+  "file": "doc/audit/screenshots/sandbox/20261124T153950Z-5f2fed9/sandbox-e2e-d-runs-the-real-build-through-build-verify-and-records-its-result--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(received).toContain(expected) // indexOf\n\nExpected substring: \"BUILD_OK\"\nReceived string:    \"[{\\\"id\\\":\\\"msg_20e37e348001eKrb4xDiygtMW6\\\",\\\"time\\\":{\\\"created\\\":1795534873416},\\\"type\\\":\\\"idle\\\",\\\"outcome\\\":\\\"succeeded\\\",\\\"text\\\":\\\"\\\"},{\\\"id\\\":\\\"msg_20e37e26f001XHliZf5SxBlcrZ\\\",\\\"time\\\":{\\\"created\\\":1795534873219,\\\"streamed\\\":1795534873256,\\\"completed\\\":1795534873412},\\\"type\\\":\\\"assistant\\\",\\\"agent\\\":\\\"build\\\",\\\"model\\\":{\\\"id\\\":\\\"fixture-1\\\",\\\"providerID\\\":\\\"fixture\\\",\\\"variant\\\":\\\"default\\\"},\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"I will verify the project build.\\\"}],\\\"snapshot\\\":{\\\"end\\\":\\\"5febfdff60d31658b36636ff237781a0099a3e4f\\\"},\\\"finish\\\":\\\"stop\\\",\\\"rawFinish\\\":\\\"stop\\\",\\\"cost\\\":0,\\\"tokens\\\":{\\\"input\\\":32,\\\"output\\\":16,\\\"reasoning\\\":0,\\\"cache\\\":{\\\"read\\\":0,\\\"write\\\":0}},\\\"text\\\":\\\"I will verify the project build.\\\"},{\\\"id\\\":\\\"msg_20e37df81001GCJssmOF9W5KzB\\\",\\\"time\\\":{\\\"created\\\":1795534872633,\\\"streamed\\\":1795534872729,\\\"completed\\\":1795534873174},\\\"type\\\":\\\"assistant\\\",\\\"agent\\\":\\\"build\\\",\\\"model\\\":{\\\"id\\\":\\\"fixture-1\\\",\\\"providerID\\\":\\\"fixture\\\",\\\"variant\\\":\\\"default\\\"},\\\"content\\\":[{\\\"type\\\":\\\"tool\\\",\\\"id\\\":\\\"call_1\\\",\\\"name\\\":\\\"build_verify\\\",\\\"executed\\\":false,\\\"state\\\":{\\\"status\\\":\\\"completed\\\",\\\"input\\\":{},\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"Build verification (NOT_EXECUTED) in C:\\\\\\\\Users\\\\\\\\Vineeth\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\openbots-settings-e2e-RaKfyA\\\\\\\\workspace\\\\\\\\sandbox-4\\\\nNo supported build or test command was found for this project.\\\"}],\\\"metadata\\\":{\\\"planID\\\":\\\"build-verify:ses_df1c82e83ffexeY2MXmBFkwN8t\\\",\\\"workspace\\\":\\\"C:\\\\\\\\Users\\\\\\\\Vineeth\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\openbots-settings-e2e-RaKfyA\\\\\\\\workspace\\\\\\\\sandbox-4\\\",\\\"status\\\":\\\"not_executed\\\",\\\"evidence\\\":[],\\\"truncated\\\":false}},\\\"time\\\":{\\\"created\\\":1795534872678,\\\"ran\\\":1795534872700,\\\"completed\\\":1795534872759}}],\\\"snapshot\\\":{\\\"end\\\":\\\"5febfdff60d31658b36636ff237781a0099a3e4f\\\"},\\\"finish\\\":\\\"tool-calls\\\",\\\"rawFinish\\\":\\\"tool_calls\\\",\\\"cost\\\""
+}

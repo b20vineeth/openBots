@@ -23,10 +23,10 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 9 | Agent Management | P0 | PR #173 merged | Yes | No production E2E | BLOCKED | PARTIAL |
 | 10 | Automatic To-Do | P0 | WP-R07 + PR #174 | Yes | Plan suite 10/10 | BLOCKED | VERIFIED (Windows production) |
 | 11 | Task Lifecycle | P0 | WP-R07 + PR #174 | Yes | Plan suite 10/10 | BLOCKED | VERIFIED (Windows production) |
-| 12 | Conversation Queue | P0 | WP-R07 + PR #174 | Yes | Plan/queue restart scenarios | BLOCKED | PARTIAL |
-| 13 | Checkpoints | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
-| 14 | Selective Revert | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
-| 15 | Undo Revert | P0 | WP-R07 | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
+| 12 | Conversation Queue | P0 | WP-R07 + PR #174 | Yes | Queue suite 6/6 in the production app (FIFO, edit/remove, hold after stop, restart restore, per-conversation) | BLOCKED | VERIFIED (Windows production) |
+| 13 | Checkpoints | P0 | WP-R07 | Yes | `session-checkpoint-transport` and replay suites pass; no production recovery E2E | BLOCKED | PARTIAL |
+| 14 | Selective Revert | P0 | WP-R07 | Yes | `session-revert` suite passes; no production revert E2E | BLOCKED | PARTIAL |
+| 15 | Undo Revert | P0 | WP-R07 | Yes | `session-revert` suite covers undo; no production E2E | BLOCKED | PARTIAL |
 | 16 | File Activity | P0 | Main + PR #174 | Yes | File Activity 5/5 | BLOCKED | VERIFIED (Windows production) |
 | 17 | Secure Extension Runtime | P0 | PR #171 | Yes | EXT-08/EXT-15 open | BLOCKED | BLOCKED |
 | 18 | Common Services SDK | P0 | PR #171 / WP-R08 | Yes | SDK unit surface only | BLOCKED | PARTIAL |
@@ -47,7 +47,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 33 | Notifications | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
 | 34 | Workflow Automation | P0 | Main | Yes | Not exercised end-to-end | BLOCKED | PARTIAL |
 | 35 | AI Self-Review (OB-70) | P0 | Main | Yes | Dashboard/verification unit only | BLOCKED | PARTIAL |
-| 36 | Build and Test Verification | P0 | Main | Yes | Confinement launcher missing | BLOCKED | BLOCKED |
+| 36 | Build and Test Verification | P0 | Main | Yes | WP-FIX-04: launcher built; `build_verify` ran a real build in the production app (`SANDBOX-E2E-D`) | BLOCKED | PARTIAL (Windows; Java/Spring fixtures not run) |
 | 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged | Yes | Log analysis unit | BLOCKED | PARTIAL |
 | 38 | Code Intelligence | P0 | PR #178 merged | Yes | Code index/references unit | BLOCKED | PARTIAL |
 | 39 | Java Semantic Analysis | P0 | PR #178 | Yes | JDT LS not exercised | BLOCKED | BLOCKED |

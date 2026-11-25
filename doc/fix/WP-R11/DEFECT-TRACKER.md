@@ -22,6 +22,14 @@ The entries below are current. The older `8a5c2039` section further down is reta
   scenario still fails.
 - **Remaining risk:** a user can be shown a quote draft that belongs to another conversation. Not a demonstrated
   authorization bypass, but a P0 navigation/data-scope defect.
+- **Update 2026-11-24 (WP-FIX-01):** still **OPEN** and now measured as **intermittent**. Two full runs of the
+  same production build (`03515e1f`) disagreed: run 1 was 15/15 green including `OB33-E2E-05`; run 2 failed the
+  scenario after 30 s with an empty source editor and one quote card reading `How does the payment API charge a
+  card?` — the source conversation's own message. The card comes back from the source conversation's persisted
+  draft, so the defect is a draft-persistence race (more than one composer state flushing the same
+  `Persist.serverScoped` prompt key), not quote rendering. Follow-up corrective work: make one composer state
+  instance own a conversation key, or reject a flush from a state that is no longer live. See
+  `WP-FIX-01-02-REPORT.md` §4.
 
 ### D-R11-06 — quote fixtures bypassed project roots (RESOLVED)
 
@@ -31,10 +39,18 @@ The entries below are current. The older `8a5c2039` section further down is reta
   `code-block.spec.ts` and `no-empty-updates.spec.ts`.
 - **Verification:** the suites now reach the composer; 9 quote tests pass.
 
-### D-R11-07 — pre-existing session-runner failures (P1, OPEN)
+### D-R11-07 — pre-existing session-runner failures (RESOLVED 2026-11-24)
 
-- Eight `packages/core` `session-runner` failures remain after the integration repair: `"cancelled"` vs
-  `"aborted"` error types and injected capability context. They exist on the baseline; no assertion was weakened.
+- Eight `packages/core` `session-runner` failures remained after the integration repair: `"cancelled"` vs
+  `"aborted"` error types and injected capability context. They existed on the baseline; no assertion was weakened.
+- **Root causes:** commit `db233e7b` replaced the established `aborted` tool-settlement type with `cancelled`,
+  which no consumer reads; and `SessionContext.select` derived the capability selection from the latest
+  *delivered* user message, which does not exist when the first request prepares context before
+  `SessionInbox.promote`, so step 1 had no guidance and step 2 emitted a notice for the prompt already answered.
+- **Correction:** `03515e1f` restores `aborted` for declined/interrupted tool calls and selects the earliest
+  pending user prompt when none is delivered yet.
+- **Verification:** `test/session-runner.test.ts` **236 pass / 0 fail**; `session-queue` + `session-runner`
+  **252 pass / 0 fail**; capability/instruction/queue suites **87 pass / 0 fail**; root `bun run check` 34/34.
 
 ### D-R11-08 — merged log tool missing from inventory (RESOLVED)
 
@@ -55,10 +71,54 @@ The entries below are current. The older `8a5c2039` section further down is reta
 
 - `openConversation` now asserts the header title after the click. No production behaviour was changed for this.
 
+### D-R11-13 — AppContainer launcher absent (RESOLVED on this host, 2026-11-24)
+
+The launcher was never missing by design; it had not been built. It compiles from the checked-in
+`packages/core/native/windows-sandbox/launcher.cs` with the in-box .NET Framework compiler:
+
+```
+cd packages/core && bun run build:sandbox-launcher
+sha256: 94609570229a8bf3d00704c2da8ee2c60d819ef386a2cf4c304dbf06bd0a6b3b
+```
+
+`bin/` is gitignored, so no binary was committed. `RuntimeSandbox.verify` now completes its live
+self-test (`driver: windows-appcontainer`, `confinementVerified: true`). Measured consequences:
+
+- `packages/core` `bun test test/build-run.test.ts` → **8 pass, 0 fail** (D-R11-01's premise no longer
+  holds on a host with the launcher; the historical entry above is left as written).
+- `packages/desktop` `bun test src/main/extension` → **132 pass, 0 fail** (was 110 pass / 2 skipped); the
+  AppContainer execution test now runs instead of skipping.
+
+Still open for release: packaged/signed launcher provisioning. Out of scope for this work package.
+
+### WP-FIX-03 — extension runtime hardening (2026-11-24)
+
+Three confirmed gaps closed, evidence in `WP-FIX-03-REPORT.md` §5–6:
+
+1. `runtime.ts` read every mailbox frame before validating it; a bundle could make the trusted host
+   allocate an arbitrarily large request. The size is now checked with `stat` first and an oversized frame
+   is deleted unread, answered with a bounded `tooLarge` failure.
+2. Privileged calls had unbounded concurrency (one scan could start every pending call). Now at most 8 run
+   at once and the surplus waits for the next scan; the seen-name set is bounded.
+3. Windows path rules accepted device names (`NUL`, `COM1`), alternate data streams (`name:stream`) and
+   trailing dots/spaces, which Win32 resolves differently from the checked name. All three are now
+   `invalidPath`.
+
+New suites: `runtime/filesystem.test.ts` (8 tests) and `runtime/protocol.test.ts` (11 tests), both
+launcher-independent so the host-side boundary is verified on any host.
+
+Defect identifiers: EXT-14 **VERIFIED** (Windows, unsigned development launcher); EXT-08 **PARTIAL**
+(host-side project scoping and live revocation verified, production Electron permission workflow has no
+harness); EXT-15 **PARTIAL / not delivered** (installed renderer bundles are stored and served but never
+evaluated — `packages/app/src/runtime/extension/` loads built-ins only); EXT-16 **VERIFIED** (Windows;
+macOS NOT TESTED). The gate-a roadmap uses these identifiers for different work packages; both readings
+are recorded in the WP-FIX-03 report §7 and no duplicate defect record was created.
+
 ### Blocked gates carried forward
 
-- EXT-08 real project-scoped permission workflow and EXT-15 installed renderer: **BLOCKED**.
-- AppContainer confinement launcher absent; build/test/script execution fails closed: **BLOCKED**.
+- EXT-08 production Electron permission E2E: **NOT TESTED** (no extension E2E harness exists).
+- EXT-15 installed renderer host: **NOT IMPLEMENTED** (declarative/built-in renderer only).
+- AppContainer packaging and signing: **NOT DONE** (development launcher only; see D-R11-13).
 - Background scheduler execution with the application closed, notifications, checkpoints/revert, production
   document/artifact generation, Java semantic analysis, performance/soak, macOS: **BLOCKED / NOT RUN**.
 - GitHub Actions fails at job start on the account payment/spending-limit condition: **BLOCKED**.
@@ -140,3 +200,22 @@ decision cannot hide one inside the other.
 - The 8 `memory-page` failures first observed were caused by invoking `bun test` without the package script
   (D-R11-04), not by the product.
 - No security-boundary bypass was found in the executed layers.
+
+## WP-FIX-05 — production queue suite could not run
+
+### D-R11-15 — three stale assumptions stopped the queue Electron suite
+
+- **Class:** test-drift defect (no product defect found).
+- **Module:** `packages/desktop/e2e/queue/queue.spec.ts`.
+- **Severity:** P2 — the queue was unverified in production while its suite reported a fixture failure.
+- **Reproduction:** `npx playwright test --config e2e/queue/playwright.config.ts` failed test 1 after 60 s.
+- **Root causes:**
+  1. The suite created its project through the dialog only; the product correctly refuses a new chat until
+     a workspace folder is configured, so the composer never mounted.
+  2. Its own composer helpers skipped the harness fixture-model guard, so a draft that fell back to a real
+     provider accepted text and never started a turn.
+  3. A finished To-Do checklist collapses, so its task text is absent until it is expanded.
+- **Correction:** seed the project with a real root, type and submit through `app.type`/`app.send`, and
+  expand the checklist before asserting its contents. No assertion was relaxed.
+- **Evidence:** 6 passed, 0 failed, exit 0, 41.8 s; `doc/audit/screenshots/queue/`.
+- **Remaining risk:** none observed; the suite now fails loudly if the composer is not on the fixture.
