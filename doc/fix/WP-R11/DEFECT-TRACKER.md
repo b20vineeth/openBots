@@ -623,3 +623,24 @@ source/scope/selection, and a guard refusal leaves no directory behind.
 **Residual limitation:** a caller holding the owner credential can still request and answer its own
 approval over HTTP. Separating an agent from a person needs per-role identity, and third-party plugin
 execution stays disabled until isolation and package trust (MP-WP05).
+
+### MP-WP04A — self-approval by the requester's own credential (FIXED)
+
+The MP-WP04 record could still be requested and answered by one credential, because the owner password
+reaches every process the server hosts. A decision now requires an Ed25519 proof from the desktop main
+process, which keeps the private key (encrypted with `safeStorage`) and shows the native confirmation;
+the server holds only the public key. Requesting and approving are separate capabilities:
+`owner` may request, `paired-device`/automation may request, and only a signed answer from the
+protected surface decides. Proofs are bound to the approval id, the decision and the fingerprint, and
+expire after two minutes.
+
+Evidence: `packages/server/test/extension-authority.test.ts` — asserted fields, foreign fingerprint,
+stale proof, foreign key, device credential all refused; the record stays pending; a signed answer is
+accepted and recorded as `human:<key id>`; replay returns 409; `access.denied` is audited; a server
+without an authority fails closed; and a local plugin whose files changed after approval is refused
+with 409. `packages/core/test/skill-import.test.ts` proves the content digest changes with the bytes.
+
+**Residual limitations.** CLI and TUI cannot answer an approval (documented fail-closed; they direct
+the person to the desktop app). A session-only key is used where the OS store cannot encrypt, so a
+restart asks again. Screen automation against the native dialog, package digest/signature trust and
+process isolation remain MP-WP05.

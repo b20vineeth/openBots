@@ -1005,7 +1005,7 @@ export function make(options: ClientOptions) {
               method: "POST",
               path: `/api/extension/approval/${encodeURIComponent(input.approvalID)}/decide`,
               query: { location: input["location"] },
-              body: { decision: input["decision"], reason: input["reason"] },
+              body: { decision: input["decision"], reason: input["reason"], proof: input["proof"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 403, 404, 409],
               empty: false,

@@ -220,9 +220,23 @@ export const SkillImportDialog: Component<{
         names: [...selected()],
         ...location(),
       })
+      // The answer carries a signature only the protected surface can produce, over the exact record
+      // and content the server inspected.
+      const confirm = platform.confirmExtensionApproval
+
+      if (!confirm) throw new Error("Approving a skill import needs the OpenBots desktop app.")
+
+      const proof = await confirm({
+        approvalID: requested.data.id,
+        decision: "approve",
+        fingerprint: requested.data.fingerprint,
+        target: requested.data.request.target,
+      })
+
       await sdk.api["server.extension"].approval.decide({
         approvalID: requested.data.id,
         decision: "approve",
+        proof: { signature: proof.signature, signedAt: proof.signedAt },
         ...location(),
       })
       await sdk.api.skill.importInstall({

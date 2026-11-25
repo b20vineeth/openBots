@@ -144,12 +144,13 @@ export function PluginsDialog(props: { context: Plugin.Context; plugins: ReturnT
     props.context.client.plugin
       .approval({ location, action: "update", target })
       .then(async (requested) => {
-        await props.context.client["server.extension"].approval.decide({
-          location,
-          approvalID: requested.data.id,
-          decision: "approve",
+        // The terminal cannot prove a person answered, so it does not answer. The request stays
+        // pending for the desktop app, which is the surface that can sign the decision.
+        props.context.ui.toast.show({
+          variant: "error",
+          message: `Approve request ${requested.data.id} in the OpenBots desktop app, then update from there.`,
         })
-        return props.context.client.plugin.update({ location, targets: [target], approvals: { [target]: requested.data.id } })
+        return undefined
       })
       .then(() => refetch())
       .catch((cause) => {

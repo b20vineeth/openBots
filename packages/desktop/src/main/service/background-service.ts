@@ -1,5 +1,6 @@
 import { app } from "electron"
 import { Context, Effect, FileSystem, Layer, Path } from "effect"
+import { ExtensionApprovalAuthority } from "../extension/approval-authority"
 import { BackgroundServiceState } from "./background-service-state"
 import { cleanStages } from "./cli-stages"
 import { DesktopCli } from "./desktop-cli"
@@ -33,6 +34,15 @@ export const layer = Layer.effect(
 
 const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial" | "reconnect") {
   yield* Effect.logInfo("starting v2 background service")
+  // Provisioned before the sidecar starts: only the public key travels, so the server can verify a
+  // person's answer and nothing inside its process can produce one. A running service keeps the key
+  // it started with, so restarted services pick up a new authority.
+  const signer = yield* Effect.sync(() => ExtensionApprovalAuthority.publicKey())
+
+  process.env[ExtensionApprovalAuthority.ENV] = signer
+  const persistence = yield* Effect.sync(() => ExtensionApprovalAuthority.persistenceWarning())
+
+  if (persistence) yield* Effect.logWarning("approval authority is session-only", { reason: persistence })
   const desktopCli = yield* DesktopCli.Service
   const runFork = Effect.runForkWith(yield* Effect.context<FileSystem.FileSystem | Path.Path>())
   const isolated = !app.isPackaged && process.env.openbots_DESKTOP_ISOLATED_SERVER === "1"

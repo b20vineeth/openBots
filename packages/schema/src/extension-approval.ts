@@ -91,9 +91,22 @@ export const Decision = Schema.Literals(["approve", "deny"]).annotate({
 })
 export type Decision = typeof Decision.Type
 
+/**
+ * Proof that a person answered, produced by the protected approval surface outside the server
+ * process. Only the signature crosses the API: the private key stays with the surface that showed
+ * the confirmation, so a caller that merely holds the owner password cannot mint one.
+ */
+export const Proof = Schema.Struct({
+  /** Base64url Ed25519 signature over the canonical decision message the server verifies. */
+  signature: Schema.String,
+  signedAt: Schema.Finite,
+}).annotate({ identifier: "ExtensionApproval.Proof" })
+export type Proof = typeof Proof.Type
+
 export const DecideInput = Schema.Struct({
   decision: Decision,
   reason: optional(Schema.String),
+  proof: optional(Proof),
 }).annotate({ identifier: "ExtensionApproval.DecideInput" })
 export type DecideInput = typeof DecideInput.Type
 

@@ -66,6 +66,22 @@ export const AppSetNativeTranslations = Rpc.make("AppSetNativeTranslations", {
 
 export const AppRelaunch = Rpc.make("AppRelaunch")
 
+/**
+ * A person's answer to an extension approval. The main process shows the native confirmation and
+ * signs the answer with the key only it holds; the renderer never sees the key or decides what was
+ * approved, because the fingerprint is checked against the record the server issued.
+ */
+export const AppApproveExtension = Rpc.make("AppApproveExtension", {
+  payload: {
+    approvalID: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256)),
+    decision: Schema.Literals(["approve", "deny"]),
+    fingerprint: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256)),
+    target: Schema.String.check(Schema.isMaxLength(2_000)),
+  },
+  success: Schema.Struct({ signature: Schema.String, signedAt: Schema.Finite }),
+  error: Schema.Struct({ code: Schema.Literals(["cancelled", "unavailable"]), message: Schema.String }),
+})
+
 export const AppRpcs = RpcGroup.make(
   AppAwaitInitialization,
   AppReconnectService,
@@ -81,4 +97,5 @@ export const AppRpcs = RpcGroup.make(
   AppRecordFatalRendererError,
   AppSetNativeTranslations,
   AppRelaunch,
+  AppApproveExtension,
 )

@@ -26,23 +26,18 @@ export default Runtime.handler(
       (item) =>
         (item.runtime === "Server"
           ? Effect.promise(async () => {
-              // The person running the update is the approving caller: the server records the decision
-              // separately and the update spends it, so no payload field asserts approval.
+              // A shell command cannot prove a person answered, and this process is exactly what an
+              // agent can drive. Rather than assert an approval it cannot prove, it refuses and
+              // says where the decision can be made.
               const requested = await result.client.plugin.approval({
                 location: result.location,
                 action: "update",
                 target: item.target,
               })
-              await result.client["server.extension"].approval.decide({
-                location: result.location,
-                approvalID: requested.data.id,
-                decision: "approve",
-              })
-              return result.client.plugin.update({
-                location: result.location,
-                targets: [item.target],
-                approvals: { [item.target]: requested.data.id },
-              })
+              throw new Error(
+                `Updating a plugin needs a person's approval, and only the OpenBots desktop app can give it. ` +
+                  `Approve request ${requested.data.id} there and update from its Plugins screen.`,
+              )
             })
           : npm.update(item.target).pipe(Effect.asVoid)
         ).pipe(

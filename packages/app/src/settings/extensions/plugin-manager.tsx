@@ -76,6 +76,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
   props,
 ) => {
   const language = useLanguage()
+  const platform = usePlatform()
   const sdk = useServerSDK()
   const connected = () => sdk.connection.status() === "connected"
   const [error, setError] = createSignal<string>()
@@ -129,14 +130,31 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
   }
 
   /**
-   * The answer this screen already collects is recorded by the backend as its own decision, bound to
-   * the exact source, version and options. The install call then spends that record once; the client
-   * never claims approval inside the operation itself.
+   * The backend records the operation, and a person answers it in the protected surface, which signs
+   * the answer. This window never asserts the approval itself: it passes the signed proof, which the
+   * server checks against the record, so a caller holding only the server credential cannot approve
+   * its own installation. The install call then spends that record once.
    */
   async function approve(input: Parameters<typeof sdk.api.plugin.approval>[0]) {
     const requested = await sdk.api.plugin.approval(input)
-    await sdk.api["server.extension"].approval.decide({ approvalID: requested.data.id, decision: "approve" })
-    return requested.data.id
+    const view = requested.data
+    const confirm = platform.confirmExtensionApproval
+
+    if (!confirm) throw new Error("Approving an extension needs the OpenBots desktop app.")
+
+    const proof = await confirm({
+      approvalID: view.id,
+      decision: "approve",
+      fingerprint: view.fingerprint,
+      target: view.request.target,
+    })
+
+    await sdk.api["server.extension"].approval.decide({
+      approvalID: view.id,
+      decision: "approve",
+      proof: { signature: proof.signature, signedAt: proof.signedAt },
+    })
+    return view.id
   }
 
   async function update(target: string) {
@@ -674,16 +692,27 @@ const PluginInstallDialog: Component<{ open: boolean; onClose: () => void; onIns
       const parsed: unknown = options().trim() ? JSON.parse(options()) : undefined
       if (parsed !== undefined && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
         throw new Error(language.t("settings.plugins.install.optionsInvalid"))
-      // The review the person just completed is recorded by the backend as its own decision; the
-      // install then spends that record once, instead of the payload asserting approval.
+      // The review the person just completed is recorded by the backend as its own decision, and the
+      // protected surface signs the answer; the install then spends that record once.
       const requested = await sdk.api.plugin.approval({
         action: "install",
         source: source(),
         options: parsed as { [key: string]: JsonValue } | undefined,
       })
+      const confirm = platform.confirmExtensionApproval
+
+      if (!confirm) throw new Error("Approving an extension needs the OpenBots desktop app.")
+      const proof = await confirm({
+        approvalID: requested.data.id,
+        decision: "approve",
+        fingerprint: requested.data.fingerprint,
+        target: requested.data.request.target,
+      })
+
       await sdk.api["server.extension"].approval.decide({
         approvalID: requested.data.id,
         decision: "approve",
+        proof: { signature: proof.signature, signedAt: proof.signedAt },
       })
       await sdk.api.plugin.install({
         source: source(),

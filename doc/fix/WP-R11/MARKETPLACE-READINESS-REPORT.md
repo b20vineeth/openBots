@@ -272,3 +272,42 @@ session permission decisions still use their own bounded table. Rows 2.14 (diges
 (plugin isolation) and 2.10 (server-side package approval, now only partly addressed by an approval
 record that a same-credential caller can still answer) remain open and are the MP-WP05 entry points.
 The catalog stays read-only and `trust: "schema-only"`; a catalog entry still authorizes nothing.
+
+## 0c. Update — MP-WP04A (human and agent approval separation)
+
+MP-WP04 left one mandatory gap: the owner password can request and answer its own approval, so
+"a person approved this" was still an assertion by whatever process held the credential. MP-WP04A
+moves the authority out of the server process.
+
+**What changed.** A decision is accepted only with an Ed25519 signature over
+`openbots-approval-v1 / approval id / decision / fingerprint / signedAt`, valid for two minutes. The
+private key is created and kept by the Electron main process (encrypted through `safeStorage`), the
+only thing the server receives is the public key (`OPENBOTS_APPROVAL_AUTHORITY`, provenance: public
+key bytes are not a credential), and the native confirmation in main is the interaction a person
+answers. The recorded approver is `human:<sha256(publicKey)[:16]>`, never the requester.
+
+**Surface changes.** `AppApproveExtension` (desktop RPC) shows `dialog.showMessageBox` bound to the
+window whose sender is validated, then signs. The app's plugin and skill dialogs pass that proof to
+`POST /api/extension/approval/:id/decide`. A paired-device or automation credential is refused even
+with a valid proof. CLI and TUI now request an approval and refuse to answer it, naming the desktop
+app as the surface that can; a shell command cannot prove a person answered, and the terminal is
+what an agent can drive.
+
+**Content binding.** A local plugin approval is now bound to a digest of every file in the folder
+(relative path, size, content; 2,000 files / 32 MB, fail closed) as well as the options digest, and a
+skill import is bound to a digest of the selected skills' files and bytes. Changing a file, a ZIP or
+a mutable checkout after the review therefore yields `CHANGED` (409) instead of installing different
+code. Package installs remain bound to the spec, version and options only: registry content integrity
+is MP-WP05's package trust work and is not claimed here.
+
+**Evidence.** `packages/server/test/extension-authority.test.ts`: asserted approval fields refused,
+foreign fingerprint refused, stale proof refused, another key's proof refused, device credential
+refused, record still pending afterwards, signed answer accepted and attributed to `human:…`, replay
+409, `access.denied` and `approval.granted` in the durable audit, unconfigured server fails closed,
+and a local plugin changed after approval is refused with 409. `packages/core/test/skill-import.test.ts`
+covers the content digest changing with the bytes. Existing lifecycle tests (single use, expiry,
+cancellation, project binding, concurrency, audit persistence) still pass.
+
+**Still true.** Row 2.14 (package digest/signature verification), 2.15 (plugin process isolation) and
+2.10's package-approval half stay open; the catalog remains read-only and `trust: "schema-only"`.
+Approval is not runtime permission: it records that a person allowed this code to exist at this path.

@@ -16,6 +16,20 @@ export const actor = Effect.fnUntraced(function* () {
 })
 
 /**
+ * Whether this caller may answer an approval at all. A paired device and any automation credential
+ * are requesting capabilities only: answering is the owner's, and the proof that accompanies the
+ * answer is what proves a person made it. This is the second gate, not the only one.
+ */
+export const approving = Effect.fnUntraced(function* () {
+  const authorization = Option.getOrUndefined(yield* Effect.serviceOption(ServerAuth.RequestAuthorization))
+  if (authorization && authorization.principal.kind !== "local-owner")
+    return yield* new ForbiddenError({
+      message:
+        "An extension approval must be answered by the owner from the protected approval surface, not by a device or automation credential.",
+    })
+})
+
+/**
  * The project an extension operation runs in, after the caller's scope is checked. A paired device
  * may only act on the project its claim names, so an approval issued in one project cannot be spent
  * from another device scope, and an operation on a project the caller cannot see is refused here.

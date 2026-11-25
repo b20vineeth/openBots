@@ -10,7 +10,7 @@ import { FSUtil } from "@openbots/util/fs-util"
 import { Npm } from "@openbots/util/npm"
 import { Context, Effect, Layer, Option, Schema } from "effect"
 import { createHash } from "node:crypto"
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import path from "path"
 import { fileURLToPath } from "url"
 import { Config } from "../config.js"
@@ -179,6 +179,43 @@ const canonical = (value: unknown): string => {
 
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex")
 
+/** Bounds a folder digest so approving a huge tree fails closed instead of stalling the server. */
+const digestFiles = 2_000
+const digestBytes = 32 * 1024 * 1024
+
+/**
+ * Every file a local plugin folder would install, by relative path and content. A folder can change
+ * without its path or its package version changing, so the installation approval is bound to these
+ * bytes. Dependencies and dot-directories are not part of what runs from the folder itself.
+ */
+async function folderDigest(root: string) {
+  const hash = createHash("sha256")
+  let files = 0
+  let total = 0
+  const walk = async (relative: string): Promise<void> => {
+    const entries = await readdir(path.join(root, relative), { withFileTypes: true })
+    entries.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
+    for (const entry of entries) {
+      if (entry.isSymbolicLink() || entry.name === "node_modules" || entry.name.startsWith(".")) continue
+      const next = relative ? path.join(relative, entry.name) : entry.name
+      if (entry.isDirectory()) {
+        await walk(next)
+        continue
+      }
+      if (!entry.isFile()) continue
+      files += 1
+      if (files > digestFiles) throw failure("The plugin folder has too many files to approve.", "source.path")
+      const bytes = await readFile(path.join(root, next))
+      total += bytes.byteLength
+      if (total > digestBytes) throw failure("The plugin folder is too large to approve.", "source.path")
+      hash.update(`${next.replaceAll(path.sep, "/")}\0${bytes.byteLength}\0`)
+      hash.update(bytes)
+    }
+  }
+  await walk("")
+  return hash.digest("hex")
+}
+
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
@@ -271,12 +308,7 @@ const layer = Layer.effect(
 
       const local = yield* validateLocal(source.path)
       const packageJson = yield* loadPackageJson(fs, local.target)
-      const bytes = yield* Effect.promise(() =>
-        readFile(path.join(local.target, "package.json")).then(
-          (value) => value,
-          () => Buffer.from(""),
-        ),
-      )
+      const content = yield* Effect.promise(() => folderDigest(local.target))
       const version = typeof packageJson.version === "string" ? packageJson.version : undefined
       return {
         spec: local.target,
@@ -288,7 +320,7 @@ const layer = Layer.effect(
           scope: { type: "global" as const },
           source: describeTarget(local.target),
           ...(version ? { version } : {}),
-          digest: digest(`${digest(bytes)}|${withOptions}`),
+          digest: digest(`${content}|${withOptions}`),
           permissions: [...remotePermissions],
           dependencies: [],
           scripts: [],

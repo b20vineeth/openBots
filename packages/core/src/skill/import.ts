@@ -1,6 +1,6 @@
 export * as SkillImport from "./import.js"
 
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -96,10 +96,35 @@ export type ApprovalGuard = {
  * skills. Permission, dependency, script and credential lists are empty because importing a skill
  * copies text; it grants no execution, no tool access and no credentials by itself.
  */
+/**
+ * A digest of the bytes that would be written: each selected skill's files, relative paths and
+ * contents. A file, folder or ZIP can change without its path changing, so the approval is bound to
+ * this digest and not to the location alone. A Git source is already pinned by its commit; this is
+ * the binding that also covers a mutable checkout and a rewritten archive.
+ */
+export async function contentDigest(
+  checkout: string,
+  skills: readonly { readonly name: string; readonly directory: string; readonly files: readonly string[] }[],
+) {
+  const hash = createHash("sha256")
+  const selected = [...skills].sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
+  for (const skill of selected) {
+    hash.update(`skill\0${skill.name}\0`)
+    for (const file of [...skill.files].sort()) {
+      const bytes = await readFile(path.join(checkout, skill.directory, file))
+      hash.update(`file\0${file.replaceAll(path.sep, "/")}\0${bytes.byteLength}\0`)
+      hash.update(bytes)
+    }
+  }
+  return hash.digest("hex")
+}
+
 export function approvalRequest(input: {
   readonly source: Source
   readonly sourceLocation: string
   readonly commit?: string
+  /** The content digest from `contentDigest`; omitted only for a caller that cannot compute one. */
+  readonly digest?: string
   readonly scope: "global" | "project"
   readonly projectID?: string
   readonly names: readonly string[]
@@ -117,6 +142,7 @@ export function approvalRequest(input: {
         ? redact(input.source.url)
         : `${input.source.type}:${(input.source as { path: string }).path}`,
     ...(input.commit ? { commit: input.commit } : {}),
+    ...(input.digest ? { digest: input.digest } : {}),
     permissions: [],
     dependencies: [],
     scripts: [],
@@ -255,6 +281,9 @@ export async function install(input: {
         source: input.source,
         sourceLocation: inspection.source.location,
         ...(inspection.source.commit ? { commit: inspection.source.commit } : {}),
+        // The approval was bound to the content a person reviewed; different bytes are a different
+        // request even when the source path, name and revision are unchanged.
+        digest: await contentDigest(inspection.checkout, selected),
         scope: input.scope ?? "global",
         ...(input.projectID ? { projectID: input.projectID } : {}),
         names: selected.map((skill) => skill.name),
