@@ -109,15 +109,20 @@ launcher-independent so the host-side boundary is verified on any host.
 
 Defect identifiers: EXT-14 **VERIFIED** (Windows, unsigned development launcher); EXT-08 **PARTIAL**
 (host-side project scoping and live revocation verified, production Electron permission workflow has no
-harness); EXT-15 **PARTIAL / not delivered** (installed renderer bundles are stored and served but never
-evaluated — `packages/app/src/runtime/extension/` loads built-ins only); EXT-16 **VERIFIED** (Windows;
-macOS NOT TESTED). The gate-a roadmap uses these identifiers for different work packages; both readings
+harness); EXT-15 **PARTIAL** (WP-FIX-09B delivered the declarative contribution contract and its
+install-time validation — see `WP-FIX-09B-REPORT.md`; the window still renders built-ins only, so an
+installed contribution is validated and stored but not yet shown); EXT-16 **VERIFIED** (Windows; macOS
+NOT TESTED). The gate-a roadmap uses these identifiers for different work packages; both readings
 are recorded in the WP-FIX-03 report §7 and no duplicate defect record was created.
 
 ### Blocked gates carried forward
 
 - EXT-08 production Electron permission E2E: **NOT TESTED** (no extension E2E harness exists).
-- EXT-15 installed renderer host: **NOT IMPLEMENTED** (declarative/built-in renderer only).
+- EXT-15 installed renderer host: **NOT IMPLEMENTED** — the declarative contract, validation and
+  permission binding exist (`packages/desktop/src/main/extension/ui.ts`), but the window renders
+  built-ins only (`packages/app/src/runtime/extension/root.tsx`), so no installed contribution is drawn.
+- EXT-08 production Electron permission E2E remains **NOT TESTED**: WP-FIX-09B extended the backend
+  workflow and its unit coverage only, and added no Electron harness.
 - AppContainer packaging and signing: **NOT DONE** (development launcher only; see D-R11-13).
 - Background scheduler execution with the application closed, notifications, checkpoints/revert, production
   document/artifact generation, Java semantic analysis, performance/soak, macOS: **BLOCKED / NOT RUN**.
