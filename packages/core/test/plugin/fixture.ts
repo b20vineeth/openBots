@@ -23,6 +23,7 @@ import { Mcp } from "@openbots/core/mcp/index"
 import { Model } from "@openbots/core/model"
 import { Npm } from "@openbots/util/npm"
 import { Plugin } from "@openbots/core/plugin"
+import { PluginManagement } from "@openbots/core/plugin/management"
 import { PluginHooks } from "@openbots/core/plugin/hooks"
 import { Provider } from "@openbots/core/provider"
 import { Session } from "@openbots/core/session"
@@ -95,6 +96,7 @@ export const makePluginTestLayer = (permission = permissionLayer) =>
       Generate.node,
       LayerNodePlatform.httpClient,
       Plugin.node,
+      PluginManagement.node,
       Agent.node,
       AISDK.node,
       Provider.node,
