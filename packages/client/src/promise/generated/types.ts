@@ -595,7 +595,7 @@ export type KnowledgeSearchSource = "note" | "document"
 
 export type KnowledgeStats = { notes: number; documents: number; chunks: number; failed: number }
 
-export type KnowledgeFileKind = "pdf" | "docx" | "txt" | "markdown"
+export type KnowledgeFileKind = "pdf" | "docx" | "txt" | "markdown" | "xlsx" | "csv"
 
 export type KnowledgeChunk = { index: number; text: string; offset: number }
 
@@ -1631,6 +1631,7 @@ export type KnowledgeFile = {
   chunks: Array<KnowledgeChunk>
   index: KnowledgeIndexState
   indexError?: string
+  hash?: string
   time: { created: number; updated: number }
 }
 

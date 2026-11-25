@@ -25,6 +25,8 @@ export function detect(name: string): Knowledge.FileKind | undefined {
   if (extension === "pdf") return "pdf"
   if (extension === "docx") return "docx"
   if (extension === "md" || extension === "markdown" || extension === "mdx") return "markdown"
+  if (extension === "xlsx" || extension === "xlsm") return "xlsx"
+  if (extension === "csv" || extension === "tsv") return "csv"
   if (extension === "txt" || extension === "text" || extension === "log") return "txt"
   return undefined
 }
@@ -32,6 +34,9 @@ export function detect(name: string): Knowledge.FileKind | undefined {
 export function extract(kind: Knowledge.FileKind, bytes: Uint8Array): Extraction {
   if (kind === "txt" || kind === "markdown") return extractPlain(bytes)
   if (kind === "docx") return extractDocx(bytes)
+  if (kind === "xlsx") return extractXlsx(bytes)
+  // CSV and TSV are plain text: the delimiters already carry the table structure for retrieval.
+  if (kind === "csv") return extractPlain(bytes)
   return extractPdf(bytes)
 }
 
@@ -102,6 +107,106 @@ function decodeEntities(text: string) {
     .replace(/&apos;/g, "'")
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&amp;/g, "&")
+}
+
+function extractXlsx(bytes: Uint8Array): Extraction {
+  let workbook: Uint8Array | undefined
+  try {
+    workbook = readEntry(bytes, "xl/workbook.xml")
+  } catch (cause) {
+    return { ok: false, message: `This Excel workbook could not be opened: ${describe(cause)}` }
+  }
+  if (!workbook) return { ok: false, message: "This file is not an Excel workbook." }
+
+  const names = sheetNames(textDecoder.decode(workbook))
+  const sharedPart = safeEntry(bytes, "xl/sharedStrings.xml")
+  const shared = sharedPart === undefined ? [] : sharedStrings(textDecoder.decode(sharedPart))
+  const sheets: string[] = []
+  // Worksheets are probed in workbook order, because the package names them sheet1..sheetN.
+  for (let index = 1; index <= 64; index += 1) {
+    const part = safeEntry(bytes, `xl/worksheets/sheet${index}.xml`)
+    if (part === undefined) break
+    const rows = sheetRows(textDecoder.decode(part), shared)
+    if (rows.length > 0) sheets.push(`## ${names[index - 1] ?? `Sheet ${index}`}\n\n${rows.join("\n")}`)
+  }
+  if (sheets.length === 0) return { ok: false, message: "This Excel workbook has no readable cell text." }
+  return { ok: true, text: sheets.join("\n\n") }
+}
+
+/** A missing optional part is normal; only a corrupt package is an error. */
+function safeEntry(bytes: Uint8Array, name: string) {
+  try {
+    return readEntry(bytes, name)
+  } catch {
+    return undefined
+  }
+}
+
+function sheetNames(xml: string) {
+  const names: string[] = []
+  const pattern = /<sheet\b[^>]*\bname="([^"]*)"/g
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(xml)) !== null) names.push(decodeEntities(match[1] ?? ""))
+  return names
+}
+
+/** Shared strings hold the text of every `t="s"` cell once, in table order. */
+function sharedStrings(xml: string) {
+  const strings: string[] = []
+  const pattern = /<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(xml)) !== null) {
+    const parts: string[] = []
+    const runs = /<t\b[^>]*>([\s\S]*?)<\/t>/g
+    let run: RegExpExecArray | null
+    while ((run = runs.exec(match[1] ?? "")) !== null) parts.push(decodeEntities(run[1] ?? ""))
+    strings.push(parts.join(""))
+  }
+  return strings
+}
+
+function sheetRows(xml: string, shared: ReadonlyArray<string>) {
+  const rows: string[] = []
+  const pattern = /<row\b[^>]*>([\s\S]*?)<\/row>/g
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(xml)) !== null) {
+    const cells: string[] = []
+    const cellPattern = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g
+    let cell: RegExpExecArray | null
+    while ((cell = cellPattern.exec(match[1] ?? "")) !== null) {
+      const attributes = cell[1] ?? ""
+      const column = columnIndex(/\br="([A-Z]+)\d+"/.exec(attributes)?.[1])
+      // Padding keeps a sparse row's value in the column the workbook gave it.
+      while (column !== undefined && cells.length < column) cells.push("")
+      cells.push(cellText(attributes, cell[2] ?? "", shared))
+    }
+    const line = cells.join("\t").replace(/\t+$/, "")
+    if (line.trim()) rows.push(line)
+  }
+  return rows
+}
+
+function cellText(attributes: string, body: string, shared: ReadonlyArray<string>) {
+  const type = /\bt="([^"]+)"/.exec(attributes)?.[1]
+  if (type === "s") return shared[Number(firstValue(body))] ?? ""
+  if (type === "inlineStr") {
+    const parts: string[] = []
+    const runs = /<t\b[^>]*>([\s\S]*?)<\/t>/g
+    let run: RegExpExecArray | null
+    while ((run = runs.exec(body)) !== null) parts.push(decodeEntities(run[1] ?? ""))
+    return parts.join("")
+  }
+  if (type === "b") return firstValue(body) === "1" ? "true" : "false"
+  return decodeEntities(firstValue(body))
+}
+
+function firstValue(body: string) {
+  return /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body)?.[1] ?? ""
+}
+
+function columnIndex(letters: string | undefined) {
+  if (letters === undefined) return undefined
+  return [...letters].reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0) - 1
 }
 
 function extractPdf(bytes: Uint8Array): Extraction {

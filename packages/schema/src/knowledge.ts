@@ -76,7 +76,7 @@ export const Entry = Schema.Struct({
 export interface Entry extends Schema.Schema.Type<typeof Entry> {}
 
 /** An uploaded document whose text is chunked for retrieval. Credentials never belong here. */
-export const FileKind = Schema.Literals(["pdf", "docx", "txt", "markdown"]).annotate({
+export const FileKind = Schema.Literals(["pdf", "docx", "txt", "markdown", "xlsx", "csv"]).annotate({
   identifier: "Knowledge.FileKind",
 })
 export type FileKind = typeof FileKind.Type
@@ -106,6 +106,8 @@ export const File = Schema.Struct({
   chunks: Schema.Array(Chunk),
   index: IndexState,
   indexError: optional(Schema.String),
+  /** SHA-256 of the uploaded bytes, so the same document is detected instead of indexed twice. */
+  hash: optional(Schema.String),
   time: Schema.Struct({ created: NonNegativeInt, updated: NonNegativeInt }),
 }).annotate({ identifier: "Knowledge.File" })
 export interface File extends Schema.Schema.Type<typeof File> {}

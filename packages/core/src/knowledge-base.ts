@@ -160,7 +160,7 @@ export const layer = Layer.effect(
         const kind = KnowledgeText.detect(name)
         if (!kind)
           return yield* new RejectedError({
-            message: "Unsupported file format. Choose a PDF, DOCX, TXT, or Markdown file.",
+            message: "Unsupported file format. Choose a PDF, DOCX, Excel, CSV, TXT, or Markdown file.",
             field: "name",
           })
 
@@ -175,12 +175,25 @@ export const layer = Layer.effect(
         if (bytes.byteLength > MAX_UPLOAD_BYTES)
           return yield* new RejectedError({ message: "This document is larger than 20 MB.", field: "data" })
 
+        // Identical bytes in the same scope are one document: a second copy would only duplicate passages.
+        const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex")
+        const current = yield* read()
+        const duplicate = files(current).find(
+          (file) => file.hash === hash && file.scope === scope && file.projectID === input.projectID,
+        )
+        if (duplicate)
+          return yield* new RejectedError({
+            message: `This document is already saved as "${duplicate.name}".`,
+            field: "data",
+          })
+
         const now = Date.now()
         const base: File = {
           id: ID.create(),
           name,
           kind,
           size: bytes.byteLength,
+          hash,
           scope,
           projectID: input.projectID,
           text: "",
@@ -201,7 +214,6 @@ export const layer = Layer.effect(
             await Bun.write(path.join(blobs, file.id), bytes)
           }).pipe(Effect.catch(() => Effect.void))
 
-        const current = yield* read()
         yield* persist({ ...current, files: [...files(current), file] })
         return file
       })

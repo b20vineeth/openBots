@@ -114,7 +114,7 @@ export const KnowledgeGroup = HttpApiGroup.make("server.knowledge")
         identifier: "knowledge.upload",
         summary: "Upload document",
         description:
-          "Upload a PDF, DOCX, TXT, or Markdown file as base64. Text is extracted and chunked; a file that cannot be read is stored with a failed index state and a message.",
+          "Upload a PDF, DOCX, Excel, CSV, TXT, or Markdown file as base64. Text is extracted and chunked; a file that cannot be read is stored with a failed index state and a message. Uploading bytes already saved in the same scope is refused.",
       }),
     ),
   )

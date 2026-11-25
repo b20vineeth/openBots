@@ -30,7 +30,9 @@ import {
 } from "./model"
 
 const fieldLabel = "text-xs font-medium text-text-weak"
+
 const field = "mt-1 w-full rounded border border-border-weak-base bg-background-base px-2 py-1 text-sm text-text-strong"
+
 const action = "rounded border border-border-weak-base px-2 py-1 text-xs text-text-weak hover:text-text-strong disabled:opacity-50"
 
 /**
@@ -65,8 +67,10 @@ export function KnowledgeScreen() {
 
   const connection = () => {
     const connection = servers.visible.find((item) => ServerConnection.key(item) === requireServerKey(params.serverKey))
+
     return connection ? global.ensureServerCtx(connection) : undefined
   }
+
   const sdk = () => connection()?.sdk
   const scope = () => (projectID() ? { projectID: projectID() } : {})
 
@@ -74,14 +78,17 @@ export function KnowledgeScreen() {
 
   const load = async () => {
     const server = sdk()
+
     if (!server) return
     setLoading(true)
+
     try {
       const [noteList, fileList, totals] = await Promise.all([
         server.api.knowledge.list(scope()),
         server.api.knowledge.files(scope()),
         server.api.knowledge.stats(scope()),
       ])
+
       setNotes(noteList)
       setDocuments(fileList)
       setStats(totals)
@@ -95,6 +102,7 @@ export function KnowledgeScreen() {
 
   createEffect(() => {
     const server = sdk()
+
     if (!server) return
     void server.api.project.projectV2.list().then(setProjects).catch(() => setProjects([]))
     void load()
@@ -112,9 +120,11 @@ export function KnowledgeScreen() {
     setError(undefined)
     setNotice(undefined)
     setActionError(undefined)
+
     try {
       await work()
       await load()
+
       if (message) setNotice(message)
     } catch (cause) {
       setError(describe(cause))
@@ -126,14 +136,17 @@ export function KnowledgeScreen() {
   const save = async () => {
     const server = sdk()
     const value = draft()
+
     if (!server || !value) return
     const fields = noteFields(value)
+
     if (!fields.ok) return setFormError(fields.message)
     setFormError(undefined)
     setBusy("save")
+
     try {
       if (value.id) {
-        await server.api.knowledge.update({
+        const payload = {
           entryID: value.id,
           id: value.id,
           title: fields.value.title,
@@ -141,11 +154,15 @@ export function KnowledgeScreen() {
           contentType: fields.value.contentType,
           tags: fields.value.tags,
           category: fields.value.category ?? null,
-          ...(fields.value.projectID ? { projectID: fields.value.projectID } : {}),
-        })
+        }
+
+        await server.api.knowledge.update(
+          fields.value.projectID ? { ...payload, projectID: fields.value.projectID } : payload,
+        )
       } else {
         await server.api.knowledge.create(fields.value)
       }
+
       setDraft(undefined)
       await load()
     } catch (cause) {
@@ -158,9 +175,11 @@ export function KnowledgeScreen() {
   const search = async () => {
     const server = sdk()
     const text = query().trim()
+
     if (!server || !text) return setHits(undefined)
     setBusy("search")
     setError(undefined)
+
     try {
       setHits(await server.api.knowledge.search({ q: text, ...scope(), limit: "20" }))
     } catch (cause) {
@@ -172,22 +191,29 @@ export function KnowledgeScreen() {
 
   const upload = async (file: File) => {
     const server = sdk()
+
     if (!server) return
     const kind = uploadKind(file.name)
-    if (!kind) return setError("Choose a PDF, DOCX, TXT, or Markdown file.")
+
+    if (!kind) return setError("Choose a PDF, DOCX, Excel, CSV, TXT, or Markdown file.")
+
     if (file.size > MAX_UPLOAD_BYTES) return setError(`This file is larger than ${formatBytes(MAX_UPLOAD_BYTES)}.`)
+
     if (file.size === 0) return setError("This document is empty.")
     setBusy("upload")
     setError(undefined)
     setNotice(undefined)
     setActionError(undefined)
+
     try {
-      const created = await server.api.knowledge.upload({
-        name: file.name,
-        data: base64(new Uint8Array(await file.arrayBuffer())),
-        ...(projectID() ? { scope: "project" as const, projectID: projectID() } : {}),
-      })
+      const payload = { name: file.name, data: base64(new Uint8Array(await file.arrayBuffer())) }
+
+      const created = await server.api.knowledge.upload(
+        projectID() ? { ...payload, scope: "project" as const, projectID: projectID() } : payload,
+      )
+
       await load()
+
       if (created.index === "failed")
         setActionError(`${created.name} could not be indexed: ${created.indexError ?? "indexing failed unexpectedly."}`)
       else setNotice(`${created.name} indexed with ${plural(created.chunks.length, "passage")}.`)
@@ -200,17 +226,22 @@ export function KnowledgeScreen() {
 
   const reindex = async (file: KnowledgeFile) => {
     const server = sdk()
+
     if (!server) return
     setBusy(`reindex:${file.id}`)
     setError(undefined)
     setNotice(undefined)
     setActionError(undefined)
+
     try {
-      const next = await server.api.knowledge.reindex({
-        fileID: file.id,
-        ...(file.projectID ? { projectID: file.projectID } : {}),
-      })
+      const payload = { fileID: file.id }
+
+      const next = await server.api.knowledge.reindex(
+        file.projectID ? { ...payload, projectID: file.projectID } : payload,
+      )
+
       await load()
+
       if (next.index === "failed")
         setActionError(`${next.name} could not be reindexed: ${next.indexError ?? "indexing failed unexpectedly."}`)
       else setNotice(`${next.name} reindexed with ${plural(next.chunks.length, "passage")}.`)
@@ -224,9 +255,11 @@ export function KnowledgeScreen() {
   const state = createMemo(() =>
     viewState({ loading: loading(), error: error(), notes: notes(), documents: documents() }),
   )
+
   const knowledgeView = () => routeSearch.view ?? "all"
   const showNotes = () => knowledgeView() === "all" || knowledgeView() === "notes"
   const showDocuments = () => knowledgeView() === "all" || knowledgeView() === "documents" || knowledgeView() === "failed"
+
   const visibleDocuments = createMemo(() =>
     knowledgeView() === "failed" ? documents().filter((file) => file.index === "failed") : documents(),
   )
@@ -286,11 +319,12 @@ export function KnowledgeScreen() {
           <input
             ref={fileInput}
             type="file"
-            accept=".pdf,.docx,.txt,.md,.markdown"
+            accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.markdown"
             class="hidden"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               event.currentTarget.value = ""
+
               if (file) void upload(file)
             }}
           />
@@ -486,7 +520,7 @@ export function KnowledgeScreen() {
 
         <Show when={state() === "empty"}>
           <div class="p-4 text-xs text-text-weaker">
-            Nothing saved yet. Add a note, or upload a PDF, DOCX, TXT, or Markdown document to make it retrievable.
+            Nothing saved yet. Add a note, or upload a PDF, DOCX, Excel, CSV, TXT, or Markdown document to make it retrievable.
           </div>
         </Show>
 
@@ -525,10 +559,10 @@ export function KnowledgeScreen() {
                             void perform(
                               `note:${entry.id}`,
                               async () => {
-                                await sdk()!.api.knowledge.remove({
-                                  entryID: entry.id,
-                                  ...(entry.projectID ? { projectID: entry.projectID } : {}),
-                                })
+                                const payload = { entryID: entry.id }
+                                await sdk()!.api.knowledge.remove(
+                                  entry.projectID ? { ...payload, projectID: entry.projectID } : payload,
+                                )
                               },
                               "Note deleted",
                             )
@@ -584,10 +618,10 @@ export function KnowledgeScreen() {
                             void perform(
                               `file:${file.id}`,
                               async () => {
-                                await sdk()!.api.knowledge.removeFile({
-                                  fileID: file.id,
-                                  ...(file.projectID ? { projectID: file.projectID } : {}),
-                                })
+                                const payload = { fileID: file.id }
+                                await sdk()!.api.knowledge.removeFile(
+                                  file.projectID ? { ...payload, projectID: file.projectID } : payload,
+                                )
                               },
                               `${file.name} removed`,
                             )

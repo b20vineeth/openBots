@@ -70,34 +70,42 @@ export function DialogKnowledgePicker(props: {
   const projectName = (id: string | undefined) => projects().find((project) => project.id === id)?.name
   const scopeLabel = (id: string | undefined) => (id ? (projectName(id) ?? "Project") : "Global")
 
-  const noteItem = (entry: KnowledgeEntry): KnowledgeContextItem => ({
-    type: "knowledge",
-    id: entry.id,
-    title: entry.title,
-    source: "note",
-    reference: `note:${entry.id}`,
-    snippet: knowledgeSnippet(entry.content),
-    ...(entry.projectID ? { projectID: entry.projectID } : {}),
-  })
+  const noteItem = (entry: KnowledgeEntry): KnowledgeContextItem => {
+    const item: KnowledgeContextItem = {
+      type: "knowledge",
+      id: entry.id,
+      title: entry.title,
+      source: "note",
+      reference: `note:${entry.id}`,
+      snippet: knowledgeSnippet(entry.content),
+    }
 
-  const documentItem = (file: KnowledgeFile): KnowledgeContextItem => ({
-    type: "knowledge",
-    id: file.id,
-    title: file.name,
-    source: "document",
-    reference: `document:${file.name}`,
-    snippet: knowledgeSnippet(file.text),
-    ...(file.projectID ? { projectID: file.projectID } : {}),
-  })
+    return entry.projectID ? { ...item, projectID: entry.projectID } : item
+  }
+
+  const documentItem = (file: KnowledgeFile): KnowledgeContextItem => {
+    const item: KnowledgeContextItem = {
+      type: "knowledge",
+      id: file.id,
+      title: file.name,
+      source: "document",
+      reference: `document:${file.name}`,
+      snippet: knowledgeSnippet(file.text),
+    }
+
+    return file.projectID ? { ...item, projectID: file.projectID } : item
+  }
 
   const load = async () => {
     const current = projectID()
     setLoading(true)
+
     try {
       const [noteList, fileList] = await Promise.all([
         sdk.api.knowledge.list(current ? { projectID: current } : {}),
         sdk.api.knowledge.files(current ? { projectID: current } : {}),
       ])
+
       if (projectID() !== current) return
       setNotes(noteList)
       setDocuments(fileList)
@@ -111,11 +119,9 @@ export function DialogKnowledgePicker(props: {
 
   const search = async (text: string, current: string) => {
     try {
-      const result = await sdk.api.knowledge.search({
-        q: text,
-        ...(current ? { projectID: current } : {}),
-        limit: "20",
-      })
+      const payload = { q: text, limit: "20" }
+      const result = await sdk.api.knowledge.search(current ? { ...payload, projectID: current } : payload)
+
       if (query().trim() !== text || projectID() !== current) return
       setHits(result)
       setError(undefined)
@@ -131,6 +137,7 @@ export function DialogKnowledgePicker(props: {
         setProjects(list)
         const directory = path(location().directory)
         const current = list.find((project) => project.roots.some((root) => path(root) === directory))
+
         if (current) setProjectID(current.id)
       })
       .catch(() => setProjects([]))
@@ -145,30 +152,38 @@ export function DialogKnowledgePicker(props: {
     const text = query().trim()
     const current = projectID()
     setCursor(0)
+
     if (!text) {
       setHits([])
+
       return
     }
+
     const timer = setTimeout(() => void search(text, current), 200)
     onCleanup(() => clearTimeout(timer))
   })
 
   const candidates = createMemo<Candidate[]>(() => {
     const text = query().trim()
+
     if (text)
-      return hits().map((hit) => ({
-        key: `${hit.source}:${hit.id}`,
-        item: {
+      return hits().map((hit) => {
+        const item: KnowledgeContextItem = {
           type: "knowledge",
           id: hit.id,
           title: hit.title,
           source: hit.source === "document" ? "document" : "note",
           reference: hit.reference,
           snippet: knowledgeSnippet(hit.snippet),
-          ...(hit.projectID ? { projectID: hit.projectID } : {}),
-        },
-        meta: hit.reference,
-      }))
+        }
+
+        return {
+          key: `${hit.source}:${hit.id}`,
+          item: hit.projectID ? { ...item, projectID: hit.projectID } : item,
+          meta: hit.reference,
+        }
+      })
+
     return [
       ...notes().map((entry) => ({
         key: `note:${entry.id}`,
@@ -208,6 +223,7 @@ export function DialogKnowledgePicker(props: {
 
   const move = (offset: number) => {
     const list = candidates()
+
     if (!list.length) return
     setCursor((current) => (current + offset + list.length) % list.length)
   }
@@ -232,13 +248,16 @@ export function DialogKnowledgePicker(props: {
     if (event.key !== "Enter" || event.isComposing) return
     event.preventDefault()
     const active = candidates()[cursor()]
+
     if (!active || active.unavailable) return
+
     if (selected().length === 0) return attachOne(active.item)
     attach()
   }
 
   const create = async () => {
     setError(undefined)
+
     const draft: NoteDraft = {
       title: title(),
       content: content(),
@@ -248,9 +267,12 @@ export function DialogKnowledgePicker(props: {
       category: "",
       tags: "",
     }
+
     const fields = noteFields(draft)
+
     if (!fields.ok) return setError(fields.message)
     setBusy(true)
+
     try {
       attachOne(noteItem(await sdk.api.knowledge.create(fields.value)))
     } catch (cause) {
@@ -262,20 +284,27 @@ export function DialogKnowledgePicker(props: {
 
   const upload = async (file: File) => {
     setError(undefined)
-    if (!uploadKind(file.name)) return setError("Choose a PDF, DOCX, TXT, or Markdown file.")
+
+    if (!uploadKind(file.name)) return setError("Choose a PDF, DOCX, Excel, CSV, TXT, or Markdown file.")
+
     if (file.size > MAX_UPLOAD_BYTES) return setError("This file is larger than 8 MB.")
+
     if (file.size === 0) return setError("This document is empty.")
     setBusy(true)
+
     try {
-      const created = await sdk.api.knowledge.upload({
-        name: file.name,
-        data: base64(new Uint8Array(await file.arrayBuffer())),
-        ...(projectID() ? { scope: "project" as const, projectID: projectID() } : {}),
-      })
+      const payload = { name: file.name, data: base64(new Uint8Array(await file.arrayBuffer())) }
+
+      const created = await sdk.api.knowledge.upload(
+        projectID() ? { ...payload, scope: "project" as const, projectID: projectID() } : payload,
+      )
+
       if (created.index === "failed") {
         setError(`${created.name} could not be indexed: ${created.indexError ?? "indexing failed unexpectedly."}`)
+
         return
       }
+
       attachOne(documentItem(created))
     } catch (cause) {
       setError(describe(cause))
@@ -397,11 +426,12 @@ export function DialogKnowledgePicker(props: {
               <input
                 ref={fileInput}
                 type="file"
-                accept=".pdf,.docx,.txt,.md,.markdown"
+                accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.markdown"
                 class="hidden"
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0]
                   event.currentTarget.value = ""
+
                   if (file) void upload(file)
                 }}
               />
