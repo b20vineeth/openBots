@@ -46,9 +46,9 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 32 | Background Execution | P0 | PR #176 | Yes | Closed-app execution not run | BLOCKED | BLOCKED |
 | 33 | Notifications | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
 | 34 | Workflow Automation | P0 | Main | Yes | Not exercised end-to-end | BLOCKED | PARTIAL |
-| 35 | AI Self-Review (OB-70) | P0 | Main | Yes | Dashboard/verification unit only | BLOCKED | PARTIAL |
-| 36 | Build and Test Verification | P0 | Main | Yes | WP-FIX-04: launcher built; `build_verify` ran a real build in the production app (`SANDBOX-E2E-D`) | BLOCKED | PARTIAL (Windows; Java/Spring fixtures not run) |
-| 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged | Yes | Log analysis unit | BLOCKED | PARTIAL |
+| 35 | AI Self-Review (OB-70) | P0 | Main; WP-FIX-09F | Yes | `review.ts` graded findings + completion gate (unit); not surfaced in the panels yet | BLOCKED | PARTIAL |
+| 36 | Build and Test Verification | P0 | Main; WP-FIX-09F | Yes | WP-FIX-04: launcher built; `build_verify` ran a real build in the production app (`SANDBOX-E2E-D`). WP-FIX-09F adds Maven/Gradle module and test targeting plus Spring Boot detection (unit fixtures only; no JDK project built) | BLOCKED | PARTIAL (Windows; Java/Spring fixtures not run) |
+| 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged; WP-FIX-09F | Yes | Log analysis unit; WP-FIX-09F adds stable failure fingerprints, attempt ledger and bounded stop reasons (unit) | BLOCKED | PARTIAL |
 | 38 | Code Intelligence | P0 | PR #178 merged | Yes | Code index/references unit | BLOCKED | PARTIAL |
 | 39 | Java Semantic Analysis | P0 | PR #178 | Yes | JDT LS not exercised | BLOCKED | BLOCKED |
 | 40 | Knowledge Base | P0 | PR #179 merged | Yes | Context orchestrator unit | BLOCKED | PARTIAL |
