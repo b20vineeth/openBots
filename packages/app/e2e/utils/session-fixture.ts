@@ -51,9 +51,9 @@ type MessagePart =
       name: string
       state: {
         status: "completed"
-        input: Record<string, unknown>
+        input: Record<string, JsonValue>
         content: [{ type: "text"; text: string }]
-        metadata: Record<string, unknown>
+        metadata: Record<string, JsonValue>
       }
       time: { created: number; ran: number; completed: number }
     }
@@ -77,7 +77,7 @@ function id(prefix: string, value: number) {
   return `${prefix}_smoke_${String(value).padStart(4, "0")}`
 }
 
-function userMessage(_sessionID: string, index: number, textLength: number, diffs: unknown[] = []): SessionMessageInfo {
+function userMessage(_sessionID: string, index: number, textLength: number, diffs: JsonValue[] = []): SessionMessageInfo {
   const messageID = id("msg_user", index)
 
   return {
@@ -85,7 +85,7 @@ function userMessage(_sessionID: string, index: number, textLength: number, diff
     type: "user",
     time: { created: 1700000000000 + index * 10_000 },
     text: lorem(index, textLength),
-    metadata: diffs.length ? { diffs: diffs as JsonValue } : undefined,
+    metadata: diffs.length ? { diffs } : undefined,
   }
 }
 
@@ -117,9 +117,7 @@ function messageContent(part: MessagePart): SessionMessageAssistant["content"][n
     return {
       type: "reasoning",
       text: part.text ?? "",
-      time: part.time
-        ? { created: part.time.start, ...(part.time.end === undefined ? {} : { completed: part.time.end }) }
-        : undefined,
+      time: part.time ? reasoningTime(part.time) : undefined,
     }
 
   return {
@@ -129,26 +127,32 @@ function messageContent(part: MessagePart): SessionMessageAssistant["content"][n
     time: part.time,
     state: {
       status: "completed",
-      input: part.state.input as Record<string, JsonValue>,
+      input: part.state.input,
       content: part.state.content,
-      metadata: part.state.metadata as Record<string, JsonValue>,
+      metadata: part.state.metadata,
     },
   }
 }
 
+// `completed` is present only once the reasoning part has finished.
+function reasoningTime(time: { start: number; end?: number }) {
+  if (time.end === undefined) return { created: time.start }
+
+  return { created: time.start, completed: time.end }
+}
+
 function textPart(index: number, partIndex: number, length: number): MessagePart {
   const prose = lorem(index * 13 + partIndex, length)
+  const part = id(`prt_text_${partIndex}`, index)
 
-  const text =
-    index % 12 === 0
-      ? `${prose}\n\n\`\`\`ts\n${code(index, 80)}\n\`\`\``
-      : index % 5 === 0
-        ? `${prose}\n\n\`\`\`ts\nexport const value = "${lorem(index, 220)}"\n\`\`\``
-        : index % 7 === 0
-          ? `${prose}\n\nThe wrapped inline value is \`${lorem(index, 180)}\`.`
-          : prose
+  if (index % 12 === 0) return { id: part, type: "text", text: `${prose}\n\n\`\`\`ts\n${code(index, 80)}\n\`\`\`` }
 
-  return { id: id(`prt_text_${partIndex}`, index), type: "text", text }
+  if (index % 5 === 0)
+    return { id: part, type: "text", text: `${prose}\n\n\`\`\`ts\nexport const value = "${lorem(index, 220)}"\n\`\`\`` }
+
+  if (index % 7 === 0) return { id: part, type: "text", text: `${prose}\n\nThe wrapped inline value is \`${lorem(index, 180)}\`.` }
+
+  return { id: part, type: "text", text: prose }
 }
 
 function reasoningPart(index: number, partIndex: number, length: number): MessagePart {
@@ -164,9 +168,9 @@ function toolPart(
   index: number,
   partIndex: number,
   tool: string,
-  input: Record<string, unknown>,
+  input: Record<string, JsonValue>,
   outputLength = 160,
-  metadataOverride?: Record<string, unknown>,
+  metadataOverride?: Record<string, JsonValue>,
 ): MessagePart {
   const metadata =
     metadataOverride ??
@@ -216,20 +220,33 @@ function fileDiff(file: string, seed: number) {
   const lines = seed % 12 === 0 ? 300 : seed % 8 === 0 ? 2 : 38
   const before = code(seed, lines, seed % 10 === 0 ? 280 : 32)
 
-  const after =
-    lines === 2
-      ? before.replace("value1", "updatedValue1")
-      : lines === 300
-        ? code(seed + 1, lines, seed % 10 === 0 ? 280 : 32)
-        : before.replace("value4", "updatedValue4").replace("value20", "updatedValue20")
+  const after = patchedAfter(before, seed, lines)
 
   return {
     file,
     status: "modified" as const,
-    additions: lines === 300 ? 300 : lines === 2 ? 1 : 2,
-    deletions: lines === 300 ? 300 : lines === 2 ? 1 : 2,
+    additions: changedLines(lines),
+    deletions: changedLines(lines),
     patch: createTwoFilesPatch(`a/${file}`, `b/${file}`, before, after),
   }
+}
+
+// A rewrite of every line, a one-line edit, or the small default the diff panel renders.
+function patchedAfter(before: string, seed: number, lines: number) {
+  if (lines === 2) return before.replace("value1", "updatedValue1")
+
+  if (lines === 300) return code(seed + 1, lines, seed % 10 === 0 ? 280 : 32)
+
+  return before.replace("value4", "updatedValue4").replace("value20", "updatedValue20")
+}
+
+// The two shapes the fixture renders: a 300-line rewrite, a 1-line edit, or the small default.
+function changedLines(lines: number) {
+  if (lines === 300) return 300
+
+  if (lines === 2) return 1
+
+  return 2
 }
 
 function code(seed: number, lines: number, width = 32) {
@@ -327,7 +344,7 @@ const childMessages = Array.from({ length: 4 }, (_, index) => [
   assistantMessage(childID, index + 2000, id("msg_user", index + 2000), [textPart(index + 2000, 0, 240)]),
 ]).flat()
 
-const messages: Record<string, SessionMessageInfo[]> = {
+const messages = {
   [sourceID]: sourceMessages,
   [targetID]: targetMessages,
   [childID]: childMessages,
