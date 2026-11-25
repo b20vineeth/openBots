@@ -93,6 +93,17 @@ describe("resolveExecutable", () => {
     ).toBe(false)
   })
 
+  test("prefers a native executable over a Windows PowerShell shim", () => {
+    const shim = path.join(scratch, "shim-agent.ps1")
+    const native = path.join(scratch, "shim-agent.exe")
+    writeFileSync(shim, "# requires PowerShell\n")
+    writeFileSync(native, "")
+
+    // PATHEXT can list a script shim ahead of the real program. A spawned executable takes an
+    // argument list and cannot be a script, so resolution keeps looking instead of returning it.
+    expect(resolveExecutable("shim-agent", { PATH: scratch, PATHEXT: ".PS1;.EXE" }, "win32")).toBe(native)
+  })
+
   test("does not append Windows extensions on POSIX", () => {
     const wrapper = path.join(scratch, "posix-agent.cmd")
     writeFileSync(wrapper, "#!/bin/sh\nexit 0\n")
@@ -131,6 +142,15 @@ describe("resolveExecutable", () => {
 })
 
 describe("resolveCommand", () => {
+  test.skipIf(process.platform !== "win32")("refuses a Windows script shim instead of failing in the shell", () => {
+    const shim = path.join(scratch, "agent.ps1")
+    writeFileSync(shim, "# requires PowerShell\n")
+
+    const result = resolveCommand({ command: shim, configured: true })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.reason).toContain("script shim")
+  })
   test("accepts an existing executable file, including one under a path with spaces", () => {
     const file = executable("my agent")
     const result = resolveCommand({ command: file, configured: true })

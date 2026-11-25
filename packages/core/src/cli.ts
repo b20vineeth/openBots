@@ -449,11 +449,26 @@ export function resolveCommand(input: {
   }
 
   if (!isFile(command)) return { ok: false, reason: `No file exists at ${command}.` }
+  if (process.platform === "win32" && windowsScriptShims.includes(path.extname(command).toLowerCase())) {
+    return {
+      ok: false,
+      reason: `${path.basename(command)} is a Windows script shim, not a program: running it needs a script host, and PowerShell refuses it under the default execution policy.`,
+    }
+  }
   if (process.platform !== "win32" && !isExecutable(command)) {
     return { ok: false, reason: `${command} is not executable.` }
   }
   return { ok: true, path: command, source }
 }
+
+/**
+ * Extensions a Windows shell may offer for a bare name that are scripts rather than programs.
+ *
+ * Running one needs a script host, and PowerShell refuses an unsigned `.ps1` under the default
+ * execution policy with a PSSecurityException that says nothing about the tool that was wanted.
+ * Resolution therefore never selects one: a toolchain is always a real executable.
+ */
+const windowsScriptShims = [".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh"]
 
 /** Resolves an allowlisted executable name against PATH without invoking a shell. */
 export function resolveExecutable(
@@ -470,7 +485,14 @@ export function resolveExecutable(
   // Windows resolves through PATHEXT, so a `.cmd` shim is found the same way the shell would find
   // it. The file is launched as a program with an argument array, never as a shell string.
   const extensions =
-    platform === "win32" ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""]
+    platform === "win32"
+      ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
+          .split(";")
+          .filter(Boolean)
+          // A shim the shell would run through a script host is not a program this resolver may
+          // return, so it keeps looking for the next PATHEXT candidate.
+          .filter((extension) => !windowsScriptShims.includes(extension.toLowerCase()))
+      : [""]
   for (const directory of directories) {
     for (const extension of extensions) {
       const candidate = paths.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
