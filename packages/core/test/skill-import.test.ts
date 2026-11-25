@@ -28,6 +28,17 @@ const writeSkill = async (root: string, relative: string, name: string, body = "
   return directory
 }
 
+/**
+ * Every import now spends a backend approval. These tests exercise the copy, conflict and rollback
+ * mechanics, so they supply the guard directly; the approval lifecycle itself is covered by
+ * extension-approval.test.ts and the explicit approval cases at the end of this file.
+ */
+const importSkill = (input: Parameters<typeof SkillImport.install>[0]) =>
+  SkillImport.install({
+    ...input,
+    approval: input.approval ?? { id: "eax_test", actor: "tester", consume: async () => undefined },
+  })
+
 const failure = async (run: () => Promise<unknown>) => {
   try {
     await run()
@@ -118,7 +129,7 @@ describe("skill import", () => {
     expect(preview.skills[0]?.references).toEqual([])
     expect(preview.skills[0]?.files).toContain("references/spring.md")
 
-    const installed = await SkillImport.install({
+    const installed = await importSkill({
       source: { type: "folder", path: folder },
       root: path.join(root, "skills"),
       names: ["java-code-reviewer"],
@@ -145,7 +156,7 @@ describe("skill import", () => {
     expect(preview.skills[0]?.references).toEqual(["references/spring.md"])
     expect(preview.skills[0]?.warnings.join(" ")).toContain("does not include")
 
-    const installed = await SkillImport.install({
+    const installed = await importSkill({
       source: { type: "file", path: path.join(folder, "SKILL.md") },
       root: path.join(root, "skills"),
       names: ["java-code-reviewer"],
@@ -163,7 +174,7 @@ describe("skill import", () => {
     const preview = await SkillImport.preview({ source: { type: "zip", path: file }, root: path.join(root, "skills") })
     expect(preview.skills.map((skill) => skill.name).sort()).toEqual(["alpha", "beta"])
 
-    await SkillImport.install({ source: { type: "zip", path: file }, root: path.join(root, "skills"), names: ["alpha"] })
+    await importSkill({ source: { type: "zip", path: file }, root: path.join(root, "skills"), names: ["alpha"] })
     expect(await readFile(path.join(root, "skills", "alpha", "SKILL.md"), "utf8")).toContain("alpha")
     expect(await readFile(path.join(root, "skills", "beta", "SKILL.md"), "utf8").catch(() => undefined)).toBeUndefined()
   })
@@ -205,12 +216,12 @@ describe("skill import", () => {
     expect(preview.skills[0]?.conflict?.replaceable).toBe(true)
 
     const rejected = await failure(() =>
-      SkillImport.install({ source: { type: "folder", path: folder }, root: skills, names: ["alpha"] }),
+      importSkill({ source: { type: "folder", path: folder }, root: skills, names: ["alpha"] }),
     )
     expect(rejected.code).toBe("CONFLICT")
     expect(await readFile(path.join(skills, "alpha", "SKILL.md"), "utf8")).toContain("Installed instructions.")
 
-    await SkillImport.install({
+    await importSkill({
       source: { type: "folder", path: folder },
       root: skills,
       names: ["alpha"],
@@ -232,7 +243,7 @@ describe("skill import", () => {
     expect(preview.skills[0]?.conflict).toMatchObject({ kind: "builtin", replaceable: false })
 
     const rejected = await failure(() =>
-      SkillImport.install({
+      importSkill({
         source: { type: "folder", path: folder },
         root: path.join(root, "skills"),
         names: ["alpha"],
@@ -253,7 +264,7 @@ describe("skill import", () => {
     await writeSkill(root, "incoming/beta", "beta", "Nested beta.")
 
     const rejected = await failure(() =>
-      SkillImport.install({
+      importSkill({
         source: { type: "folder", path: root + "/incoming" },
         root: skills,
         names: ["alpha", "beta"],
@@ -268,7 +279,7 @@ describe("skill import", () => {
     const root = await temporary()
     const folder = await writeSkill(root, "incoming", "alpha")
     const roots = SkillAuthoring.roots({ global: path.join(root, "global"), directory: path.join(root, "project") })
-    await SkillImport.install({ source: { type: "folder", path: folder }, root: roots.project, names: ["alpha"] })
+    await importSkill({ source: { type: "folder", path: folder }, root: roots.project, names: ["alpha"] })
     expect(await readFile(path.join(roots.project, "alpha", "SKILL.md"), "utf8")).toContain("alpha")
     expect(roots.project.endsWith(path.join(".openbots", "skills"))).toBe(true)
   })
@@ -321,7 +332,77 @@ describe("skill import", () => {
     expect(preview.skills[0]?.name).toBe("alpha")
     expect(preview.source.commit).toBeTruthy()
 
-    const installed = await SkillImport.install({ source, root: path.join(root, "skills"), names: ["alpha"] })
+    const installed = await importSkill({ source, root: path.join(root, "skills"), names: ["alpha"] })
     expect(await readFile(path.join(installed[0]!.location, "references", "notes.md"), "utf8")).toBe("Notes.")
   }, 30_000)
+})
+
+test("refuses a skill import that has no backend approval", async () => {
+  const source = await temporary()
+  await writeSkill(source, "alpha", "alpha")
+  const root = await temporary()
+  const error = await failure(() =>
+    SkillImport.install({ source: { type: "folder", path: source }, root, scope: "global", names: ["alpha"] }),
+  )
+  expect(error.code).toBe("FORBIDDEN")
+})
+
+test("spends an approval bound to the exact source, scope and selection", async () => {
+  const source = await temporary()
+  await writeSkill(source, "alpha", "alpha")
+  await writeSkill(source, "beta", "beta")
+  const root = await temporary()
+  const consumed: unknown[] = []
+
+  const installed = await importSkill({
+    source: { type: "folder", path: source },
+    root,
+    scope: "global",
+    names: ["alpha"],
+    approval: {
+      id: "eax_test",
+      actor: "owner:test",
+      consume: async (request) => {
+        consumed.push(request)
+      },
+    },
+  })
+
+  expect(installed).toEqual([{ name: "alpha", location: path.join(root, "alpha") }])
+  expect(consumed).toEqual([
+    {
+      operation: "install",
+      kind: "skill",
+      target: "alpha",
+      scope: { type: "global" },
+      source: `folder:${source}`,
+      permissions: [],
+      dependencies: [],
+      scripts: [],
+      credentials: [],
+    },
+  ])
+})
+
+test("refuses the import when the guard rejects the operation", async () => {
+  const source = await temporary()
+  await writeSkill(source, "alpha", "alpha")
+  const root = await temporary()
+  const error = await failure(() =>
+    importSkill({
+      source: { type: "folder", path: source },
+      root,
+      scope: "global",
+      names: ["alpha"],
+      approval: {
+        id: "eax_test",
+        actor: "owner:test",
+        consume: async () => {
+          throw new SkillAuthoring.Failure("FORBIDDEN", "The operation changed after it was approved.")
+        },
+      },
+    }),
+  )
+  expect(error.code).toBe("FORBIDDEN")
+  expect(await readFile(path.join(root, "alpha", "SKILL.md"), "utf8").catch(() => undefined)).toBeUndefined()
 })

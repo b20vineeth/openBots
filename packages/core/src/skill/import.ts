@@ -4,7 +4,9 @@ import { randomUUID } from "node:crypto"
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import type { ExtensionApproval } from "@openbots/schema/extension-approval"
 import { ConfigMarkdown } from "../config/markdown.js"
+import { redact } from "../extension-repository/git.js"
 import { SkillAuthoring } from "./authoring.js"
 import { SkillManaged } from "./managed.js"
 
@@ -75,6 +77,51 @@ export type Inspection = Preview & {
   /** The folder, checkout, or extracted archive the preview was read from. */
   readonly checkout: string
   readonly cleanup: () => Promise<void>
+}
+
+/**
+ * The server-side approval this installation spends. The comparison and the write happen in the
+ * backend; this module only states the operation it is about to perform, so a caller cannot install
+ * an unapproved source, a changed revision, or a different set of skills.
+ */
+export type ApprovalGuard = {
+  readonly id: string
+  readonly actor: string
+  readonly projectID?: string
+  readonly consume: (request: ExtensionApproval.Request) => Promise<void>
+}
+
+/**
+ * Everything the approval is bound to: the source, the immutable revision, the scope and the exact
+ * skills. Permission, dependency, script and credential lists are empty because importing a skill
+ * copies text; it grants no execution, no tool access and no credentials by itself.
+ */
+export function approvalRequest(input: {
+  readonly source: Source
+  readonly sourceLocation: string
+  readonly commit?: string
+  readonly scope: "global" | "project"
+  readonly projectID?: string
+  readonly names: readonly string[]
+}): ExtensionApproval.Request {
+  if (!input.names.length) throw new SkillAuthoring.Failure("INVALID", "Select at least one skill to import.", "name")
+  if (input.scope === "project" && !input.projectID)
+    throw new SkillAuthoring.Failure("FORBIDDEN", "A project-scoped import needs the project it belongs to.")
+  return {
+    operation: "install",
+    kind: "skill",
+    target: [...input.names].sort().join(","),
+    scope: input.scope === "global" ? { type: "global" } : { type: "project", projectID: input.projectID! },
+    source:
+      input.source.type === "git"
+        ? redact(input.source.url)
+        : `${input.source.type}:${(input.source as { path: string }).path}`,
+    ...(input.commit ? { commit: input.commit } : {}),
+    permissions: [],
+    dependencies: [],
+    scripts: [],
+    credentials: [],
+  }
 }
 
 /** Inspects without installing and always releases the temporary checkout. */
@@ -168,9 +215,12 @@ export async function install(input: {
   readonly source: Source
   readonly root: string
   readonly scope?: "global" | "project"
+  readonly projectID?: string
   readonly names: readonly string[]
   readonly replace?: readonly string[]
   readonly discovered?: readonly Discovered[]
+  /** The backend approval; installation refuses without one. */
+  readonly approval?: ApprovalGuard
 }): Promise<{ readonly name: string; readonly location: string }[]> {
   if (!input.names.length) throw new SkillAuthoring.Failure("INVALID", "Select at least one skill to import.", "name")
   const inspection = await inspect({
@@ -192,6 +242,24 @@ export async function install(input: {
       return match
     })
     const replace = new Set(input.replace ?? [])
+
+    // Every imported skill is an external source, so it is approved here, after the source was
+    // inspected and the selection validated, and before anything is written.
+    if (!input.approval)
+      throw new SkillAuthoring.Failure(
+        "FORBIDDEN",
+        "Installing skills needs a server-issued approval. Request one and answer it before retrying.",
+      )
+    await input.approval.consume(
+      approvalRequest({
+        source: input.source,
+        sourceLocation: inspection.source.location,
+        ...(inspection.source.commit ? { commit: inspection.source.commit } : {}),
+        scope: input.scope ?? "global",
+        ...(input.projectID ? { projectID: input.projectID } : {}),
+        names: selected.map((skill) => skill.name),
+      }),
+    )
 
     // Check every destination before copying so a conflict cannot leave a partial import behind.
     for (const skill of selected) {

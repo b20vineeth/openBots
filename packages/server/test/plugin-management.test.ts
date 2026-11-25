@@ -84,12 +84,39 @@ it.live(
       })
       expect(invalid.status).toBe(400)
 
-      const installed = yield* call("POST", "/api/plugin/install", {
+      // A client-supplied approval flag is no longer accepted; the server issues and records the approval.
+      const unapproved = yield* call("POST", "/api/plugin/install", {
         source: { type: "local", path: plugin },
         options: { greeting: "hello" },
         approve: true,
       })
+      expect(unapproved.status).toBe(400)
+
+      const requested = yield* call("POST", "/api/plugin/approval", {
+        action: "install",
+        source: { type: "local", path: plugin },
+        options: { greeting: "hello" },
+      })
+      expect(requested.status).toBe(200)
+      const approval = (requested.body as { data: { id: string } }).data.id
+
+      const decided = yield* call("POST", `/api/extension/approval/${approval}/decide`, { decision: "approve" })
+      expect(decided.status).toBe(200)
+
+      const installed = yield* call("POST", "/api/plugin/install", {
+        source: { type: "local", path: plugin },
+        options: { greeting: "hello" },
+        approval,
+      })
       expect(installed.status).toBe(204)
+
+      // The approval is single use: replaying the same record cannot install anything again.
+      const replayed = yield* call("POST", "/api/plugin/install", {
+        source: { type: "local", path: plugin },
+        options: { greeting: "hello" },
+        approval,
+      })
+      expect(replayed.status).toBe(403)
 
       let active: PluginRow | undefined
       for (let attempt = 0; attempt < 100; attempt++) {
@@ -104,7 +131,7 @@ it.live(
         management: { enable: true, disable: true, configure: true, uninstall: true, update: false },
       })
 
-      const configPath = path.join(global, "opencode.jsonc")
+      const configPath = path.join(global, "openbots.jsonc")
       const readConfig = () => Effect.promise(() => fs.readFile(configPath, "utf8"))
       expect(JSON.parse(yield* readConfig())).toMatchObject({
         plugins: [{ package: plugin, options: { greeting: "hello" } }],
@@ -142,7 +169,18 @@ it.live(
       }
       expect(disabledRow).toMatchObject({ state: { status: "disabled" } })
 
-      const enabled = yield* call("POST", "/api/plugin/enabled", { target: plugin, enabled: true })
+      // Enabling starts the plugin's code again, so it needs its own approval.
+      const unapprovedEnable = yield* call("POST", "/api/plugin/enabled", { target: plugin, enabled: true })
+      expect(unapprovedEnable.status).toBe(403)
+      const enableRequest = yield* call("POST", "/api/plugin/approval", { action: "enable", target: plugin })
+      expect(enableRequest.status).toBe(200)
+      const enableApproval = (enableRequest.body as { data: { id: string } }).data.id
+      yield* call("POST", `/api/extension/approval/${enableApproval}/decide`, { decision: "approve" })
+      const enabled = yield* call("POST", "/api/plugin/enabled", {
+        target: plugin,
+        enabled: true,
+        approval: enableApproval,
+      })
       expect(enabled.status).toBe(204)
       for (let attempt = 0; attempt < 100; attempt++) {
         const response = yield* call("GET", "/api/plugin")
@@ -155,8 +193,15 @@ it.live(
         (reenabled.body as { data: PluginRow[] }).data.find((item) => item.id === "fixture-plugin")?.state,
       ).toEqual({ status: "active" })
 
+      // Uninstalling is destructive: it needs its own approval bound to this target.
+      const unapprovedRemoval = yield* call("POST", "/api/plugin/remove", { target: plugin, approval: "" })
+      expect(unapprovedRemoval.status).toBe(403)
+      const removeRequest = yield* call("POST", "/api/plugin/approval", { action: "uninstall", target: plugin })
+      expect(removeRequest.status).toBe(200)
+      const removeApproval = (removeRequest.body as { data: { id: string } }).data.id
+      yield* call("POST", `/api/extension/approval/${removeApproval}/decide`, { decision: "approve" })
       // A built-in or SDK plugin is protected; the fixture's own target remains removable.
-      const removed = yield* call("POST", "/api/plugin/remove", { target: plugin })
+      const removed = yield* call("POST", "/api/plugin/remove", { target: plugin, approval: removeApproval })
       expect(removed.status).toBe(204)
       expect(JSON.parse(yield* readConfig()).plugins ?? []).toEqual([])
     }),

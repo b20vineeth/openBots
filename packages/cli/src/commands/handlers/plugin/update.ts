@@ -25,7 +25,25 @@ export default Runtime.handler(
       selected,
       (item) =>
         (item.runtime === "Server"
-          ? Effect.promise(() => result.client.plugin.update({ location: result.location, targets: [item.target] }))
+          ? Effect.promise(async () => {
+              // The person running the update is the approving caller: the server records the decision
+              // separately and the update spends it, so no payload field asserts approval.
+              const requested = await result.client.plugin.approval({
+                location: result.location,
+                action: "update",
+                target: item.target,
+              })
+              await result.client["server.extension"].approval.decide({
+                location: result.location,
+                approvalID: requested.data.id,
+                decision: "approve",
+              })
+              return result.client.plugin.update({
+                location: result.location,
+                targets: [item.target],
+                approvals: { [item.target]: requested.data.id },
+              })
+            })
           : npm.update(item.target).pipe(Effect.asVoid)
         ).pipe(
           Effect.exit,

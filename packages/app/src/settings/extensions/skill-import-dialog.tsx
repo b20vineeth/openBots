@@ -212,11 +212,25 @@ export const SkillImportDialog: Component<{
     setError(undefined)
 
     try {
+      // The import is recorded as a backend approval bound to this source, revision, scope and
+      // selection, then spent by the install that follows.
+      const requested = await sdk.api.skill.importApproval({
+        source: current,
+        scope: scope(),
+        names: [...selected()],
+        ...location(),
+      })
+      await sdk.api["server.extension"].approval.decide({
+        approvalID: requested.data.id,
+        decision: "approve",
+        ...location(),
+      })
       await sdk.api.skill.importInstall({
         source: current,
         scope: scope(),
         names: [...selected()],
         replace: [...replace],
+        approval: requested.data.id,
         ...location(),
       })
       await props.onImported()

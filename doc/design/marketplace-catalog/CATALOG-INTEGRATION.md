@@ -108,3 +108,12 @@ request, because the previous catalog is still the best answer available.
   the snapshot shape.
 - Live check against the official source: `catalogVersion 2026.11.25`, 0 entries, `validation: valid`,
   ETag present, second conditional refresh without error.
+
+## Overridden catalog sources
+
+`OPENBOTS_MARKETPLACE_CATALOG_URL` exists for testing and for a fork of the marketplace repository.
+The override is not a trust upgrade: it is still HTTPS-only, still strictly schema-validated, and the
+snapshot records which source produced it, so a snapshot can never be served as another source's
+catalog. An overridden source is trusted exactly as much as the official one — `trust: "schema-only"`
+— and its entries authorize nothing by themselves: installation always requires a separate
+server-issued approval (MP-WP04) that names the repository, commit and package digest.

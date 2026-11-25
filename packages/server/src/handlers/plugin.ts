@@ -1,3 +1,4 @@
+import { ExtensionApproval } from "@openbots/core/extension-repository/approval"
 import { PluginManagement } from "@openbots/core/plugin/management"
 import { PluginUpdate } from "@openbots/core/plugin/update"
 import {
@@ -6,9 +7,10 @@ import {
   InvalidRequestError,
   ServiceUnavailableError,
 } from "@openbots/protocol/errors"
-import { Cause, Effect, Exit } from "effect"
+import { Cause, Effect, Exit, Option, Schema } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
+import { acting } from "../identity"
 import { response } from "../location"
 
 const attempt = <A>(effect: Effect.Effect<A, PluginManagement.Failure>) =>
@@ -27,6 +29,21 @@ const attempt = <A>(effect: Effect.Effect<A, PluginManagement.Failure>) =>
       }
     }),
   )
+
+const decodeID = Schema.decodeUnknownOption(ExtensionApproval.ID)
+
+/** The request an update approval is bound to, stated exactly as the approval path states it. */
+const updateRequest = (target: string): ExtensionApproval.Request => ({
+  operation: "update",
+  kind: "plugin",
+  target,
+  scope: { type: "global" },
+  source: PluginManagement.describeTarget(target),
+  permissions: ["server"],
+  dependencies: [],
+  scripts: [],
+  credentials: [],
+})
 
 export const PluginHandler = HttpApiBuilder.group(Api, "server.plugin", (handlers) =>
   handlers
@@ -80,6 +97,7 @@ export const PluginHandler = HttpApiBuilder.group(Api, "server.plugin", (handler
     )
     .handle("plugin.update", (ctx) =>
       Effect.gen(function* () {
+        const caller = yield* acting()
         const management = yield* PluginManagement.Service
         const inventory = new Set(
           (yield* management.list()).flatMap((plugin) =>
@@ -92,6 +110,30 @@ export const PluginHandler = HttpApiBuilder.group(Api, "server.plugin", (handler
             message: `Plugin packages are not in the current server inventory: ${unknown.join(", ")}`,
             field: "targets",
           })
+        const unapproved = ctx.payload.targets.filter((target) => !ctx.payload.approvals[target])
+        if (unapproved.length)
+          return yield* new ForbiddenError({
+            message: `Updating a plugin needs a server-issued approval per package: ${unapproved.join(", ")}`,
+          })
+        const approvals = yield* ExtensionApproval.Service
+        // Spend every approval before any update starts, so a target cannot be updated twice with one answer.
+        yield* Effect.forEach(
+          ctx.payload.targets,
+          (target) =>
+            Effect.gen(function* () {
+              const id = yield* decode(ctx.payload.approvals[target]!)
+              yield* approvals
+                .consume({ id, request: updateRequest(target), actor: caller.actor, projectID: caller.projectID })
+                .pipe(
+                  Effect.mapError((error) =>
+                    error.code === "CHANGED"
+                      ? new ConflictError({ message: error.message, resource: "extension-approval" })
+                      : new ForbiddenError({ message: error.message }),
+                  ),
+                )
+            }),
+          { concurrency: 1 },
+        )
         const updates = yield* PluginUpdate.Service
         // Let every update run to completion instead of interrupting the rest on the first failure.
         const failures = yield* Effect.forEach(
@@ -110,27 +152,89 @@ export const PluginHandler = HttpApiBuilder.group(Api, "server.plugin", (handler
           })
       }),
     )
+    .handle("plugin.approval", (ctx) =>
+      Effect.gen(function* () {
+        const caller = yield* acting()
+        const management = yield* PluginManagement.Service
+        const view = yield* attempt(
+          management.requestApproval({
+            action: ctx.payload.action,
+            ...(ctx.payload.source === undefined ? {} : { source: ctx.payload.source }),
+            ...(ctx.payload.options === undefined ? {} : { options: ctx.payload.options }),
+            ...(ctx.payload.target === undefined ? {} : { target: ctx.payload.target }),
+            actor: caller.actor,
+            projectID: caller.projectID,
+          }),
+        )
+        return yield* response(Effect.succeed(view))
+      }),
+    )
     .handle("plugin.preview", (ctx) =>
       PluginManagement.Service.use((plugin) => attempt(plugin.preview(ctx.payload))).pipe(response),
     )
     .handle("plugin.install", (ctx) =>
-      PluginManagement.Service.use((plugin) => attempt(plugin.install(ctx.payload))).pipe(
-        Effect.as(HttpApiSchema.NoContent.make()),
-      ),
+      Effect.gen(function* () {
+        const caller = yield* acting()
+        const management = yield* PluginManagement.Service
+        yield* attempt(
+          management.install({
+            source: ctx.payload.source,
+            approval: ctx.payload.approval,
+            ...(ctx.payload.options === undefined ? {} : { options: ctx.payload.options }),
+            actor: caller.actor,
+            projectID: caller.projectID,
+          }),
+        )
+        return HttpApiSchema.NoContent.make()
+      }),
     )
     .handle("plugin.remove", (ctx) =>
-      PluginManagement.Service.use((plugin) => attempt(plugin.remove(ctx.payload))).pipe(
-        Effect.as(HttpApiSchema.NoContent.make()),
-      ),
+      Effect.gen(function* () {
+        const caller = yield* acting()
+        const management = yield* PluginManagement.Service
+        yield* attempt(
+          management.remove({ target: ctx.payload.target, approval: ctx.payload.approval, actor: caller.actor, projectID: caller.projectID }),
+        )
+        return HttpApiSchema.NoContent.make()
+      }),
     )
     .handle("plugin.enabled", (ctx) =>
-      PluginManagement.Service.use((plugin) => attempt(plugin.setEnabled(ctx.payload))).pipe(
-        Effect.as(HttpApiSchema.NoContent.make()),
-      ),
+      Effect.gen(function* () {
+        const caller = yield* acting()
+        const management = yield* PluginManagement.Service
+        yield* attempt(
+          management.setEnabled({
+            target: ctx.payload.target,
+            enabled: ctx.payload.enabled,
+            ...(ctx.payload.approval === undefined ? {} : { approval: ctx.payload.approval }),
+            actor: caller.actor,
+            projectID: caller.projectID,
+          }),
+        )
+        return HttpApiSchema.NoContent.make()
+      }),
     )
     .handle("plugin.configure", (ctx) =>
-      PluginManagement.Service.use((plugin) => attempt(plugin.configure(ctx.payload))).pipe(
-        Effect.as(HttpApiSchema.NoContent.make()),
-      ),
+      Effect.gen(function* () {
+        const caller = yield* acting()
+        const management = yield* PluginManagement.Service
+        yield* attempt(
+          management.configure({
+            target: ctx.payload.target,
+            options: ctx.payload.options,
+            actor: caller.actor,
+            projectID: caller.projectID,
+          }),
+        )
+        return HttpApiSchema.NoContent.make()
+      }),
     ),
 )
+
+/** A stored approval id that this build recognizes; anything else is a bad request, not a denial. */
+function decode(value: string) {
+  const decoded = decodeID(value)
+  return Option.isSome(decoded)
+    ? Effect.succeed(decoded.value)
+    : Effect.fail(new InvalidRequestError({ message: "That approval id is not valid.", field: "approvals" }))
+}

@@ -599,3 +599,27 @@ relaxing the assertions would hide the drift rather than close it.
   `test/correction.test.ts`, `test/review.test.ts` and `test/build-java.test.ts`. The previous audit classified
   this package as unimplemented because it audited `0a4befa4`, which predates it.
 - **Scheduler production E2E** (`packages/desktop/e2e/scheduler/`) is restored and wired to `test:e2e:scheduler`.
+
+## MP-WP04 — extension authorization (2026-11-25)
+
+### D-R11-09 — plugin installation authorized by a client `approve` flag (FIXED)
+
+`Plugin.InstallInput` carried `approve: boolean`, and `PluginManagement.install` accepted it as proof
+that a person had reviewed the package. The server now issues an approval record bound to the source,
+resolved version, options digest and permission set; the installation spends it once, and update,
+uninstall and enable each require their own. Evidence: `packages/server/test/plugin-management.test.ts`
+(400 for the old payload, 403 for an unapproved enable/uninstall, 403 for a replayed install) and
+`packages/core/test/extension-approval.test.ts` (single use, expiry, cancellation, project binding,
+changed source/version/commit/permissions/dependencies, concurrent consumption, audit persistence).
+
+### M-02 — `SkillImport.install` bypassed `ExtensionSecurity.decide()` (FIXED)
+
+A folder, ZIP, file or Git import copied into the skill root without any backend decision, unlike the
+managed installer. `SkillImport.install` now requires an approval guard and states the exact
+operation it is about to perform; the handler supplies the guard from `ExtensionApproval`. Evidence:
+`packages/core/test/skill-import.test.ts` — no approval is refused, the bound request names the
+source/scope/selection, and a guard refusal leaves no directory behind.
+
+**Residual limitation:** a caller holding the owner credential can still request and answer its own
+approval over HTTP. Separating an agent from a person needs per-role identity, and third-party plugin
+execution stays disabled until isolation and package trust (MP-WP05).

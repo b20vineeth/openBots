@@ -42,10 +42,12 @@ import { NamespaceMigrationGroup } from "./groups/namespace-migration.js"
 import { ConfigGroup } from "./groups/config.js"
 import { CliGroup } from "./groups/cli.js"
 import { CatalogGroup } from "./groups/catalog.js"
+import { ExtensionGroup } from "./groups/extension.js"
 
 type LocationGroups<LocationId extends HttpApiMiddleware.AnyId> =
   | HttpApiGroup.AddMiddleware<typeof AgentGroup, LocationId>
   | HttpApiGroup.AddMiddleware<typeof PluginGroup, LocationId>
+  | HttpApiGroup.AddMiddleware<typeof ExtensionGroup, LocationId>
   | HttpApiGroup.AddMiddleware<typeof ModelGroup, LocationId>
   | HttpApiGroup.AddMiddleware<typeof ProviderGroup, LocationId>
   | HttpApiGroup.AddMiddleware<typeof IntegrationGroup, LocationId>
@@ -212,6 +214,7 @@ const makeApiFromGroup = <
     .add(makeLocationGroup(locationMiddleware))
     .add(AgentGroup.middleware(locationMiddleware))
     .add(PluginGroup.middleware(locationMiddleware))
+    .add(ExtensionGroup.middleware(locationMiddleware))
     .add(makeSessionGroup(sessionLocationMiddleware, sessionInstanceMiddleware, formLocationMiddleware))
     .add(MessageGroup)
     .add(ModelGroup.middleware(locationMiddleware))

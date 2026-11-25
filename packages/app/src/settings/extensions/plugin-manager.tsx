@@ -128,12 +128,24 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
     }
   }
 
+  /**
+   * The answer this screen already collects is recorded by the backend as its own decision, bound to
+   * the exact source, version and options. The install call then spends that record once; the client
+   * never claims approval inside the operation itself.
+   */
+  async function approve(input: Parameters<typeof sdk.api.plugin.approval>[0]) {
+    const requested = await sdk.api.plugin.approval(input)
+    await sdk.api["server.extension"].approval.decide({ approvalID: requested.data.id, decision: "approve" })
+    return requested.data.id
+  }
+
   async function update(target: string) {
     setBusy(target)
     setError(undefined)
 
     try {
-      await sdk.api.plugin.update({ targets: [target] })
+      const approval = await approve({ action: "update", target })
+      await sdk.api.plugin.update({ targets: [target], approvals: { [target]: approval } })
       await refetch()
     } catch (cause) {
       report(cause)
@@ -150,7 +162,8 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
     setError(undefined)
 
     try {
-      await sdk.api.plugin.enabled({ target, enabled })
+      const approval = enabled ? await approve({ action: "enable", target }) : undefined
+      await sdk.api.plugin.enabled({ target, enabled, ...(approval === undefined ? {} : { approval }) })
       await refetch()
     } catch (cause) {
       report(cause)
@@ -166,7 +179,8 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
     setError(undefined)
 
     try {
-      await sdk.api.plugin.remove({ target })
+      const approval = await approve({ action: "uninstall", target })
+      await sdk.api.plugin.remove({ target, approval })
       setConfirmingUninstall(false)
       setViewing(undefined)
       await refetch()
@@ -660,9 +674,20 @@ const PluginInstallDialog: Component<{ open: boolean; onClose: () => void; onIns
       const parsed: unknown = options().trim() ? JSON.parse(options()) : undefined
       if (parsed !== undefined && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
         throw new Error(language.t("settings.plugins.install.optionsInvalid"))
+      // The review the person just completed is recorded by the backend as its own decision; the
+      // install then spends that record once, instead of the payload asserting approval.
+      const requested = await sdk.api.plugin.approval({
+        action: "install",
+        source: source(),
+        options: parsed as { [key: string]: JsonValue } | undefined,
+      })
+      await sdk.api["server.extension"].approval.decide({
+        approvalID: requested.data.id,
+        decision: "approve",
+      })
       await sdk.api.plugin.install({
         source: source(),
-        approve: true,
+        approval: requested.data.id,
         options: parsed as { [key: string]: JsonValue } | undefined,
       })
       showToast({ variant: "success", title: language.t("settings.plugins.install.success") })

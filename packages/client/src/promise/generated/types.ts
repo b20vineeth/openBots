@@ -69,6 +69,32 @@ export type PluginManagement = {
   update: boolean
 }
 
+export type ExtensionApprovalStatus = "pending" | "approved" | "denied" | "cancelled" | "expired" | "consumed"
+
+export type ExtensionApprovalOperation = "install" | "update" | "uninstall" | "enable" | "disable" | "configure"
+
+export type ExtensionApprovalKind = "plugin" | "skill" | "mcp"
+
+export type ExtensionApprovalScope = { type: "global" } | { type: "project"; projectID: string }
+
+export type ExtensionApprovalEvent =
+  | "installation.requested"
+  | "approval.requested"
+  | "approval.granted"
+  | "approval.denied"
+  | "approval.expired"
+  | "approval.cancelled"
+  | "approval.consumed"
+  | "installation.started"
+  | "installation.completed"
+  | "installation.failed"
+  | "permissions.changed"
+  | "update.requested"
+  | "extension.enabled"
+  | "extension.disabled"
+  | "extension.removed"
+  | "access.denied"
+
 export type SessionID = string
 
 export type SessionMessageID = string
@@ -943,6 +969,34 @@ export type PluginInfo = {
   state: PluginState
   options?: { [x: string]: JsonValue }
   management?: PluginManagement
+}
+
+export type ExtensionApprovalRequest = {
+  operation: ExtensionApprovalOperation
+  kind: ExtensionApprovalKind
+  target: string
+  scope: ExtensionApprovalScope
+  source: string
+  version?: string
+  commit?: string
+  digest?: string
+  permissions: Array<string>
+  dependencies: Array<string>
+  scripts: Array<string>
+  credentials: Array<string>
+}
+
+export type ExtensionApprovalAuditEvent = {
+  id: string
+  event: ExtensionApprovalEvent
+  operation?: ExtensionApprovalOperation
+  kind?: ExtensionApprovalKind
+  target?: string
+  projectID?: string
+  actor: string
+  outcome: string
+  detail?: string
+  at: number
 }
 
 export type SessionForkBoundary =
@@ -2033,6 +2087,20 @@ export type ModelVariant = {
 }
 
 export type PermissionRuleset = Array<PermissionRule>
+
+export type ExtensionApprovalView = {
+  id: string
+  status: ExtensionApprovalStatus
+  request: ExtensionApprovalRequest
+  fingerprint: string
+  requestedBy: string
+  requestedAt: number
+  expiresAt: number
+  decidedBy?: string
+  decidedAt?: number
+  consumedAt?: number
+  reason?: string
+}
 
 export type SessionRevertUndo = { revert: SessionRevert; result: SnapshotID }
 
@@ -5778,7 +5846,14 @@ export type PluginCheckOutput = { location: LocationPublicRef; data: Array<Plugi
 
 export type PluginUpdateInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
-  readonly targets: { readonly targets: ReadonlyArray<string> }["targets"]
+  readonly targets: {
+    readonly targets: ReadonlyArray<string>
+    readonly approvals: { readonly [x: string]: string }
+  }["targets"]
+  readonly approvals: {
+    readonly targets: ReadonlyArray<string>
+    readonly approvals: { readonly [x: string]: string }
+  }["approvals"]
 }
 
 export type PluginUpdateOutput = void
@@ -5794,6 +5869,44 @@ export type PluginPreviewInput = {
 
 export type PluginPreviewOutput = { location: LocationPublicRef; data: PluginPreview }
 
+export type PluginApprovalInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly action: {
+    readonly action: "install" | "update" | "uninstall" | "enable"
+    readonly source?:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+    readonly options?: { readonly [x: string]: JsonValue }
+    readonly target?: string
+  }["action"]
+  readonly source?: {
+    readonly action: "install" | "update" | "uninstall" | "enable"
+    readonly source?:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+    readonly options?: { readonly [x: string]: JsonValue }
+    readonly target?: string
+  }["source"]
+  readonly options?: {
+    readonly action: "install" | "update" | "uninstall" | "enable"
+    readonly source?:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+    readonly options?: { readonly [x: string]: JsonValue }
+    readonly target?: string
+  }["options"]
+  readonly target?: {
+    readonly action: "install" | "update" | "uninstall" | "enable"
+    readonly source?:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+    readonly options?: { readonly [x: string]: JsonValue }
+    readonly target?: string
+  }["target"]
+}
+
+export type PluginApprovalOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
+
 export type PluginInstallInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
   readonly source: {
@@ -5801,37 +5914,39 @@ export type PluginInstallInput = {
       | { readonly type: "package"; readonly package: string }
       | { readonly type: "local"; readonly path: string }
     readonly options?: { readonly [x: string]: JsonValue }
-    readonly approve: boolean
+    readonly approval: string
   }["source"]
   readonly options?: {
     readonly source:
       | { readonly type: "package"; readonly package: string }
       | { readonly type: "local"; readonly path: string }
     readonly options?: { readonly [x: string]: JsonValue }
-    readonly approve: boolean
+    readonly approval: string
   }["options"]
-  readonly approve: {
+  readonly approval: {
     readonly source:
       | { readonly type: "package"; readonly package: string }
       | { readonly type: "local"; readonly path: string }
     readonly options?: { readonly [x: string]: JsonValue }
-    readonly approve: boolean
-  }["approve"]
+    readonly approval: string
+  }["approval"]
 }
 
 export type PluginInstallOutput = void
 
 export type PluginRemoveInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
-  readonly target: { readonly target: string }["target"]
+  readonly target: { readonly target: string; readonly approval: string }["target"]
+  readonly approval: { readonly target: string; readonly approval: string }["approval"]
 }
 
 export type PluginRemoveOutput = void
 
 export type PluginEnabledInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
-  readonly target: { readonly target: string; readonly enabled: boolean }["target"]
-  readonly enabled: { readonly target: string; readonly enabled: boolean }["enabled"]
+  readonly target: { readonly target: string; readonly enabled: boolean; readonly approval?: string }["target"]
+  readonly enabled: { readonly target: string; readonly enabled: boolean; readonly approval?: string }["enabled"]
+  readonly approval?: { readonly target: string; readonly enabled: boolean; readonly approval?: string }["approval"]
 }
 
 export type PluginEnabledOutput = void
@@ -5843,6 +5958,34 @@ export type PluginConfigureInput = {
 }
 
 export type PluginConfigureOutput = void
+
+export type ServerExtensionApprovalListInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type ServerExtensionApprovalListOutput = { location: LocationPublicRef; data: Array<ExtensionApprovalView> }
+
+export type ServerExtensionApprovalDecideInput = {
+  readonly approvalID: { readonly approvalID: string }["approvalID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly decision: { readonly decision: "approve" | "deny"; readonly reason?: string }["decision"]
+  readonly reason?: { readonly decision: "approve" | "deny"; readonly reason?: string }["reason"]
+}
+
+export type ServerExtensionApprovalDecideOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
+
+export type ServerExtensionApprovalCancelInput = {
+  readonly approvalID: { readonly approvalID: string }["approvalID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type ServerExtensionApprovalCancelOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
+
+export type ServerExtensionAuditInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type ServerExtensionAuditOutput = { location: LocationPublicRef; data: Array<ExtensionApprovalAuditEvent> }
 
 export type SessionListInput = {
   readonly limit?: {
@@ -11496,6 +11639,54 @@ export type SkillImportPreviewInput = {
 
 export type SkillImportPreviewOutput = SkillImportPreview
 
+export type SkillImportApprovalInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly source: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+  }["source"]
+  readonly scope: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+  }["scope"]
+  readonly names: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+  }["names"]
+}
+
+export type SkillImportApprovalOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
+
 export type SkillImportInstallInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
   readonly source: {
@@ -11512,6 +11703,7 @@ export type SkillImportInstallInput = {
     readonly scope: "global" | "project"
     readonly names: ReadonlyArray<string>
     readonly replace: ReadonlyArray<string>
+    readonly approval: string
   }["source"]
   readonly scope: {
     readonly source:
@@ -11527,6 +11719,7 @@ export type SkillImportInstallInput = {
     readonly scope: "global" | "project"
     readonly names: ReadonlyArray<string>
     readonly replace: ReadonlyArray<string>
+    readonly approval: string
   }["scope"]
   readonly names: {
     readonly source:
@@ -11542,6 +11735,7 @@ export type SkillImportInstallInput = {
     readonly scope: "global" | "project"
     readonly names: ReadonlyArray<string>
     readonly replace: ReadonlyArray<string>
+    readonly approval: string
   }["names"]
   readonly replace: {
     readonly source:
@@ -11557,7 +11751,24 @@ export type SkillImportInstallInput = {
     readonly scope: "global" | "project"
     readonly names: ReadonlyArray<string>
     readonly replace: ReadonlyArray<string>
+    readonly approval: string
   }["replace"]
+  readonly approval: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+    readonly replace: ReadonlyArray<string>
+    readonly approval: string
+  }["approval"]
 }
 
 export type SkillImportInstallOutput = Array<SkillImportInstalledSkill>

@@ -8,6 +8,7 @@ import { httpClient } from "@openbots/util/effect/app-node-platform"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { Bus } from "@openbots/core/bus"
 import { CatalogService } from "@openbots/core/catalog"
+import { ExtensionApproval } from "@openbots/core/extension-repository/approval"
 import { EventLogger } from "@openbots/core/event-logger"
 import { FileSystemSearch } from "@openbots/core/filesystem/search"
 import { Credential } from "@openbots/core/credential"
@@ -103,6 +104,8 @@ const applicationServiceNodes = [
   ServerPairing.node,
   // The marketplace catalog is read-only metadata: a snapshot on disk, fetched only on refresh.
   CatalogService.node,
+  // Extension approvals and their audit trail outlive the request; both are rows in the local database.
+  ExtensionApproval.node,
   LocationServiceMap.node,
   LocationActivity.node,
   SessionRestart.node,
