@@ -119,6 +119,11 @@ are recorded in the WP-FIX-03 report §7 and no duplicate defect record was crea
 - EXT-08 production Electron permission E2E: **NOT TESTED** (no extension E2E harness exists).
 - EXT-15 installed renderer host: **NOT IMPLEMENTED** (declarative/built-in renderer only).
 - AppContainer packaging and signing: **NOT DONE** (development launcher only; see D-R11-13).
+- D-09C-01 **FIXED** (`fix/OB-scheduler-workflow-closure`): a late tick replanned from its stale slot,
+  so a five-minute schedule left unrun for hours replayed its whole backlog one occurrence per ten-second
+  tick, and the skipped occurrences were never recorded. Catch-up is now bounded to the claimed
+  occurrence, skipped slots are persisted as `missed` runs, and replanning resumes from the present.
+  See `WP-FIX-09C-REPORT.md`.
 - Background scheduler execution with the application closed, notifications, checkpoints/revert, production
   document/artifact generation, Java semantic analysis, performance/soak, macOS: **BLOCKED / NOT RUN**.
 - GitHub Actions fails at job start on the account payment/spending-limit condition: **BLOCKED**.
