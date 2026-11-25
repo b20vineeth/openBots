@@ -10703,6 +10703,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10723,6 +10725,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10743,6 +10747,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10763,6 +10769,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10783,6 +10791,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10803,6 +10813,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10823,6 +10835,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10835,6 +10849,50 @@ export type ProjectProjectV2UpdateInput = {
     } | null
     readonly isPinned?: boolean
   }["defaultRoot"]
+  readonly removeRoots?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
+    } | null
+    readonly isPinned?: boolean
+  }["removeRoots"]
+  readonly reassignTo?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
+    } | null
+    readonly isPinned?: boolean
+  }["reassignTo"]
   readonly preferences?: {
     readonly name?: string
     readonly description?: string | null
@@ -10843,6 +10901,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{
@@ -10863,6 +10923,8 @@ export type ProjectProjectV2UpdateInput = {
     readonly color?: string | null
     readonly roots?: ReadonlyArray<string>
     readonly defaultRoot?: string | null
+    readonly removeRoots?: "block" | "detach" | "reassign"
+    readonly reassignTo?: string
     readonly preferences?: {
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly permissions?: ReadonlyArray<{

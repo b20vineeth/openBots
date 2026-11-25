@@ -79,6 +79,15 @@ export const UpdateInput = Schema.Struct({
   color: optional(Schema.NullOr(Schema.String)),
   roots: optional(Schema.Array(AbsolutePath)),
   defaultRoot: optional(Schema.NullOr(AbsolutePath)),
+  /**
+   * What a folder removal does with the conversations still inside it. `block` (the default) refuses
+   * the edit, `detach` keeps them and moves them to the project's primary folder, and `reassign`
+   * moves them to `reassignTo`. Nothing on disk is deleted in any case, and conversation history is
+   * preserved because only the working directory of the conversation changes.
+   */
+  removeRoots: optional(Schema.Literals(["block", "detach", "reassign"])),
+  /** A folder that stays configured, and where affected conversations move under `reassign`. */
+  reassignTo: optional(AbsolutePath),
   preferences: optional(Schema.NullOr(Preferences)),
   isPinned: optional(Schema.Boolean),
 }).annotate({ identifier: "ProjectV2.UpdateInput" })

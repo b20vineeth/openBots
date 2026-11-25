@@ -2199,6 +2199,8 @@ const EndpointProjectProjectV2Update = (raw: RawClient["server.project"]) => (in
         color: input["color"],
         roots: input["roots"],
         defaultRoot: input["defaultRoot"],
+        removeRoots: input["removeRoots"],
+        reassignTo: input["reassignTo"],
         preferences: input["preferences"],
         isPinned: input["isPinned"],
       },
