@@ -64,10 +64,35 @@ export type InstallSource = typeof InstallSource.Type
 export const InstallInput = Schema.Struct({
   source: InstallSource,
   options: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
-  /** Set only after the person has reviewed the source and its server-level capabilities. */
-  approve: Schema.Boolean,
+  /**
+   * The server-issued approval for this exact source, version and options. The caller cannot assert
+   * that it approved anything: only the record the backend created and verified is accepted.
+   */
+  approval: Schema.String,
 }).annotate({ identifier: "Plugin.InstallInput" })
 export type InstallInput = typeof InstallInput.Type
+
+/** What a caller asks the backend to approve. The backend derives the facts it binds the approval to. */
+export const ApprovalAction = Schema.Literals(["install", "update", "uninstall", "enable"]).annotate({
+  identifier: "Plugin.ApprovalAction",
+})
+export type ApprovalAction = typeof ApprovalAction.Type
+
+export const ApprovalInput = Schema.Struct({
+  action: ApprovalAction,
+  source: InstallSource.pipe(optional),
+  options: Schema.Record(Schema.String, Schema.Unknown).pipe(optional),
+  /** The inventory target for every action except `install`. */
+  target: Schema.String.pipe(optional),
+}).annotate({ identifier: "Plugin.ApprovalInput" })
+export type ApprovalInput = typeof ApprovalInput.Type
+
+export const UpdateInput = Schema.Struct({
+  targets: Schema.Array(Schema.String),
+  /** One approval per target: an approval never authorizes a second package. */
+  approvals: Schema.Record(Schema.String, Schema.String),
+}).annotate({ identifier: "Plugin.UpdateInput" })
+export type UpdateInput = typeof UpdateInput.Type
 
 export const PreviewInput = Schema.Struct({
   source: InstallSource,
@@ -86,12 +111,17 @@ export const Preview = Schema.Struct({
 }).annotate({ identifier: "Plugin.Preview" })
 export type Preview = typeof Preview.Type
 
-export const TargetInput = Schema.Struct({ target: Schema.String }).annotate({ identifier: "Plugin.TargetInput" })
+export const TargetInput = Schema.Struct({ target: Schema.String, approval: Schema.String }).annotate({
+  identifier: "Plugin.TargetInput",
+})
 export type TargetInput = typeof TargetInput.Type
 
-export const EnabledInput = Schema.Struct({ target: Schema.String, enabled: Schema.Boolean }).annotate({
-  identifier: "Plugin.EnabledInput",
-})
+export const EnabledInput = Schema.Struct({
+  target: Schema.String,
+  enabled: Schema.Boolean,
+  /** Required to enable: activation starts the plugin's code again. Disabling needs none. */
+  approval: Schema.String.pipe(optional),
+}).annotate({ identifier: "Plugin.EnabledInput" })
 export type EnabledInput = typeof EnabledInput.Type
 
 export const ConfigureInput = Schema.Struct({

@@ -1,3 +1,4 @@
+import { ExtensionApproval } from "@openbots/schema/extension-approval"
 import { Skill } from "@openbots/schema/skill"
 import { ReferenceType } from "@openbots/schema/skill-managed"
 import { Schema } from "effect"
@@ -97,7 +98,15 @@ const ImportInstallInput = Schema.Struct({
   scope: Schema.Literals(["global", "project"]),
   names: Schema.Array(Schema.String),
   replace: Schema.Array(Schema.String),
+  /** The server-issued approval for this exact source, revision, scope and selection. */
+  approval: Schema.String,
 }).annotate({ identifier: "Skill.ImportInstallInput" })
+
+const ImportApprovalInput = Schema.Struct({
+  source: ImportSource,
+  scope: Schema.Literals(["global", "project"]),
+  names: Schema.Array(Schema.String),
+}).annotate({ identifier: "Skill.ImportApprovalInput" })
 
 const ImportInstalledSkill = Schema.Struct({ name: Schema.String, location: Schema.String }).annotate({
   identifier: "Skill.ImportInstalledSkill",
@@ -212,6 +221,23 @@ export const SkillGroup = HttpApiGroup.make("server.skill")
           identifier: "skill.importPreview",
           summary: "Preview a skill import",
           description: "Validate a local file, folder, ZIP archive, or Git source without installing it.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("skill.importApproval", "/api/skill/import/approval", {
+      query: LocationQuery,
+      payload: ImportApprovalInput,
+      success: Location.response(ExtensionApproval.View),
+      error: [InvalidRequestError, ConflictError, ForbiddenError, FileNotFoundError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "skill.importApproval",
+          summary: "Request approval for a skill import",
+          description:
+            "Inspect the source in the backend and record the source, revision, scope and selected skills an import would install.",
         }),
       ),
   )

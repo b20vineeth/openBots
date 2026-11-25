@@ -246,3 +246,29 @@ One code defect in the P0 list — P0-1 — is small enough to fix directly. It 
 does not change any of the four decisions, and changing the authorization path of a working settings
 surface without an approved permission model risks a regression on a shipped feature. It is the first item
 of the next package.
+
+## 0b. Update — MP-WP04 (extension installation authorization)
+
+**D-R11-09 fixed.** `POST /api/plugin/install` no longer accepts a client `approve` flag. The backend
+issues an approval (`POST /api/plugin/approval`), records the answer
+(`POST /api/extension/approval/:id/decide`) against the verified caller identity, and the installation
+spends that record once. Update, uninstall and enable require their own approvals; disable and
+configure are audited. Requests that skip the approval fail with 403, and a replayed approval fails
+with `CONSUMED`. `packages/server/test/plugin-management.test.ts` proves the rejected payload, the
+approved install, and the replay refusal.
+
+**M-02 fixed.** `SkillImport.install` now refuses to write without a `consume` guard, and the handler
+passes a guard backed by the same approval service, bound to the source, commit, scope, project and
+selected skill names. `packages/core/test/skill-import.test.ts` covers the missing approval, the
+exact bound request and a guard refusal that leaves nothing on disk.
+
+**Durable audit.** `extension_audit` (local SQLite, newest 2,000 rows, secret-shaped details scrubbed)
+replaces the 500-event in-memory trail; `GET /api/extension/audit` reads it, and
+`packages/core/test/extension-approval.test.ts` verifies it after the service is rebuilt over the same
+database.
+
+**Consequences for this report.** Row 2.16 (durable audit) is now PARTIAL: extension events persist,
+session permission decisions still use their own bounded table. Rows 2.14 (digest/signature), 2.15
+(plugin isolation) and 2.10 (server-side package approval, now only partly addressed by an approval
+record that a same-credential caller can still answer) remain open and are the MP-WP05 entry points.
+The catalog stays read-only and `trust: "schema-only"`; a catalog entry still authorizes nothing.

@@ -269,6 +269,7 @@ export type PluginCheckOperation<E = never> = (input?: PluginCheckInput) => Effe
 export type PluginUpdateInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly targets: ReadonlyArray<string>
+  readonly approvals: { readonly [x: string]: string }
 }
 export type PluginUpdateOutput = void
 export type PluginUpdateOperation<E = never> = (input: PluginUpdateInput) => Effect.Effect<PluginUpdateOutput, E>
@@ -280,11 +281,49 @@ export type PluginPreviewInput = {
 export type PluginPreviewOutput = { readonly location: Location.PublicRef; readonly data: Plugin.Preview }
 export type PluginPreviewOperation<E = never> = (input: PluginPreviewInput) => Effect.Effect<PluginPreviewOutput, E>
 
+export type PluginApprovalInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly action: Plugin.ApprovalAction
+  readonly source?: Plugin.InstallSource | undefined
+  readonly options?: { readonly [x: string]: unknown } | undefined
+  readonly target?: string | undefined
+}
+export type PluginApprovalOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly id: string
+    readonly status: "pending" | "approved" | "denied" | "cancelled" | "expired" | "consumed"
+    readonly request: {
+      readonly operation: "install" | "update" | "uninstall" | "enable" | "disable" | "configure"
+      readonly kind: "plugin" | "skill" | "mcp"
+      readonly target: string
+      readonly scope: { readonly type: "global" } | { readonly type: "project"; readonly projectID: string }
+      readonly source: string
+      readonly version?: string | undefined
+      readonly commit?: string | undefined
+      readonly digest?: string | undefined
+      readonly permissions: ReadonlyArray<string>
+      readonly dependencies: ReadonlyArray<string>
+      readonly scripts: ReadonlyArray<string>
+      readonly credentials: ReadonlyArray<string>
+    }
+    readonly fingerprint: string
+    readonly requestedBy: string
+    readonly requestedAt: number
+    readonly expiresAt: number
+    readonly decidedBy?: string | undefined
+    readonly decidedAt?: number | undefined
+    readonly consumedAt?: number | undefined
+    readonly reason?: string | undefined
+  }
+}
+export type PluginApprovalOperation<E = never> = (input: PluginApprovalInput) => Effect.Effect<PluginApprovalOutput, E>
+
 export type PluginInstallInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly source: Plugin.InstallSource
   readonly options?: { readonly [x: string]: unknown } | undefined
-  readonly approve: boolean
+  readonly approval: string
 }
 export type PluginInstallOutput = void
 export type PluginInstallOperation<E = never> = (input: PluginInstallInput) => Effect.Effect<PluginInstallOutput, E>
@@ -292,6 +331,7 @@ export type PluginInstallOperation<E = never> = (input: PluginInstallInput) => E
 export type PluginRemoveInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly target: string
+  readonly approval: string
 }
 export type PluginRemoveOutput = void
 export type PluginRemoveOperation<E = never> = (input: PluginRemoveInput) => Effect.Effect<PluginRemoveOutput, E>
@@ -300,6 +340,7 @@ export type PluginEnabledInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly target: string
   readonly enabled: boolean
+  readonly approval?: string | undefined
 }
 export type PluginEnabledOutput = void
 export type PluginEnabledOperation<E = never> = (input: PluginEnabledInput) => Effect.Effect<PluginEnabledOutput, E>
@@ -319,10 +360,168 @@ export interface PluginApi<E = never> {
   readonly check: PluginCheckOperation<E>
   readonly update: PluginUpdateOperation<E>
   readonly preview: PluginPreviewOperation<E>
+  readonly approval: PluginApprovalOperation<E>
   readonly install: PluginInstallOperation<E>
   readonly remove: PluginRemoveOperation<E>
   readonly enabled: PluginEnabledOperation<E>
   readonly configure: PluginConfigureOperation<E>
+}
+
+export type ServerExtensionApprovalListInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+export type ServerExtensionApprovalListOutput = {
+  readonly location: Location.PublicRef
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly status: "pending" | "approved" | "denied" | "cancelled" | "expired" | "consumed"
+    readonly request: {
+      readonly operation: "install" | "update" | "uninstall" | "enable" | "disable" | "configure"
+      readonly kind: "plugin" | "skill" | "mcp"
+      readonly target: string
+      readonly scope: { readonly type: "global" } | { readonly type: "project"; readonly projectID: string }
+      readonly source: string
+      readonly version?: string | undefined
+      readonly commit?: string | undefined
+      readonly digest?: string | undefined
+      readonly permissions: ReadonlyArray<string>
+      readonly dependencies: ReadonlyArray<string>
+      readonly scripts: ReadonlyArray<string>
+      readonly credentials: ReadonlyArray<string>
+    }
+    readonly fingerprint: string
+    readonly requestedBy: string
+    readonly requestedAt: number
+    readonly expiresAt: number
+    readonly decidedBy?: string | undefined
+    readonly decidedAt?: number | undefined
+    readonly consumedAt?: number | undefined
+    readonly reason?: string | undefined
+  }>
+}
+export type ServerExtensionApprovalListOperation<E = never> = (
+  input?: ServerExtensionApprovalListInput,
+) => Effect.Effect<ServerExtensionApprovalListOutput, E>
+
+export type ServerExtensionApprovalDecideInput = {
+  readonly approvalID: string
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly decision: "approve" | "deny"
+  readonly reason?: string | undefined
+}
+export type ServerExtensionApprovalDecideOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly id: string
+    readonly status: "pending" | "approved" | "denied" | "cancelled" | "expired" | "consumed"
+    readonly request: {
+      readonly operation: "install" | "update" | "uninstall" | "enable" | "disable" | "configure"
+      readonly kind: "plugin" | "skill" | "mcp"
+      readonly target: string
+      readonly scope: { readonly type: "global" } | { readonly type: "project"; readonly projectID: string }
+      readonly source: string
+      readonly version?: string | undefined
+      readonly commit?: string | undefined
+      readonly digest?: string | undefined
+      readonly permissions: ReadonlyArray<string>
+      readonly dependencies: ReadonlyArray<string>
+      readonly scripts: ReadonlyArray<string>
+      readonly credentials: ReadonlyArray<string>
+    }
+    readonly fingerprint: string
+    readonly requestedBy: string
+    readonly requestedAt: number
+    readonly expiresAt: number
+    readonly decidedBy?: string | undefined
+    readonly decidedAt?: number | undefined
+    readonly consumedAt?: number | undefined
+    readonly reason?: string | undefined
+  }
+}
+export type ServerExtensionApprovalDecideOperation<E = never> = (
+  input: ServerExtensionApprovalDecideInput,
+) => Effect.Effect<ServerExtensionApprovalDecideOutput, E>
+
+export type ServerExtensionApprovalCancelInput = {
+  readonly approvalID: string
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+export type ServerExtensionApprovalCancelOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly id: string
+    readonly status: "pending" | "approved" | "denied" | "cancelled" | "expired" | "consumed"
+    readonly request: {
+      readonly operation: "install" | "update" | "uninstall" | "enable" | "disable" | "configure"
+      readonly kind: "plugin" | "skill" | "mcp"
+      readonly target: string
+      readonly scope: { readonly type: "global" } | { readonly type: "project"; readonly projectID: string }
+      readonly source: string
+      readonly version?: string | undefined
+      readonly commit?: string | undefined
+      readonly digest?: string | undefined
+      readonly permissions: ReadonlyArray<string>
+      readonly dependencies: ReadonlyArray<string>
+      readonly scripts: ReadonlyArray<string>
+      readonly credentials: ReadonlyArray<string>
+    }
+    readonly fingerprint: string
+    readonly requestedBy: string
+    readonly requestedAt: number
+    readonly expiresAt: number
+    readonly decidedBy?: string | undefined
+    readonly decidedAt?: number | undefined
+    readonly consumedAt?: number | undefined
+    readonly reason?: string | undefined
+  }
+}
+export type ServerExtensionApprovalCancelOperation<E = never> = (
+  input: ServerExtensionApprovalCancelInput,
+) => Effect.Effect<ServerExtensionApprovalCancelOutput, E>
+
+export type ServerExtensionAuditInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type ServerExtensionAuditOutput = {
+  readonly location: Location.PublicRef
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly event:
+      | "installation.requested"
+      | "approval.requested"
+      | "approval.granted"
+      | "approval.denied"
+      | "approval.expired"
+      | "approval.cancelled"
+      | "approval.consumed"
+      | "installation.started"
+      | "installation.completed"
+      | "installation.failed"
+      | "permissions.changed"
+      | "update.requested"
+      | "extension.enabled"
+      | "extension.disabled"
+      | "extension.removed"
+      | "access.denied"
+    readonly operation?: ("install" | "update" | "uninstall" | "enable" | "disable" | "configure") | undefined
+    readonly kind?: ("plugin" | "skill" | "mcp") | undefined
+    readonly target?: string | undefined
+    readonly projectID?: string | undefined
+    readonly actor: string
+    readonly outcome: string
+    readonly detail?: string | undefined
+    readonly at: number
+  }>
+}
+export type ServerExtensionAuditOperation<E = never> = (
+  input?: ServerExtensionAuditInput,
+) => Effect.Effect<ServerExtensionAuditOutput, E>
+
+export interface ServerExtensionApi<E = never> {
+  readonly approval: {
+    readonly list: ServerExtensionApprovalListOperation<E>
+    readonly decide: ServerExtensionApprovalDecideOperation<E>
+    readonly cancel: ServerExtensionApprovalCancelOperation<E>
+  }
+  readonly audit: ServerExtensionAuditOperation<E>
 }
 
 export type SessionListInput = {
@@ -3653,6 +3852,54 @@ export type SkillImportPreviewOperation<E = never> = (
   input: SkillImportPreviewInput,
 ) => Effect.Effect<SkillImportPreviewOutput, E>
 
+export type SkillImportApprovalInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly source:
+    | { readonly type: "file"; readonly path: string }
+    | { readonly type: "folder"; readonly path: string }
+    | { readonly type: "zip"; readonly path: string }
+    | {
+        readonly type: "git"
+        readonly url: string
+        readonly subdirectory?: string | undefined
+        readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+      }
+  readonly scope: "global" | "project"
+  readonly names: ReadonlyArray<string>
+}
+export type SkillImportApprovalOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly id: string
+    readonly status: "pending" | "approved" | "denied" | "cancelled" | "expired" | "consumed"
+    readonly request: {
+      readonly operation: "install" | "update" | "uninstall" | "enable" | "disable" | "configure"
+      readonly kind: "plugin" | "skill" | "mcp"
+      readonly target: string
+      readonly scope: { readonly type: "global" } | { readonly type: "project"; readonly projectID: string }
+      readonly source: string
+      readonly version?: string | undefined
+      readonly commit?: string | undefined
+      readonly digest?: string | undefined
+      readonly permissions: ReadonlyArray<string>
+      readonly dependencies: ReadonlyArray<string>
+      readonly scripts: ReadonlyArray<string>
+      readonly credentials: ReadonlyArray<string>
+    }
+    readonly fingerprint: string
+    readonly requestedBy: string
+    readonly requestedAt: number
+    readonly expiresAt: number
+    readonly decidedBy?: string | undefined
+    readonly decidedAt?: number | undefined
+    readonly consumedAt?: number | undefined
+    readonly reason?: string | undefined
+  }
+}
+export type SkillImportApprovalOperation<E = never> = (
+  input: SkillImportApprovalInput,
+) => Effect.Effect<SkillImportApprovalOutput, E>
+
 export type SkillImportInstallInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly source:
@@ -3668,6 +3915,7 @@ export type SkillImportInstallInput = {
   readonly scope: "global" | "project"
   readonly names: ReadonlyArray<string>
   readonly replace: ReadonlyArray<string>
+  readonly approval: string
 }
 export type SkillImportInstallOutput = ReadonlyArray<{ readonly name: string; readonly location: string }>
 export type SkillImportInstallOperation<E = never> = (
@@ -3682,6 +3930,7 @@ export interface SkillApi<E = never> {
   readonly delete: SkillDeleteOperation<E>
   readonly export: SkillExportOperation<E>
   readonly importPreview: SkillImportPreviewOperation<E>
+  readonly importApproval: SkillImportApprovalOperation<E>
   readonly importInstall: SkillImportInstallOperation<E>
 }
 
@@ -4642,6 +4891,7 @@ export interface AppApi<E = never> {
   readonly location: LocationApi<E>
   readonly agent: AgentApi<E>
   readonly plugin: PluginApi<E>
+  readonly "server.extension": ServerExtensionApi<E>
   readonly session: SessionApi<E>
   readonly message: MessageApi<E>
   readonly model: ModelApi<E>

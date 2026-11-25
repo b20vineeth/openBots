@@ -39,6 +39,7 @@ import { NamespaceMigrationHandler } from "./handlers/namespace-migration"
 import { ConfigHandler } from "./handlers/config"
 import { CliHandler } from "./handlers/cli"
 import { CatalogHandler } from "./handlers/catalog"
+import { ExtensionHandler } from "./handlers/extension"
 
 export const handlers = Layer.mergeAll(
   ServerHandler,
@@ -48,6 +49,7 @@ export const handlers = Layer.mergeAll(
   LocationHandler,
   AgentHandler,
   PluginHandler,
+  ExtensionHandler,
   SessionHandler,
   MessageHandler,
   ModelHandler,

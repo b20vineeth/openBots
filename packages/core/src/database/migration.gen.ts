@@ -69,6 +69,7 @@ import m66 from "./migration/20261110000751_ob-env-environments-and-defaults.js"
 import m67 from "./migration/20261112011618_schedule.js"
 import m68 from "./migration/20261123052356_loud_rafael_vega.js"
 import m69 from "./migration/20261124062507_revert_undo.js"
+import m70 from "./migration/20261125223852_military_umar.js"
 
 export const migrations = [
   m00,
@@ -141,4 +142,5 @@ export const migrations = [
   m67,
   m68,
   m69,
+  m70,
 ] satisfies DatabaseMigration.Migration[]

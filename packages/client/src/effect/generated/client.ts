@@ -44,6 +44,8 @@ import type {
   PluginUpdateOutput,
   PluginPreviewInput,
   PluginPreviewOutput,
+  PluginApprovalInput,
+  PluginApprovalOutput,
   PluginInstallInput,
   PluginInstallOutput,
   PluginRemoveInput,
@@ -52,6 +54,14 @@ import type {
   PluginEnabledOutput,
   PluginConfigureInput,
   PluginConfigureOutput,
+  ServerExtensionApprovalListInput,
+  ServerExtensionApprovalListOutput,
+  ServerExtensionApprovalDecideInput,
+  ServerExtensionApprovalDecideOutput,
+  ServerExtensionApprovalCancelInput,
+  ServerExtensionApprovalCancelOutput,
+  ServerExtensionAuditInput,
+  ServerExtensionAuditOutput,
   SessionListInput,
   SessionListOutput,
   SessionStatsInput,
@@ -373,6 +383,8 @@ import type {
   SkillExportOutput,
   SkillImportPreviewInput,
   SkillImportPreviewOutput,
+  SkillImportApprovalInput,
+  SkillImportApprovalOutput,
   SkillImportInstallInput,
   SkillImportInstallOutput,
   RpcCallInput,
@@ -683,9 +695,10 @@ const EndpointPluginCheck = (raw: RawClient["server.plugin"]) => (input?: Plugin
 
 const EndpointPluginUpdate = (raw: RawClient["server.plugin"]) => (input: PluginUpdateInput) =>
   preserveEffect<PluginUpdateOutput>()(
-    raw["plugin.update"]({ query: { location: input["location"] }, payload: { targets: input["targets"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
+    raw["plugin.update"]({
+      query: { location: input["location"] },
+      payload: { targets: input["targets"], approvals: input["approvals"] },
+    }).pipe(Effect.mapError(mapClientError)),
   )
 
 const EndpointPluginPreview = (raw: RawClient["server.plugin"]) => (input: PluginPreviewInput) =>
@@ -695,26 +708,35 @@ const EndpointPluginPreview = (raw: RawClient["server.plugin"]) => (input: Plugi
     ),
   )
 
+const EndpointPluginApproval = (raw: RawClient["server.plugin"]) => (input: PluginApprovalInput) =>
+  preserveEffect<PluginApprovalOutput>()(
+    raw["plugin.approval"]({
+      query: { location: input["location"] },
+      payload: { action: input["action"], source: input["source"], options: input["options"], target: input["target"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointPluginInstall = (raw: RawClient["server.plugin"]) => (input: PluginInstallInput) =>
   preserveEffect<PluginInstallOutput>()(
     raw["plugin.install"]({
       query: { location: input["location"] },
-      payload: { source: input["source"], options: input["options"], approve: input["approve"] },
+      payload: { source: input["source"], options: input["options"], approval: input["approval"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
 const EndpointPluginRemove = (raw: RawClient["server.plugin"]) => (input: PluginRemoveInput) =>
   preserveEffect<PluginRemoveOutput>()(
-    raw["plugin.remove"]({ query: { location: input["location"] }, payload: { target: input["target"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
+    raw["plugin.remove"]({
+      query: { location: input["location"] },
+      payload: { target: input["target"], approval: input["approval"] },
+    }).pipe(Effect.mapError(mapClientError)),
   )
 
 const EndpointPluginEnabled = (raw: RawClient["server.plugin"]) => (input: PluginEnabledInput) =>
   preserveEffect<PluginEnabledOutput>()(
     raw["plugin.enabled"]({
       query: { location: input["location"] },
-      payload: { target: input["target"], enabled: input["enabled"] },
+      payload: { target: input["target"], enabled: input["enabled"], approval: input["approval"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
@@ -731,10 +753,53 @@ const adaptGroupPlugin = (raw: RawClient["server.plugin"]) => ({
   check: EndpointPluginCheck(raw),
   update: EndpointPluginUpdate(raw),
   preview: EndpointPluginPreview(raw),
+  approval: EndpointPluginApproval(raw),
   install: EndpointPluginInstall(raw),
   remove: EndpointPluginRemove(raw),
   enabled: EndpointPluginEnabled(raw),
   configure: EndpointPluginConfigure(raw),
+})
+
+const EndpointServerExtensionApprovalList =
+  (raw: RawClient["server.extension"]) => (input?: ServerExtensionApprovalListInput) =>
+    preserveEffect<ServerExtensionApprovalListOutput>()(
+      raw["extension.approval.list"]({ query: { location: input?.["location"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointServerExtensionApprovalDecide =
+  (raw: RawClient["server.extension"]) => (input: ServerExtensionApprovalDecideInput) =>
+    preserveEffect<ServerExtensionApprovalDecideOutput>()(
+      raw["extension.approval.decide"]({
+        params: { approvalID: input["approvalID"] },
+        query: { location: input["location"] },
+        payload: { decision: input["decision"], reason: input["reason"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointServerExtensionApprovalCancel =
+  (raw: RawClient["server.extension"]) => (input: ServerExtensionApprovalCancelInput) =>
+    preserveEffect<ServerExtensionApprovalCancelOutput>()(
+      raw["extension.approval.cancel"]({
+        params: { approvalID: input["approvalID"] },
+        query: { location: input["location"] },
+        payload: {},
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointServerExtensionAudit = (raw: RawClient["server.extension"]) => (input?: ServerExtensionAuditInput) =>
+  preserveEffect<ServerExtensionAuditOutput>()(
+    raw["extension.audit"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroupServerExtension = (raw: RawClient["server.extension"]) => ({
+  approval: {
+    list: EndpointServerExtensionApprovalList(raw),
+    decide: EndpointServerExtensionApprovalDecide(raw),
+    cancel: EndpointServerExtensionApprovalCancel(raw),
+  },
+  audit: EndpointServerExtensionAudit(raw),
 })
 
 const EndpointSessionList = (raw: RawClient["server.session"]) => (input?: SessionListInput) =>
@@ -2453,11 +2518,25 @@ const EndpointSkillImportPreview = (raw: RawClient["server.skill"]) => (input: S
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointSkillImportApproval = (raw: RawClient["server.skill"]) => (input: SkillImportApprovalInput) =>
+  preserveEffect<SkillImportApprovalOutput>()(
+    raw["skill.importApproval"]({
+      query: { location: input["location"] },
+      payload: { source: input["source"], scope: input["scope"], names: input["names"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointSkillImportInstall = (raw: RawClient["server.skill"]) => (input: SkillImportInstallInput) =>
   preserveEffect<SkillImportInstallOutput>()(
     raw["skill.importInstall"]({
       query: { location: input["location"] },
-      payload: { source: input["source"], scope: input["scope"], names: input["names"], replace: input["replace"] },
+      payload: {
+        source: input["source"],
+        scope: input["scope"],
+        names: input["names"],
+        replace: input["replace"],
+        approval: input["approval"],
+      },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
@@ -2469,6 +2548,7 @@ const adaptGroupSkill = (raw: RawClient["server.skill"]) => ({
   delete: EndpointSkillDelete(raw),
   export: EndpointSkillExport(raw),
   importPreview: EndpointSkillImportPreview(raw),
+  importApproval: EndpointSkillImportApproval(raw),
   importInstall: EndpointSkillImportInstall(raw),
 })
 
@@ -2929,6 +3009,7 @@ const adaptClient = (raw: RawClient) => ({
   location: adaptGroupLocation(raw["server.location"]),
   agent: adaptGroupAgent(raw["server.agent"]),
   plugin: adaptGroupPlugin(raw["server.plugin"]),
+  "server.extension": adaptGroupServerExtension(raw["server.extension"]),
   session: adaptGroupSession(raw["server.session"]),
   message: adaptGroupMessage(raw["server.message"]),
   model: adaptGroupModel(raw["server.model"]),

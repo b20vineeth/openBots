@@ -140,10 +140,16 @@ export function PluginsDialog(props: { context: Plugin.Context; plugins: ReturnT
     if (entry?.runtime !== "server" || entry.plugin.source.type !== "package" || !updatable(entry)) return
     const location = props.context.location ?? props.context.data.location.default()
     setPending((keys) => [...keys, entry.key])
+    const target = entry.plugin.source.target
     props.context.client.plugin
-      .update({
-        location,
-        targets: [entry.plugin.source.target],
+      .approval({ location, action: "update", target })
+      .then(async (requested) => {
+        await props.context.client["server.extension"].approval.decide({
+          location,
+          approvalID: requested.data.id,
+          decision: "approve",
+        })
+        return props.context.client.plugin.update({ location, targets: [target], approvals: { [target]: requested.data.id } })
       })
       .then(() => refetch())
       .catch((cause) => {

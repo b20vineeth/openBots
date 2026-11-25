@@ -1,3 +1,4 @@
+import { ExtensionApproval } from "@openbots/schema/extension-approval"
 import { Location } from "@openbots/schema/location"
 import { Plugin } from "@openbots/schema/plugin"
 import { Schema } from "effect"
@@ -39,9 +40,9 @@ export const PluginGroup = HttpApiGroup.make("server.plugin")
   .add(
     HttpApiEndpoint.post("plugin.update", "/api/plugin/update", {
       query: LocationQuery,
-      payload: Schema.Struct({ targets: Schema.Array(Schema.String) }),
+      payload: Plugin.UpdateInput,
       success: HttpApiSchema.NoContent,
-      error: [InvalidRequestError, ServiceUnavailableError],
+      error: [InvalidRequestError, ConflictError, ForbiddenError, ServiceUnavailableError],
     })
       .annotateMerge(locationQueryOpenApi)
       .annotateMerge(
@@ -66,6 +67,23 @@ export const PluginGroup = HttpApiGroup.make("server.plugin")
           identifier: "plugin.preview",
           summary: "Validate a plugin source",
           description: "Inspect a package or local plugin folder without installing it or running its scripts.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("plugin.approval", "/api/plugin/approval", {
+      query: LocationQuery,
+      payload: Plugin.ApprovalInput,
+      success: Location.response(ExtensionApproval.View),
+      error: [InvalidRequestError, ConflictError, ForbiddenError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "plugin.approval",
+          summary: "Request approval for a plugin operation",
+          description:
+            "Ask the backend to record what the operation would do. The approval is answered through `/api/extension/approval/:id/decide`, and installation spends it once.",
         }),
       ),
   )
