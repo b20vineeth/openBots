@@ -416,26 +416,50 @@ stops a service it started even when `stopApplication` throws (rethrowing the er
 releases the profile in a `finally`. The scheduler suite then passed 2/2 and reported `stopped=true
 portReleased=true`.
 
-### D-WP-R00-15 — packaged CLI build graph contains a Drive-only rendering input (P1, OPEN)
+### D-WP-R00-15 — packaged CLI build graph contains a Drive-only rendering input (P1, CLOSED — not reproducible)
 
-`bun run script/verify-artifact.ts packages\cli\dist\cli-windows-x64` fails with *"Build graph contains Drive-only
-rendering input: …/packages/simulation/src/frontend/png.…"*. The packaged CLI must not embed that module. Pre-existing
-and independent of this pass — it was never measured before because the earlier `verify:local` run stopped at the
-unit-test stage. Needs a build-graph fix in the CLI bundle, not a test change.
+WP-R00 reported `bun run script/verify-artifact.ts packages\cli\dist\cli-windows-x64` failing with *"Build graph
+contains Drive-only rendering input: …/packages/simulation/src/frontend/png.…"*. Rebuilt from scratch in WP-R00B,
+the artifact verifies (exit 0), the build's own `verifySimulationGraph` check passes, and
+`packages/simulation/src/frontend` contains no `png.*` entry at all. The compiled SEA binary (252 MB) then passed
+`packages/cli/script/service-smoke.ts` end to end: election, `401` without auth, project creation, plugin load,
+graceful shutdown. The reported input was a stale artifact description from the WP-R00 audit, not a current
+build-graph edge; there is no code defect to fix. Evidence: `doc/fix/WP-R00B/WP-R00B-REPORT.md` §2.
 
-### D-WP-R00-16 — test fixtures leave temporary profiles behind (P2, OPEN)
+### D-WP-R00-16 — test fixtures leave temporary profiles behind (P2, FIXED in WP-R00B)
 
-`verify:local` stage 12 lists `openbots-key-*`, `openbots-profile-*`, `openbots-mcp-output-*`, `openbots-preview-*`
-and `openbots-window-state-*` directories created by the run's own tests that outlive it (no processes, directories
-only). `bun run doctor` separately counts 436 stale `%TEMP%\openbots-*` directories from earlier sessions. Hygiene,
-not correctness; the profiles this pass created were removed.
+`verify:local` stage 12 listed `openbots-key-*`, `openbots-profile-*`, `openbots-mcp-output-*`,
+`openbots-preview-*` and `openbots-window-state-*` directories created by the run's own tests that outlived it,
+and the doctor counted hundreds of stale `%TEMP%\openbots-*` directories from earlier sessions.
 
-### D-WP-R00-17 — `pwsh` and `rg` are absent from the host (P2, BLOCKED — owner action)
+`packages/script/src/resource-cleanup.ts` now plans cleanup on an ownership rule: an OpenBots-owned temporary
+prefix, older than a threshold (24 h default), not referenced by a running process. `bun run clean:resources`
+exposes it (`--apply`, `--age-hours=`, `--json=`), `verify:local` names that command on a cleanup failure, and
+the measured run recovered **511 directories / 4212.3 MiB with 0 failures**, leaving 187 recent directories by
+policy. Build output, Playwright results and `.audit/` evidence are deliberately out of scope: they are either
+reproducible or required evidence, and deleting them automatically would be deletion without ownership.
+
+### D-WP-R00-17 — `pwsh` and `rg` are absent from the host (P2, PARTIAL — owner action)
 
 `packages/desktop/scripts/windows-installer.test.ts` requires `pwsh` for `Get-Acl` SDDL and fails with
 `Executable not found in $PATH: "pwsh"`, which keeps `verify:local` stage 5 and the environment doctor red. `rg` is
 absent from `PATH`; the server fetches a managed ripgrep at runtime, so search still works. No PATH, execution-policy
 or security-policy change was made and no dependency was installed: install PowerShell 7 and expose `rg`.
+
+WP-R00B verified the rest of the matrix and corrected one misreading: **Node ≥ 26.4.0 is not a runtime
+requirement.** It is `NODE_VERSION` in `packages/cli/script/build-node.ts`, the release whose official SEA archive
+the CLI build embeds; the runtime requirement is `engines.node >= 22.12.0` with `bun@1.4.4`. The doctor now reports
+the pin as `node-build` instead of `ciNode`, so a host on Node 22/24 with a 26.4.0 build pin reads as satisfied.
+Node, Bun, Git, Electron and native dependencies pass; `pwsh` and `rg` remain the only host gaps.
+
+### D-WP-R00-23 — `GET /api/plugin` returns an empty list in the packaged desktop run (P3, OPEN)
+
+In the packaged Windows launch the bundled service logs `msg="loading plugin" … plugins\smoke.ts`, but
+`GET /api/plugin?location[directory]=…` answers `{location, data: []}`. The plugin is loaded, so nothing is lost
+functionally, but the API projection disagrees with the loader. Either the list is scoped to a location the
+packaged service never registered, or the projection lags the loader. Needs a scoped reproduction (packaged vs
+source runtime, same plugin directory) before any fix; the packaged smoke records both facts separately rather
+than treating the empty list as a pass.
 
 
 ### D-WP-R00-18 — the app E2E mock has no route for the namespace-migration status (P0, FIXED in WP-R00A)
@@ -548,6 +572,8 @@ relaxing the assertions would hide the drift rather than close it.
 
 ### Closed by this reconciliation
 
+- **Host Application Control now blocks two freshly written executables (2026-11-25, WP-R00B).** The NSIS uninstaller stub cannot execute (*"An Application Control policy has blocked this file."*), and the sandbox refuses agent-controlled commands because *"the AppContainer launcher is not verified: launcher_blocked"*. The second is the product failing closed — correct behaviour, not a regression — but it means the sandbox E2E suite cannot pass on this host. Both need the owner to allow the build path or sign the binaries; WP-R00B may not change OS security settings.
+- **WP-R00B packaged runtime (2026-11-25)** closed D-WP-R00-15 (not reproducible: fresh artifact verifies and the compiled binary passes its smoke), closed D-WP-R00-16 (ownership-aware cleanup, 511 directories / 4212.3 MiB recovered, 0 failures), advanced D-WP-R00-17 (dependency matrix verified; the Node 26.4.0 pin is build-time only; `pwsh`/`rg` still absent), built and launched the packaged Windows desktop (`win-unpacked` 860 MB, smoke PASS: 401 unauthenticated, project created, plugin loaded, scheduler healthy, graceful shutdown), opened D-WP-R00-23 (`/api/plugin` empty in the packaged run), and produced the WP-R00C register of 260 residual failures. NSIS remains blocked by the host Application Control policy; macOS NOT TESTED.
 - **WP-R00 stability closure (2026-11-25)** fixed D-WP-R00-12/13/14, diagnosed D-WP-R00-18/19, and measured every reachable verification stage:
   `bun run check` 34/34, scheduler E2E 2/2, production Electron suites 29/29 across scheduler, lifecycle, queue,
   plan, sandbox and browser-app. Remaining reds are D-WP-R00-15 (packaged CLI), D-WP-R00-16 (temp hygiene),
