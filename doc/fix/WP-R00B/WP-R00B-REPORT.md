@@ -344,7 +344,7 @@ observation (D-WP-R00-23) that belongs in its first triage batch.
 | D-WP-R00-23 | P3 | **OPEN (new)** | `GET /api/plugin` returns an empty list in the packaged run while the service log records the load. Needs a scoped reproduction before any fix. |
 | NSIS installer | blocker | **BLOCKED — owner environment** | Host Application Control policy blocks the generated uninstaller stub; `win-unpacked` is fully built and verified. Allow the build path or sign the build. |
 | Sandbox launcher | blocker | **BLOCKED — owner environment** | The same policy blocks the freshly built AppContainer launcher, so the sandbox refuses agent-controlled commands (`launcher_blocked`). Fail-closed is correct; the sandbox suite cannot pass until the launcher is allowed or signed. |
-| GitHub Actions | blocker | **BLOCKED — account** | Jobs cannot start (billing). No CI signal is available; local `bun run check` is the substitute, and `verify:local` mirrors the workflow where it can. |
+| GitHub Actions | blocker | **BLOCKED — account** | All 25 check runs on `196629c2` concluded `failure` without executing, each annotated *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* No CI signal is available; local `bun run check` is the substitute, and `verify:local` mirrors the workflow where it can. |
 | macOS | limitation | **NOT TESTED** | No host. Code paths are platform-neutral; no claim of verification. |
 | Packaged chat/provider | limitation | **NOT TESTED** | Needs a provider credential and a model round-trip, outside this package's authority. |
 | Production signing | out of scope | **not attempted** | Explicitly excluded by the brief. |
