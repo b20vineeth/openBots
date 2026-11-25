@@ -5,6 +5,60 @@
 Baseline `origin/main@9c1add58`, integration branch `feature/OB-r11-integration`, repair head `23165ba9`.
 The entries below are current. The older `8a5c2039` section further down is retained as historical evidence.
 
+### D-R11-09 — `plugin.install` authorizes with a client-asserted flag (P0, OPEN)
+
+- **Class:** security / authorization — in-process third-party code.
+- **Module:** `packages/server/src/handlers/plugin.ts:116`, `packages/core/src/plugin/management.ts:261`.
+- **Reproduction:** send `plugin.install` with a package specifier and `approve: true` over the paired API.
+  `management.ts:261` accepts it, installs the npm/Git package and resolves its server entrypoint into the
+  server process.
+- **Expected:** installation authorization decided in the backend from the project's approval policy, as
+  `extension-repository/security.ts` `decide()` already does for the Git extension pipeline.
+- **Actual:** the caller's own `approve` boolean is the only gate. No `Permission.CriticalCategory`
+  decision, no project scope, no audit event. `management.ts:44` states that plugins run inside the server
+  process with no per-plugin permission manifest.
+- **Severity:** P0 for marketplace and third-party plugin readiness. Not a regression: no marketplace route
+  consumes it.
+- **Required fix:** route installation through `ExtensionSecurity.decide()` over
+  `Permission.ApprovalSettings`, emit an audit event, keep `extension.execute` human-only. Recorded as P0-1
+  in `MARKETPLACE-READINESS-REPORT.md`.
+
+### D-R11-10 — marketplace repository has no catalog (P0, OPEN)
+
+- **Class:** deliverable absence.
+- **Evidence:** `openbots-marketplace` at `main@2f433e11` contains 6 files and 1 commit; every file is
+  Markdown (`MARKETPLACE-*.md`, a 27-byte `README.md`). No catalog, index, manifest, schema, CI workflow or
+  contribution guide.
+- **Impact:** there is nothing for OpenBots to register as an official source and nothing to validate, so no
+  public marketplace decision can be positive regardless of application-side work.
+- **Required fix:** schema-validated catalog with versioned manifests, publisher and compatibility metadata,
+  digest and provenance fields, and a CI validation job. Recorded as P0-5 in
+  `MARKETPLACE-READINESS-REPORT.md`.
+
+### D-R11-08 — automatic correction had no bound and no completion gate (RESOLVED in WP-FIX-09F)
+
+- **Class:** verification/correction correctness — unbounded retry and false completion.
+- **Cause:** `session/verification.ts` and `session/investigation.ts` hard-coded one correction cycle in
+  both prose and code. There was no attempt ledger, no attempt limit, no repeated-failure detection and
+  no stop vocabulary, so a second failure had no defined outcome. `TaskVerification.Report.reviewer`
+  existed but nothing produced a review, and no severity above `error|warning|info` could represent a
+  release blocker. Nothing connected a stopped loop or a review finding to the final decision, so
+  `verified` stayed reachable after the loop had given up.
+- **Correction:** `schema/correction.ts` and `schema/review.ts` add the missing contracts;
+  `session/correction.ts` adds stable, credential-free fingerprints, an attempt ledger derived from
+  durable evidence, bounded stop reasons (`attempts_exhausted`, `repeated_failure`, `cancelled`,
+  `authorization_revoked`, `approval_required`, `unsafe_operation`, `root_cause_unknown`) and a
+  completion gate; `session/review.ts` derives graded findings from real checks and scope;
+  `session/task-store.ts` derives the whole chain from the same durable rows, and
+  `session/verification.ts` can only be downgraded by it. Defaults are 3 attempts and 2 identical
+  failures.
+- **Verification:** the new `correction.test.ts`, `review.test.ts` and `build-java.test.ts` suites pass,
+  the nine affected Core suites run 155 pass / 0 fail, and `bun run check` exits 0 across 34 tasks. Not
+  verified in the packaged Electron app or on macOS.
+- **Remaining risk:** the bounded loop is enforced at the engine and store level but is not yet driven
+  by the scheduler, and its state is not yet shown in the To-Do or File Activity panels. Review and
+  correction are therefore real but not yet user-visible end to end.
+
 ### D-R11-11 — delegated subagent sessions listed as top-level conversations (RESOLVED in WP-FIX-09G)
 
 - **Class:** navigation / conversation-scoping defect (user-reported).

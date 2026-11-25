@@ -28,6 +28,8 @@ import type { TaskScheduler } from "./task-scheduler.js"
 import { TaskHistoryReport } from "./task-history.js"
 import { VerificationReport } from "./verification.js"
 import { InvestigationReport } from "./investigation.js"
+import { CorrectionReport } from "./correction.js"
+import { ReviewReport } from "./review.js"
 import { ReplayHistory } from "./replay.js"
 import { ReplayTimeline } from "./replay-timeline.js"
 
@@ -402,7 +404,32 @@ const layer = Layer.effect(
           ),
           Effect.orDie,
         )
-      return VerificationReport.report({ plan: value.plan, tasks: value.tasks, evidence })
+      // The measured report is derived first, then the investigation, the bounded correction state and
+      // the independent review are derived from it, and the final report is gated by all three. The
+      // same durable rows produce the same answer, so a restart cannot upgrade an unverified claim.
+      const measured = VerificationReport.report({ plan: value.plan, tasks: value.tasks, evidence })
+      const investigated = InvestigationReport.detect({
+        sessionID: input.sessionID,
+        plan: value.plan,
+        tasks: value.tasks,
+        evidence,
+        verification: measured,
+      })
+      const attempts = CorrectionReport.attempts({ evidence, investigations: investigated.investigations })
+      const review = ReviewReport.assess({
+        plan: value.plan,
+        verification: measured,
+        attempts,
+        investigations: investigated.investigations,
+      })
+      const correction = CorrectionReport.state({
+        planID: input.planID,
+        verification: measured,
+        attempts,
+        investigations: investigated.investigations,
+        review,
+      })
+      return VerificationReport.report({ plan: value.plan, tasks: value.tasks, evidence, correction, review })
     })
 
     const investigations: Interface["investigations"] = Effect.fn("TaskStore.investigations")(function* (input) {

@@ -5,7 +5,7 @@ import { TaskVerification } from "@openbots/schema/task-verification"
 import type { FSUtil } from "@openbots/util/fs-util"
 import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
-import { detect, type Detection, type Platform, type Stack } from "../build.js"
+import { detect, type Detection, type Platform, type Stack, type Targets } from "../build.js"
 import { SecretScrub } from "../secret-scrub.js"
 import { BuildCollect } from "./collect.js"
 import { BuildExecutable, type Resolution } from "./executable.js"
@@ -301,6 +301,8 @@ export interface VerifyInput {
   readonly timeout: number
   readonly executables?: ReadonlySet<string>
   readonly lookup?: (name: string) => string | undefined
+  /** Narrows the planned lifecycle to named modules or test classes. */
+  readonly targets?: Targets
 }
 
 /**
@@ -339,6 +341,7 @@ export const verify = Effect.fn("BuildExecute.verify")(function* (input: VerifyI
     platform: input.platform,
     complete: collection.complete,
     ...(input.executables === undefined ? {} : { executables: input.executables }),
+    ...(input.targets === undefined ? {} : { targets: input.targets }),
   })
   const resolutions = yield* BuildExecutable.resolveAll({
     plans: detection.plans,

@@ -28,7 +28,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 14 | Selective Revert | P0 | WP-R07 | Yes | `session-revert` suite passes; no production revert E2E | BLOCKED | PARTIAL |
 | 15 | Undo Revert | P0 | WP-R07 | Yes | `session-revert` suite covers undo; no production E2E | BLOCKED | PARTIAL |
 | 16 | File Activity | P0 | Main + PR #174 | Yes | File Activity 5/5 | BLOCKED | VERIFIED (Windows production) |
-| 17 | Secure Extension Runtime | P0 | PR #171 | Yes | EXT-08/EXT-15 open | BLOCKED | BLOCKED |
+| 17 | Secure Extension Runtime | P0 | PR #171; re-measured 2026-11-25 | Yes | Desktop extension suites 150/150 including AppContainer bundle isolation (`runtime/runtime.test.ts`) | BLOCKED | PARTIAL (isolation verified on Windows; renderer/permissions surface unverified) |
 | 18 | Common Services SDK | P0 | PR #171 / WP-R08 | Yes | SDK unit surface only | BLOCKED | PARTIAL |
 | 19 | Extension Permissions | P0 | PR #171 | Yes | Settings boundary screen only | BLOCKED | BLOCKED |
 | 20 | Extension Renderer | P0 | PR #171 | Yes | Installed renderer unsupported | BLOCKED | BLOCKED |
@@ -46,9 +46,9 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 32 | Background Execution | P0 | PR #176 | Yes | Closed-app execution not run | BLOCKED | BLOCKED |
 | 33 | Notifications | P0 | Main | Yes | Not exercised | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
 | 34 | Workflow Automation | P0 | Main | Yes | Not exercised end-to-end | BLOCKED | PARTIAL |
-| 35 | AI Self-Review (OB-70) | P0 | Main | Yes | Dashboard/verification unit only | BLOCKED | PARTIAL |
-| 36 | Build and Test Verification | P0 | Main | Yes | WP-FIX-04: launcher built; `build_verify` ran a real build in the production app (`SANDBOX-E2E-D`) | BLOCKED | PARTIAL (Windows; Java/Spring fixtures not run) |
-| 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged | Yes | Log analysis unit | BLOCKED | PARTIAL |
+| 35 | AI Self-Review (OB-70) | P0 | Main; WP-FIX-09F | Yes | `review.ts` graded findings + completion gate (unit); not surfaced in the panels yet | BLOCKED | PARTIAL |
+| 36 | Build and Test Verification | P0 | Main; WP-FIX-09F | Yes | WP-FIX-04: launcher built; `build_verify` ran a real build in the production app (`SANDBOX-E2E-D`). WP-FIX-09F adds Maven/Gradle module and test targeting plus Spring Boot detection (unit fixtures only; no JDK project built) | BLOCKED | PARTIAL (Windows; Java/Spring fixtures not run) |
+| 37 | Autonomous Error Investigation (OB-74) | P0 | PR #177 merged; WP-FIX-09F | Yes | Log analysis unit; WP-FIX-09F adds stable failure fingerprints, attempt ledger and bounded stop reasons (unit) | BLOCKED | PARTIAL |
 | 38 | Code Intelligence | P0 | PR #178 merged | Yes | Code index/references unit | BLOCKED | PARTIAL |
 | 39 | Java Semantic Analysis | P0 | PR #178 | Yes | JDT LS not exercised | BLOCKED | BLOCKED |
 | 40 | Knowledge Base | P0 | PR #179 merged | Yes | Context orchestrator unit | BLOCKED | PARTIAL |
@@ -60,7 +60,7 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 | 46 | Mermaid | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 47 | Apache ECharts | P0 | Main | Yes | Renderer present; no artifact E2E | BLOCKED | PARTIAL |
 | 48 | Onboarding | P0 | Main | Yes | Not re-run in this pass | BLOCKED | IMPLEMENTED BUT NOT VERIFIED |
-| 49 | Security Sandbox (OB-40) | P0 | Main | Yes | AppContainer launcher missing | BLOCKED | BLOCKED |
+| 49 | Security Sandbox (OB-40) | P0 | Main; re-measured 2026-11-25 | Yes | Launcher present; AppContainer bundle-isolation test passes (Windows). macOS driver unverified | BLOCKED | PARTIAL (Windows only) |
 | 50 | Application Reliability | P0 | Main + PR #176 | Yes | Lifecycle crash/quit only | BLOCKED | PARTIAL |
 | 51 | Performance | P0 | Main | Yes | No benchmark suite run | BLOCKED | NOT MEASURED |
 | 52 | Storage Management | P0 | Main | Yes | Audit measured; cleanup not added | BLOCKED | PARTIAL |

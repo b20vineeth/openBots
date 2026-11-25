@@ -52,6 +52,14 @@ const Input = Schema.Struct({
   timeout: Schema.optionalKey(NonNegativeInt).annotate({
     description: `Per-command timeout in milliseconds. Defaults to ${DEFAULT_TIMEOUT_MS}.`,
   }),
+  modules: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+    description:
+      "Maven module paths or Gradle subprojects to verify. Omitted verifies the whole project; an unsupported name is reported, not run.",
+  }),
+  tests: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+    description:
+      "Maven -Dtest selectors or Gradle --tests filters to run. Omitted runs the project's own test lifecycle.",
+  }),
 })
 
 const Executed = Schema.Struct({
@@ -263,6 +271,14 @@ export const Plugin = {
                 platform: platform(),
                 shell,
                 timeout: input.timeout ?? DEFAULT_TIMEOUT_MS,
+                ...(input.modules === undefined && input.tests === undefined
+                  ? {}
+                  : {
+                      targets: {
+                        ...(input.modules === undefined ? {} : { modules: input.modules }),
+                        ...(input.tests === undefined ? {} : { tests: input.tests }),
+                      },
+                    }),
               })
               const checks = result.checks
               const output: Output = {

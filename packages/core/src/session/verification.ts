@@ -1,9 +1,12 @@
 export * as VerificationReport from "./verification.js"
 
+import type { Correction } from "@openbots/schema/correction"
+import type { Review } from "@openbots/schema/review"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskHistory } from "@openbots/schema/task-history"
 import { TaskResult } from "@openbots/schema/task-result"
 import { TaskVerification } from "@openbots/schema/task-verification"
+import { CorrectionReport } from "./correction.js"
 import { Planner } from "./planner.js"
 import { TaskHistoryReport } from "./task-history.js"
 import type { TaskScheduler } from "./task-scheduler.js"
@@ -20,6 +23,10 @@ export interface Input {
   readonly plan: TaskPlan.Plan
   readonly tasks: readonly TaskScheduler.TaskState[]
   readonly evidence: readonly TaskHistory.Evidence[]
+  /** The bounded correction lifecycle, when a caller derived it. It may only reduce a claim. */
+  readonly correction?: Correction.State
+  /** The independent review, when one ran. A blocking finding prevents a full claim. */
+  readonly review?: Review.Report
 }
 
 /**
@@ -194,7 +201,7 @@ export function report(input: Input): TaskVerification.Report {
   if (!completedAll && !cancelled) reasons.push("Not every task completed.")
   if (failures.length === 0 && missingMandatory.length === 0 && completedAll) reasons.push("Every mandatory check passed.")
 
-  const decision: TaskVerification.Decision = cancelled
+  const measured: TaskVerification.Decision = cancelled
     ? "cancelled"
     : failures.length > 0
       ? "failed"
@@ -203,6 +210,16 @@ export function report(input: Input): TaskVerification.Report {
         : coverage.verified === coverage.total
           ? "verified"
           : "partially_verified"
+
+  // The gate is the one place a finished plan is stopped from claiming more than its evidence says: a
+  // stopped correction loop or a blocking review finding downgrades the decision and states why.
+  const gate = CorrectionReport.completion({
+    verification: measured,
+    ...(input.correction === undefined ? {} : { state: input.correction }),
+    ...(input.review === undefined ? {} : { review: input.review }),
+  })
+  if (gate.decision !== measured) reasons.push(...gate.reasons)
+  const decision = gate.decision
 
   // At most one correction is requested, and a failed requirement is corrected before a merely
   // unproven one, so the report never proposes redoing passing work.

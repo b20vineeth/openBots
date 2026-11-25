@@ -12,7 +12,7 @@ import { Permission } from "../permission.js"
 import { Shell } from "../shell.js"
 import { ShellAuthorize } from "../shell/authorize.js"
 import { ShellResult } from "../shell/result.js"
-import type { Platform } from "../build.js"
+import type { Platform, Targets } from "../build.js"
 import { BuildExecute } from "./execute.js"
 
 /**
@@ -38,6 +38,8 @@ export interface RunInput {
   readonly timeout: number
   readonly executables?: ReadonlySet<string>
   readonly lookup?: (name: string) => string | undefined
+  /** A narrower lifecycle for a change that only touches named modules or test classes. */
+  readonly targets?: Targets
 }
 
 export const run = Effect.fn("BuildRun.run")(function* (input: RunInput) {
@@ -58,6 +60,7 @@ export const run = Effect.fn("BuildRun.run")(function* (input: RunInput) {
       timeout: input.timeout,
       ...(input.executables === undefined ? {} : { executables: input.executables }),
       ...(input.lookup === undefined ? {} : { lookup: input.lookup }),
+      ...(input.targets === undefined ? {} : { targets: input.targets }),
     },
     (prepared) =>
       Effect.gen(function* () {
