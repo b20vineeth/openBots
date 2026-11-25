@@ -262,7 +262,7 @@ export function DialogKnowledgePicker(props: {
 
   const upload = async (file: File) => {
     setError(undefined)
-    if (!uploadKind(file.name)) return setError("Choose a PDF, DOCX, TXT, or Markdown file.")
+    if (!uploadKind(file.name)) return setError("Choose a PDF, DOCX, Excel, CSV, TXT, or Markdown file.")
     if (file.size > MAX_UPLOAD_BYTES) return setError("This file is larger than 8 MB.")
     if (file.size === 0) return setError("This document is empty.")
     setBusy(true)
@@ -397,7 +397,7 @@ export function DialogKnowledgePicker(props: {
               <input
                 ref={fileInput}
                 type="file"
-                accept=".pdf,.docx,.txt,.md,.markdown"
+                accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.markdown"
                 class="hidden"
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0]

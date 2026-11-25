@@ -3955,6 +3955,85 @@
         }
       }
     },
+    "/api/session/{sessionID}/queue": {
+      "post": {
+        "tags": ["session"],
+        "operationId": "session.queue",
+        "parameters": [
+          {
+            "name": "sessionID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Session.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "<No Content>"
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SessionNotFoundError | LocationNotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SessionNotFoundErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LocationNotFoundErrorEncoded"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "Persists a conversation-level queue hold. While held, no queued request dispatches and recovery does not resume the conversation.",
+        "summary": "Hold or release the conversation queue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "held": {
+                    "type": "boolean",
+                    "description": "Hold the conversation queue so no queued request dispatches, or release it. The hold is durable, so it survives a restart, and repeating the current state is a no-op."
+                  }
+                },
+                "required": ["held"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/session/{sessionID}/move": {
       "post": {
         "tags": ["session"],
@@ -4937,7 +5016,7 @@
             }
           }
         },
-        "description": "Stage or move a reversible session boundary and optionally apply its file changes.",
+        "description": "Stage or move a reversible session boundary and optionally apply its file changes. Limit the restore to chosen paths to revert only those files.",
         "summary": "Stage session revert",
         "requestBody": {
           "content": {
@@ -4952,6 +5031,19 @@
                     "anyOf": [
                       {
                         "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "paths": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/RelativePath"
+                        }
                       },
                       {
                         "type": "null"
@@ -5116,6 +5208,111 @@
           }
         },
         "summary": "Commit staged revert"
+      }
+    },
+    "/api/session/{sessionID}/revert/undo": {
+      "post": {
+        "tags": ["session"],
+        "operationId": "session.revert.undo",
+        "parameters": [
+          {
+            "name": "sessionID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Session.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RelativePath"
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SessionNotFoundError | LocationNotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SessionNotFoundErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LocationNotFoundErrorEncoded"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SessionBusyError | ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SessionBusyErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ConflictErrorEncoded"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "UnknownError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Restore the files a committed revert changed. The workspace is compared with the tree the revert produced first; a later edit to any affected file is reported as a conflict and nothing is overwritten.",
+        "summary": "Undo a committed revert"
       }
     },
     "/api/session/{sessionID}/context": {
@@ -12552,7 +12749,7 @@
             }
           }
         },
-        "description": "Change a schedule. The next due time is replanned from now; a paused schedule stays paused.",
+        "description": "Change a schedule, including enabling or disabling it. The next due time is replanned from now; a paused or disabled schedule stays unscheduled.",
         "summary": "Update schedule",
         "requestBody": {
           "content": {
@@ -13538,7 +13735,7 @@
             }
           }
         },
-        "description": "Upload a PDF, DOCX, TXT, or Markdown file as base64. Text is extracted and chunked; a file that cannot be read is stored with a failed index state and a message.",
+        "description": "Upload a PDF, DOCX, Excel, CSV, TXT, or Markdown file as base64. Text is extracted and chunked; a file that cannot be read is stored with a failed index state and a message. Uploading bytes already saved in the same scope is refused.",
         "summary": "Upload document",
         "requestBody": {
           "content": {
@@ -14911,6 +15108,13 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "removeRoots": {
+                    "type": "string",
+                    "enum": ["block", "detach", "reassign"]
+                  },
+                  "reassignTo": {
+                    "$ref": "#/components/schemas/AbsolutePath"
                   },
                   "preferences": {
                     "anyOf": [
@@ -17383,6 +17587,126 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Skill.DeleteInput"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/skill/export": {
+      "post": {
+        "tags": ["skill"],
+        "operationId": "skill.export",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "directory": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false,
+            "style": "deepObject",
+            "explode": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Skill.ExportResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Skill.ExportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ForbiddenError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FileNotFoundError | LocationNotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/FileNotFoundErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LocationNotFoundErrorEncoded"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ConflictError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Copy a discovered skill folder into a user-chosen destination so it can be imported again.",
+        "summary": "Export a skill",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Skill.ExportInput"
               }
             }
           },
@@ -27688,6 +28012,9 @@
           "indexError": {
             "type": "string"
           },
+          "hash": {
+            "type": "string"
+          },
           "time": {
             "type": "object",
             "properties": {
@@ -27709,7 +28036,7 @@
       },
       "Knowledge.FileKind": {
         "type": "string",
-        "enum": ["pdf", "docx", "txt", "markdown"]
+        "enum": ["pdf", "docx", "txt", "markdown", "xlsx", "csv"]
       },
       "Knowledge.ID": {
         "type": "string"
@@ -27753,6 +28080,9 @@
           },
           "projectID": {
             "$ref": "#/components/schemas/ProjectV2.ID"
+          },
+          "sensitivity": {
+            "$ref": "#/components/schemas/Knowledge.Sensitivity"
           }
         },
         "required": ["source", "id", "title", "snippet", "reference", "score"],
@@ -32105,7 +32435,7 @@
       },
       "Schedule.RunStatus": {
         "type": "string",
-        "enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted"]
+        "enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted", "missed"]
       },
       "Schedule.RunTrigger": {
         "type": "string",
@@ -32190,6 +32520,9 @@
           },
           "timezone": {
             "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
           }
         },
         "required": ["id"],
@@ -33563,6 +33896,9 @@
             "items": {
               "$ref": "#/components/schemas/FileDiff.Info"
             }
+          },
+          "result": {
+            "$ref": "#/components/schemas/Snapshot.ID"
           }
         },
         "required": ["messageID"],
@@ -34108,6 +34444,43 @@
           }
         },
         "required": ["path"],
+        "additionalProperties": false
+      },
+      "Skill.ExportInput": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          }
+        },
+        "required": ["path", "destination"],
+        "additionalProperties": false
+      },
+      "Skill.ExportResult": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "files": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "enum": ["Infinity", "-Infinity", "NaN"]
+              }
+            ]
+          }
+        },
+        "required": ["name", "location", "files"],
         "additionalProperties": false
       },
       "Skill.ID": {

@@ -174,7 +174,7 @@ export function KnowledgeScreen() {
     const server = sdk()
     if (!server) return
     const kind = uploadKind(file.name)
-    if (!kind) return setError("Choose a PDF, DOCX, TXT, or Markdown file.")
+    if (!kind) return setError("Choose a PDF, DOCX, Excel, CSV, TXT, or Markdown file.")
     if (file.size > MAX_UPLOAD_BYTES) return setError(`This file is larger than ${formatBytes(MAX_UPLOAD_BYTES)}.`)
     if (file.size === 0) return setError("This document is empty.")
     setBusy("upload")
@@ -286,7 +286,7 @@ export function KnowledgeScreen() {
           <input
             ref={fileInput}
             type="file"
-            accept=".pdf,.docx,.txt,.md,.markdown"
+            accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.markdown"
             class="hidden"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0]
@@ -486,7 +486,7 @@ export function KnowledgeScreen() {
 
         <Show when={state() === "empty"}>
           <div class="p-4 text-xs text-text-weaker">
-            Nothing saved yet. Add a note, or upload a PDF, DOCX, TXT, or Markdown document to make it retrievable.
+            Nothing saved yet. Add a note, or upload a PDF, DOCX, Excel, CSV, TXT, or Markdown document to make it retrievable.
           </div>
         </Show>
 

@@ -112,7 +112,7 @@ export const knowledgeProvider = (knowledge: KnowledgeBase.Interface): Provider 
   name: "Knowledge Base",
   description: "Saved notes, uploaded documents and their indexed passages.",
   providerType: "knowledge-base",
-  contentTypes: ["text", "markdown", "pdf", "docx"],
+  contentTypes: ["text", "markdown", "pdf", "docx", "xlsx", "csv"],
   queryTypes: ["text", "identifier"],
   projectScope: "both",
   authentication: "none",

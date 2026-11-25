@@ -115,7 +115,7 @@ export const documentSummary = (file: KnowledgeFile): string =>
         : "indexing…"
   }`
 
-const SUPPORTED = [".pdf", ".docx", ".txt", ".md", ".markdown"]
+const SUPPORTED = [".pdf", ".docx", ".xlsx", ".csv", ".txt", ".md", ".markdown"]
 
 /** The server re-checks the extension; this only keeps an obviously wrong file out of the request. */
 export const uploadKind = (name: string): string | undefined => {
