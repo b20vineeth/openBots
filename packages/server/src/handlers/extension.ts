@@ -86,7 +86,7 @@ export const ExtensionHandler = HttpApiBuilder.group(Api, "server.extension", (h
               approvalID: id,
               decision: ctx.payload.decision,
               fingerprint: current.fingerprint,
-              target: current.request.target,
+              request: current.request,
             }),
           ))
         if ("reason" in answer) {

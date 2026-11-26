@@ -164,7 +164,10 @@ export function verify(input: Answer & { readonly proof: Proof | undefined; read
     : { reason: "This approval answer does not cover the operation being performed." }
 }
 
-export type Ask = Answer & { readonly target: string }
+export type Ask = Answer & {
+  /** The record the approval is bound to; the surface shows it only if its hash matches. */
+  readonly request: ExtensionApproval.Request
+}
 
 const AnswerBody = Schema.Struct({ signature: Schema.String, signedAt: Schema.Finite })
 const RefusalBody = Schema.Struct({ message: Schema.optional(Schema.String), code: Schema.optional(Schema.String) })

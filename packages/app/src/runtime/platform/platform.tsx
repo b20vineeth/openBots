@@ -1,3 +1,4 @@
+import type { ExtensionApproval } from "@openbots/schema/extension-approval"
 import { createSimpleContext } from "@openbots/ui/context"
 import type { AsyncStorage, SyncStorage } from "@solid-primitives/storage"
 import type { Accessor } from "solid-js"
@@ -131,7 +132,8 @@ type PlatformBase = {
     approvalID: string
     decision: "approve" | "deny"
     fingerprint: string
-    target: string
+    /** The record the approval is bound to; the shell shows it only when its hash matches. */
+    request: ExtensionApproval.Request
   }): Promise<{ signature: string; signedAt: number }>
 
   /** GUI extension bridge to the main-process extension host (desktop only). */

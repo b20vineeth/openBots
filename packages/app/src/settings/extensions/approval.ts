@@ -1,6 +1,7 @@
+import type { ExtensionApproval } from "@openbots/schema/extension-approval"
 import type { Platform } from "@/runtime/platform/platform"
 
-type Approval = { readonly id: string; readonly fingerprint: string; readonly target: string }
+type Approval = { readonly id: string; readonly fingerprint: string; readonly request: ExtensionApproval.Request }
 
 type Proof = { readonly signature: string; readonly signedAt: number }
 
@@ -18,8 +19,8 @@ type Proof = { readonly signature: string; readonly signedAt: number }
 export async function decideExtensionApproval(options: {
   readonly platform: Platform
   readonly approval: Approval
-  readonly decide: (input: { approvalID: string; decision: "approve"; proof?: Proof }) => Promise<unknown>
-  readonly cancel: () => Promise<unknown>
+  readonly decide: (input: { approvalID: string; decision: "approve"; proof?: Proof }) => Promise<object>
+  readonly cancel: () => Promise<object>
 }): Promise<boolean> {
   const confirm = options.platform.confirmExtensionApproval
 
@@ -30,7 +31,7 @@ export async function decideExtensionApproval(options: {
           approvalID: options.approval.id,
           decision: "approve",
           fingerprint: options.approval.fingerprint,
-          target: options.approval.target,
+          request: options.approval.request,
         }).catch((cause: unknown) => {
           if (!dismissed(cause)) throw readable(cause)
 
@@ -43,11 +44,11 @@ export async function decideExtensionApproval(options: {
     return false
   }
 
-  await options.decide({
-    approvalID: options.approval.id,
-    decision: "approve",
-    ...(proof === undefined ? {} : { proof }),
-  })
+  await options.decide(
+    proof === undefined
+      ? { approvalID: options.approval.id, decision: "approve" }
+      : { approvalID: options.approval.id, decision: "approve", proof },
+  )
 
   return true
 }

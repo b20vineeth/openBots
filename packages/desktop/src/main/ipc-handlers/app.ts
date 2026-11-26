@@ -75,7 +75,7 @@ export const appHandlers = AppRpcs.toLayer(
       // and signs it here, in the process the agent cannot reach. The renderer cannot skip it, and the
       // signature covers exactly the record and fingerprint the person was shown. The loopback surface
       // asks the same function for clients that cannot receive this IPC.
-      AppApproveExtension: ({ approvalID, decision, fingerprint, target }, context) =>
+      AppApproveExtension: ({ approvalID, decision, fingerprint, request }, context) =>
         Effect.gen(function* () {
           const contents = sender(handoff, context)
           const win = BrowserWindow.fromWebContents(contents)
@@ -84,8 +84,13 @@ export const appHandlers = AppRpcs.toLayer(
             return yield* Effect.fail({ code: "unavailable" as const, message: "The approving window is no longer available." })
 
           const outcome = yield* Effect.tryPromise({
-            try: () => ExtensionApprovalConfirmation.confirm({ approvalID, decision, fingerprint, target }, win),
-            catch: () => ({ code: "unavailable" as const, message: "This app has no approval authority available." }),
+            try: () => ExtensionApprovalConfirmation.confirm({ approvalID, decision, fingerprint, request }, win),
+            // The confirmation refuses a record it cannot verify, and fails closed when the native
+            // dialog cannot be shown; either way nothing is signed.
+            catch: () => ({
+              code: "unavailable" as const,
+              message: "This app could not confirm the operation being approved, so nothing was signed.",
+            }),
           })
 
           if ("cancelled" in outcome)

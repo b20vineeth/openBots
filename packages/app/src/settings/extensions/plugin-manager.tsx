@@ -1,6 +1,7 @@
 import { For, Show, createMemo, createResource, createSignal, type Component } from "solid-js"
+
 import { Icon } from "@openbots/ui/icon"
-import type { JsonValue, PluginInfo, PluginPreview } from "@openbots/client"
+import type { PluginInfo, PluginPreview } from "@openbots/client"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
@@ -18,6 +19,12 @@ import { decideExtensionApproval } from "./approval"
 import { filterPlugins, type PluginStatusFilter } from "./plugins-overview"
 
 const statusFilters: readonly PluginStatusFilter[] = ["all", "active", "failed"]
+
+const statusLabels: Record<PluginInfo["state"]["status"], string> = {
+  active: "settings.plugins.status.active",
+  disabled: "settings.plugins.status.disabled",
+  failed: "settings.plugins.status.failed",
+}
 
 const statusFilterLabels: Record<PluginStatusFilter, string> = {
   all: "settings.plugins.filter.all",
@@ -38,13 +45,12 @@ function pluginError(plugin: PluginInfo) {
   return plugin.state.status === "failed" ? plugin.state.error : undefined
 }
 
-function pluginSource(plugin: PluginInfo) {
-  if (plugin.source.type === "package")
-    return `${plugin.source.target}${plugin.source.version ? ` · ${plugin.source.version}` : ""}`
+function pluginSource(source: PluginPreview["source"], disabled = false) {
+  if (source.type === "package") return `${source.target}${source.version ? ` · ${source.version}` : ""}`
 
-  if (plugin.source.type === "local") return plugin.source.path
+  if (source.type === "local") return source.path
 
-  return plugin.source.type
+  return disabled ? "local" : source.type
 }
 
 /** The configured target: packages keep their spec; local plugins are configured by folder. */
@@ -95,7 +101,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
   const [plugins, { refetch }] = createResource(
     connected,
     () => sdk.api.plugin.list().then((result) => result.data),
-    { initialValue: [] as PluginInfo[] },
+    { initialValue: [] satisfies PluginInfo[] },
   )
 
   // Built-in registry entries share the plugin registry but are not installed extensions, so the
@@ -144,7 +150,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
 
     const recorded = await decideExtensionApproval({
       platform,
-      approval: { id: view.id, fingerprint: view.fingerprint, target: view.request.target },
+      approval: { id: view.id, fingerprint: view.fingerprint, request: view.request },
       decide: (approval) => sdk.api["server.extension"].approval.decide(approval),
       cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: view.id }),
     })
@@ -195,7 +201,9 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
       const approval = enabled ? await approve({ action: "enable", target }) : undefined
 
       if (enabled && approval === undefined) return
-      await sdk.api.plugin.enabled({ target, enabled, ...(approval === undefined ? {} : { approval }) })
+      await sdk.api.plugin.enabled(
+        approval === undefined ? { target, enabled } : { target, enabled, approval },
+      )
       await refetch()
     } catch (cause) {
       report(cause)
@@ -398,7 +406,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
                                   </Show>
                                 </div>
                                 <span class="text-11-regular text-settings-text-muted break-all">
-                                  {pluginSource(plugin)}
+                                  {pluginSource(plugin.source, disabled())}
                                 </span>
                                 <Show when={pluginError(plugin)}>
                                   {(message) => (
@@ -485,7 +493,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
               setViewing(undefined)
             }}
             title={pluginLabel(plugin())}
-            description={pluginSource(plugin())}
+            description={pluginSource(plugin().source, plugin().state.status === "disabled")}
             footer={
               <>
                 <Show when={(plugin().management ?? defaultManagement).uninstall}>
@@ -515,13 +523,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
               </Show>
               <DetailRow
                 label={language.t("settings.plugins.detail.status")}
-                value={language.t(
-                  plugin().state.status === "active"
-                    ? "settings.plugins.status.active"
-                    : plugin().state.status === "disabled"
-                      ? "settings.plugins.status.disabled"
-                      : "settings.plugins.status.failed",
-                )}
+                value={language.t(statusLabels[plugin().state.status])}
               />
               <DetailRow
                 label={language.t("settings.plugins.detail.features")}
@@ -588,14 +590,12 @@ const PluginConfigureDialog: Component<{ plugin: PluginInfo; onClose: () => void
     setError(undefined)
 
     try {
-      const parsed: unknown = text().trim() ? JSON.parse(text()) : {}
-
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-        throw new Error(language.t("settings.plugins.configure.invalid"))
+      // Malformed JSON is rejected here; the server validates the option shape itself.
+      const options = text().trim() ? JSON.parse(text()) : {}
       const target = pluginTarget(props.plugin)
 
       if (!target) throw new Error(language.t("settings.plugins.configure.unavailable"))
-      await sdk.api.plugin.configure({ target, options: parsed as Record<string, unknown> })
+      await sdk.api.plugin.configure({ target, options })
       showToast({ variant: "success", title: language.t("settings.plugins.configure.success") })
       props.onSaved()
     } catch (cause) {
@@ -719,17 +719,15 @@ const PluginInstallDialog: Component<{
     setError(undefined)
 
     try {
-      const parsed: unknown = options().trim() ? JSON.parse(options()) : undefined
-
-      if (parsed !== undefined && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
-        throw new Error(language.t("settings.plugins.install.optionsInvalid"))
+      // Malformed JSON is rejected here; the server validates the option shape itself.
+      const approvedOptions = options().trim() ? JSON.parse(options()) : undefined
 
       // The review the person just completed is recorded by the backend as its own decision; the
       // install then spends that record once.
       const requested = await sdk.api.plugin.approval({
         action: "install",
         source: source(),
-        options: parsed as { [key: string]: JsonValue } | undefined,
+        options: approvedOptions,
       })
 
       const recorded = await decideExtensionApproval({
@@ -737,7 +735,7 @@ const PluginInstallDialog: Component<{
         approval: {
           id: requested.data.id,
           fingerprint: requested.data.fingerprint,
-          target: requested.data.request.target,
+          request: requested.data.request,
         },
         decide: (approval) => sdk.api["server.extension"].approval.decide(approval),
         cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id }),
@@ -747,7 +745,7 @@ const PluginInstallDialog: Component<{
       await sdk.api.plugin.install({
         source: source(),
         approval: requested.data.id,
-        options: parsed as { [key: string]: JsonValue } | undefined,
+        options: approvedOptions,
       })
       showToast({ variant: "success", title: language.t("settings.plugins.install.success") })
       props.onInstalled(requested.data.request.target)
@@ -899,7 +897,7 @@ const PluginInstallDialog: Component<{
                   <DetailRow label={language.t("settings.plugins.detail.publisher")} value={publisher()} />
                 )}
               </Show>
-              <DetailRow label={language.t("settings.plugins.detail.source")} value={pluginSource({ ...plugin(), state: { status: "active" }, features: { server: true } } as PluginInfo)} />
+              <DetailRow label={language.t("settings.plugins.detail.source")} value={pluginSource(plugin().source)} />
               <DetailRow
                 label={language.t("settings.plugins.detail.permissions")}
                 value={plugin().permissions
