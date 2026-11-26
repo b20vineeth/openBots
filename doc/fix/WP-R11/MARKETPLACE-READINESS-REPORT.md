@@ -345,3 +345,22 @@ the existing signed flow authorizes the next activation. Nothing is deleted, and
 isolated desktop-managed backend were not executed here (no artifact for this revision, `pwsh` and `rg` absent).
 Rows 2.14, 2.15 and the package half of 2.10 stay open, so the catalog remains read-only and
 `trust: "schema-only"`.
+
+## 0e. Update — MP-WP05 (external execution fails closed)
+
+Details: `MP-WP05-REPORT.md` and `doc/design/marketplace-catalog/PLUGIN-RUNTIME-ISOLATION.md`.
+
+**What changed.** `SandboxDriver.Probe` now reports `streaming`, `SandboxGateway.plugin(probe)` is the
+single admission point for a plugin process, and `PluginSupervisor` classifies each generation (trusted
+built-in/SDK, authorized external, unapproved) and refuses an external plugin before `PluginModule.load`
+when it has no approval record or no driver can host its process.
+
+**Why it refuses.** Both shipped drivers report `streaming: false` — the AppContainer launcher runs one
+request and exits, and the macOS VM helper does not host a bidirectional process. On this host the
+launcher is not verified at all (`FilesystemIsolation.probe()`: `driver: "none"`). A separate process
+without confinement is not treated as isolation, so there is no weaker fallback.
+
+**Consequence for the product.** Third-party plugins cannot run anywhere in this build. The inventory
+lists each one as `failed` with the exact reason; nothing is deleted. The isolated runtime, capability
+broker, runtime permissions/revocation, resource limits, runtime audit and package trust remain open, so
+rows 2.14, 2.15 and the package half of 2.10 stay open and the catalog remains `trust: "schema-only"`.

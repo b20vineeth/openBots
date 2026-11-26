@@ -102,3 +102,9 @@ Process isolation and package trust remain MP-WP05, so rows 17–20 are not prom
 
 Rows marked PARTIAL or IMPLEMENTED BUT NOT VERIFIED are not release evidence; they require the named production
 flow before they can be promoted.
+
+**MP-WP05 note (2026-11-26).** Rows 17-20 are unchanged and **not promoted**. External plugins no longer
+execute at all: activation refuses an authorized plugin when no verified driver can host its process
+(`SandboxGateway.plugin`, `PluginSupervisor`), because every shipped driver reports `streaming: false`.
+That is a fail-closed refusal, not isolation; the runtime, capability broker and resource limits remain
+open (`doc/fix/WP-R11/MP-WP05-REPORT.md`).
