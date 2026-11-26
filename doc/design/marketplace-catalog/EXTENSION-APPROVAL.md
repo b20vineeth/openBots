@@ -162,12 +162,14 @@ is trimmed to the newest 2,000 rows. No secret, command line, or option value is
    dialog a person would see, which process isolation (MP-WP05) is where to address.
 2. **No package trust.** Digests are recorded but not verified against a release archive, and no
    publisher signature is checked. The catalog remains `trust: "schema-only"`.
-3. **No process isolation — fail-closed in MP-WP05.** Plugins still have no isolated host: every
-   shipped confinement driver reports `streaming: false`, so `SandboxGateway.plugin` denies a
-   long-running plugin process and activation refuses an authorized plugin before importing it. No
-   external plugin runs anywhere in this build; the runtime itself is still missing
-   (`doc/design/marketplace-catalog/PLUGIN-RUNTIME-ISOLATION.md`), so a third-party Marketplace plugin
-   must stay uninstallable until the driver, broker and package trust land.
+3. **No isolated worker — fail-closed through MP-WP05A.** The Windows driver now verifies a real
+   streaming relay (MP-WP05A), so the platform *can* host a long-running confined process; what is
+   still missing is the isolated worker and the capability broker that would run a plugin in it
+   (`doc/design/marketplace-catalog/PLUGIN-RUNTIME-ISOLATION.md`). Activation therefore refuses an
+   authorized plugin before importing it, with the isolated-worker reason rather than the
+   confinement one. No external plugin runs anywhere in this build, and a streaming-capable driver is
+   explicitly **not** permission to import third-party code into the server process. A third-party
+   Marketplace plugin must stay uninstallable until the worker, broker and package trust land.
 4. **Legacy local plugins — refused by MP-WP04D, and unhostable in MP-WP05.** Activation now consults
    `ExtensionApproval.approved()` (every `kind = 'plugin'` record in status `consumed`) before
    `PluginModule.load` imports a module. A plugin added by hand to a configuration document, or dropped
@@ -175,9 +177,10 @@ is trimmed to the newest 2,000 rows. No secret, command line, or option value is
    reported as `failed` with an actionable message and enabling it through the existing signed flow is
    the migration path. Built-ins, SDK and instance plugins carry no source and are unaffected. Residual:
    the record is target-scoped, so editing an already-approved folder does not require a new approval;
-   content- and signature-bound activation belongs with MP-WP05's package trust work. MP-WP05
-   additionally refuses the activation because no driver can host the process, so an approved legacy
-   plugin is reported as `failed` with the runtime reason rather than started in-process.
+   content- and signature-bound activation belongs with MP-WP05's package trust work. MP-WP05A
+   additionally refuses the activation because no isolated worker can host the process, so an approved
+   legacy plugin is reported as `failed` with the runtime reason rather than started in-process — even
+   on a host whose driver has verified streaming support.
 
 ## MP-WP05 dependencies
 

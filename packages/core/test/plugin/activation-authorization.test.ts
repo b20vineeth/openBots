@@ -121,20 +121,29 @@ describe("plugin activation authorization", () => {
     }),
   )
 
-  it.live("runs the same plugin once its source is authorized", () =>
+  // MP-WP05A regression: a driver that reports streaming support only says it can host a confined
+  // worker. It must never turn an authorized plugin into code imported into this process, because
+  // this process holds the owner's credentials, provider keys and approval surface.
+  it.live("a streaming-capable driver alone does not import an external plugin", () =>
     Effect.gen(function* () {
       const directory = yield* tmpdirScoped()
       const file = path.join(directory.path, ".openbots/plugins/greeter.ts")
       const marker = path.join(directory.path, "ran.txt")
       yield* Effect.promise(() => Bun.write(file, plugin(marker)))
       authorized.add(`local:${file}`)
+      isolation.streaming = true
 
-      const entries = yield* inventory(directory.path)
+      const state = blocked(yield* inventory(directory.path))?.state
 
       authorized.delete(`local:${file}`)
 
-      expect(blocked(entries)?.state).toEqual({ status: "active" })
-      expect(yield* ran(marker)).toBe(true)
+      expect(isolation.streaming).toBe(true)
+      expect(state?.status).toBe("failed")
+      if (state?.status !== "failed") return
+      expect(state.error).toContain("isolated plugin worker")
+      expect(state.error).not.toContain("authorization record")
+      // No module-scope code ran: the refusal happens before the import.
+      expect(yield* ran(marker)).toBe(false)
     }),
   )
 
@@ -202,20 +211,26 @@ describe("plugin activation authorization", () => {
     }),
   )
 
-  it.live("runs a configured package once its target is authorized", () =>
+  it.live("refuses an authorized package for the same reason", () =>
     Effect.gen(function* () {
       const directory = yield* tmpdirScoped()
       const root = path.join(directory.path, "external/greeter")
+      const marker = path.join(directory.path, "ran.txt")
       yield* Effect.promise(async () => {
-        await Bun.write(path.join(root, "index.ts"), plugin(path.join(directory.path, "ran.txt")))
+        await Bun.write(path.join(root, "index.ts"), plugin(marker))
         await Bun.write(path.join(directory.path, ".openbots/openbots.json"), JSON.stringify({ plugins: [root] }))
       })
       authorized.add(`local:${root}`)
 
-      const entries = yield* inventory(directory.path)
+      const state = blocked(yield* inventory(directory.path))?.state
 
-      expect(blocked(entries)?.state).toEqual({ status: "active" })
       authorized.delete(`local:${root}`)
+
+      // Approval covers a folder exactly as it covers a file, and the runtime refusal is the same.
+      expect(state?.status).toBe("failed")
+      if (state?.status !== "failed") return
+      expect(state.error).toContain("isolated plugin worker")
+      expect(yield* ran(marker)).toBe(false)
     }),
   )
 })

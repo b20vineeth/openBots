@@ -103,6 +103,13 @@ Process isolation and package trust remain MP-WP05, so rows 17–20 are not prom
 Rows marked PARTIAL or IMPLEMENTED BUT NOT VERIFIED are not release evidence; they require the named production
 flow before they can be promoted.
 
+**MP-WP05A note (2026-11-26).** Rows 17-20 are unchanged and **not promoted**. The process foundation
+landed and is verified on Windows: the AppContainer launcher builds, verifies (`enforced: true`) and now
+hosts a long-running confined worker over a relay (`test/sandbox-stream.test.ts`, `test/sandbox-channel.test.ts`).
+What did not land is the isolated plugin worker and capability broker (MP-WP05B), so activation refuses
+every external plugin with the isolated-worker reason. Row 49 keeps its PARTIAL status: Windows streaming
+is verified, macOS is **NOT TESTED**.
+
 **MP-WP05 note (2026-11-26).** Rows 17-20 are unchanged and **not promoted**. External plugins no longer
 execute at all: activation refuses an authorized plugin when no verified driver can host its process
 (`SandboxGateway.plugin`, `PluginSupervisor`), because every shipped driver reports `streaming: false`.

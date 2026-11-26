@@ -2,6 +2,10 @@
 //
 // Reads one JSON job specification from stdin, launches the child inside an AppContainer
 // with explicit ACL grants and a Job Object, and writes one JSON result to stdout.
+//
+// It also hosts long-running workers (--stream, protocol 3): the same confinement, plus a framed
+// relay that keeps the child alive with its stdin, stdout and stderr connected across the
+// AppContainer boundary. See the streaming section below for the frame contract.
 // Compiles with the in-box .NET Framework compiler (C# 5):
 //   csc.exe /nologo /optimize+ /target:exe -platform:x64 -r:System.Web.Extensions.dll launcher.cs
 //
@@ -155,6 +159,19 @@ public static class Launch
     const uint JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x0100;
     const uint JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x0008;
     const int MAX_REQUEST_BYTES = 1024 * 1024;
+    const uint PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002;
+    const int MAX_FRAME_BYTES = 256 * 1024;
+    const int MAX_FRAME_PAYLOAD = 96 * 1024;
+    const int PIPE_BUFFER_BYTES = 64 * 1024;
+    const int MAX_INPUT_FRAMES = 32;
+    const int MAX_INPUT_BYTES = 3 * 1024 * 1024;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool CreatePipe(out IntPtr read, out IntPtr write, IntPtr attributes, uint size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool ReadFile(IntPtr handle, byte[] buffer, uint count, out uint read, IntPtr overlapped);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool WriteFile(IntPtr handle, byte[] buffer, uint count, out uint written, IntPtr overlapped);
 
     sealed class Failure : Exception
     {
@@ -171,6 +188,7 @@ public static class Launch
         // own cleanup could run, so the ACEs it added and the profile it created are removed here for
         // exactly the execution and paths it names. Nothing is created and nothing else is touched.
         if (args.Length == 1 && string.Equals(args[0], "--cleanup", StringComparison.OrdinalIgnoreCase)) return Cleanup();
+        if (args.Length == 1 && string.Equals(args[0], "--stream", StringComparison.OrdinalIgnoreCase)) return StreamMain();
         try
         {
             Trace("read-request");
@@ -270,6 +288,13 @@ public static class Launch
         }
         if (buffer.Length == 0) throw new Failure("REQUEST_EMPTY", "No job specification was provided on stdin.");
         var text = Encoding.UTF8.GetString(buffer.ToArray());
+        return ParseRequest(text);
+    }
+
+    // One JSON object bounded by MAX_REQUEST_BYTES. Shared by the one-shot body (the whole of stdin)
+    // and the streaming body (the first newline-terminated line), so both reject the same inputs.
+    static Dictionary<string, object> ParseRequest(string text)
+    {
         object parsed;
         try { parsed = new JavaScriptSerializer { MaxJsonLength = MAX_REQUEST_BYTES }.DeserializeObject(text); }
         catch (Exception) { throw new Failure("REQUEST_INVALID_JSON", "The job specification is not valid JSON."); }
@@ -402,6 +427,474 @@ public static class Launch
         if (correlationId != null) response["correlationId"] = correlationId;
         if (outputFile != null) response["outputFile"] = outputFile;
         return response;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Streaming mode (protocol 3, `--stream`)
+    //
+    // The one-shot path above starts a command and reports one result. A plugin, an MCP stdio server
+    // or any other long-running worker needs the opposite shape: it stays alive, keeps its stdin and
+    // hands its output back as it happens. This mode keeps the same confinement - AppContainer token,
+    // explicit ACL grants, Job Object, scrubbed environment - and adds a framed relay:
+    //
+    //   host  --(one JSON line)------->  launcher          job specification
+    //   host  --({"type":"in"})------>  launcher  -->  child stdin
+    //   host  --({"type":"eof"})----->  launcher  -->  child stdin EOF
+    //   host  --({"type":"cancel"})-->  launcher          terminate the job tree
+    //   host  --({"type":"ping"})---->  launcher  <--  {"type":"pong"}
+    //   host  <--({"type":"ready"})--  launcher          after the child is resumed
+    //   host  <--({"type":"out"})----  launcher  <--  child stdout / stderr
+    //   host  <--({"type":"exit"})---  launcher          exit status and accounting
+    //
+    // The relay never interprets the payload and never starts a command that was not in the job
+    // specification. Every frame is one bounded JSON line; the child receives exactly three inherited
+    // pipes; a host that disconnects terminates the job instead of leaving a worker behind.
+    // ---------------------------------------------------------------------------------------------
+
+    static Stream frameOutput;
+
+    static int StreamMain()
+    {
+        var started = DateTime.UtcNow;
+        startedAt = started;
+        tracePath = Environment.GetEnvironmentVariable("OB40_TRACE");
+        frameOutput = Console.OpenStandardOutput();
+        // Buffered, so a byte-wise line read costs one syscall per buffer rather than per byte, and
+        // never consumes past a delimiter.
+        var input = new BufferedStream(Console.OpenStandardInput(), 64 * 1024);
+        try
+        {
+            var line = ReadFrameLine(input);
+            if (line == null) throw new Failure("REQUEST_EMPTY", "No job specification was provided on stdin.");
+            var request = ParseRequest(line);
+            if (ReadInt(request, "protocolVersion", 0) != 3)
+                throw new Failure("PROTOCOL_VERSION_UNSUPPORTED", "The streaming launcher only accepts protocol version 3.");
+            protocolVersion = 3;
+            return Relay(request, input, started);
+        }
+        catch (Failure failure)
+        {
+            AppContainer.Cleanup();
+            TryWriteFrame(ErrorPayload(failure.Code, failure.Message));
+            return 3;
+        }
+        catch (Exception error)
+        {
+            AppContainer.Cleanup();
+            TryWriteFrame(ErrorPayload("LAUNCHER_INTERNAL", error.GetType().Name));
+            return 4;
+        }
+    }
+
+    static Dictionary<string, object> ErrorPayload(string code, string message)
+    {
+        var payload = new Dictionary<string, object>
+        {
+            { "protocolVersion", protocolVersion },
+            { "type", "error" },
+            { "status", "error" },
+            { "error", new Dictionary<string, object> { { "code", code }, { "message", message } } }
+        };
+        if (currentExecutionId != null) payload["executionId"] = currentExecutionId;
+        return payload;
+    }
+
+    // A host that has already gone away must not turn teardown into a second failure.
+    static void TryWriteFrame(Dictionary<string, object> payload)
+    {
+        try { WriteFrame(payload); } catch (Exception) { }
+    }
+
+    static void WriteFrame(Dictionary<string, object> payload)
+    {
+        var bytes = Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(payload) + "\n");
+        lock (frameOutput)
+        {
+            frameOutput.Write(bytes, 0, bytes.Length);
+            frameOutput.Flush();
+        }
+    }
+
+    // Newline-delimited framing over the buffered control stream. A read stops at the delimiter, so
+    // the payload lines that follow a request are still intact for the relay loop, and a line larger
+    // than the frame bound is refused instead of buffered.
+    static string ReadFrameLine(Stream input)
+    {
+        var buffer = new MemoryStream();
+        while (true)
+        {
+            var value = input.ReadByte();
+            if (value < 0) return null;
+            if (value == '\n') break;
+            buffer.WriteByte((byte)value);
+            if (buffer.Length > MAX_FRAME_BYTES) throw new Failure("FRAME_TOO_LARGE", "A relay frame exceeds the maximum frame size.");
+        }
+        return Encoding.UTF8.GetString(buffer.ToArray()).Trim();
+    }
+
+    static Dictionary<string, object> ParseFrame(string text)
+    {
+        object parsed;
+        try { parsed = new JavaScriptSerializer { MaxJsonLength = MAX_FRAME_BYTES }.DeserializeObject(text); }
+        catch (Exception) { throw new Failure("FRAME_INVALID_JSON", "A relay frame is not valid JSON."); }
+        var frame = parsed as Dictionary<string, object>;
+        if (frame == null) throw new Failure("FRAME_INVALID_JSON", "A relay frame must be a JSON object.");
+        return frame;
+    }
+
+    static byte[] ReadFrameData(Dictionary<string, object> frame)
+    {
+        var text = ReadString(frame, "data", null);
+        if (text == null) throw new Failure("FRAME_MISSING_DATA", "A relay input frame must carry data.");
+        if (text.Length > MAX_FRAME_PAYLOAD * 2) throw new Failure("FRAME_TOO_LARGE", "A relay input frame exceeds the maximum payload.");
+        byte[] data;
+        try { data = Convert.FromBase64String(text); }
+        catch (FormatException) { throw new Failure("FRAME_INVALID_DATA", "A relay input frame is not valid base64."); }
+        if (data.Length > MAX_FRAME_PAYLOAD) throw new Failure("FRAME_TOO_LARGE", "A relay input frame exceeds the maximum payload.");
+        return data;
+    }
+
+    sealed class RelayState
+    {
+        public IntPtr Job;
+        public PROCESS_INFORMATION Process;
+        public IntPtr ChildInput;
+        public IntPtr ChildOutput;
+        public IntPtr ChildError;
+        public volatile bool Cancelled;
+        public volatile bool HostGone;
+        public volatile bool Overflow;
+        public volatile string Reason;
+        public readonly InputQueue Queue = new InputQueue();
+        readonly object closeGate = new object();
+
+        public void CloseInput()
+        {
+            lock (closeGate)
+            {
+                if (ChildInput != IntPtr.Zero) { CloseHandle(ChildInput); ChildInput = IntPtr.Zero; }
+            }
+        }
+
+        public void CloseHandles()
+        {
+            lock (closeGate)
+            {
+                if (ChildInput != IntPtr.Zero) { CloseHandle(ChildInput); ChildInput = IntPtr.Zero; }
+                if (ChildOutput != IntPtr.Zero) { CloseHandle(ChildOutput); ChildOutput = IntPtr.Zero; }
+                if (ChildError != IntPtr.Zero) { CloseHandle(ChildError); ChildError = IntPtr.Zero; }
+            }
+        }
+    }
+
+    // The child's stdin is written by its own thread from a bounded queue: a worker that stops reading
+    // must not block the control channel, and a host that writes without bound is refused instead of
+    // growing the launcher's memory.
+    sealed class InputQueue
+    {
+        readonly Queue<byte[]> items = new Queue<byte[]>();
+        readonly object gate = new object();
+        int bytes;
+        bool finished;
+
+        public bool Push(byte[] data)
+        {
+            lock (gate)
+            {
+                if (finished) return false;
+                if (items.Count >= MAX_INPUT_FRAMES || bytes + data.Length > MAX_INPUT_BYTES) return false;
+                items.Enqueue(data);
+                bytes += data.Length;
+                Monitor.PulseAll(gate);
+                return true;
+            }
+        }
+
+        public void Finish()
+        {
+            lock (gate) { finished = true; Monitor.PulseAll(gate); }
+        }
+
+        public bool Take(out byte[] data)
+        {
+            lock (gate)
+            {
+                while (items.Count == 0 && !finished) Monitor.Wait(gate, 100);
+                if (items.Count == 0) { data = null; return false; }
+                data = items.Dequeue();
+                bytes -= data.Length;
+                return true;
+            }
+        }
+    }
+
+    static int Relay(Dictionary<string, object> request, Stream input, DateTime started)
+    {
+        var executionId = ReadIdentifier(request, "executionId");
+        currentExecutionId = executionId;
+        var projectId = ReadIdentifier(request, "projectId");
+        var executable = ReadAbsolutePath(request, "executable");
+        var workingDirectory = ReadAbsolutePath(request, "workingDirectory");
+        var tempDirectory = ReadAbsolutePath(request, "tempDirectory");
+        if (!Directory.Exists(workingDirectory)) throw new Failure("WORKING_DIRECTORY_MISSING", "The working directory does not exist.");
+        if (!Directory.Exists(tempDirectory)) throw new Failure("TEMP_MISSING", "The temporary directory does not exist.");
+        var timeoutMs = ReadInt(request, "timeoutMs", 0);
+        if (timeoutMs < 0 || timeoutMs > 24L * 60 * 60 * 1000) throw new Failure("INVALID_TIMEOUT", "The timeout must be zero or up to 24 hours.");
+        if (ReadString(request, "isolationLevel", "required") != "required")
+            throw new Failure("INVALID_ISOLATION", "Only 'required' isolation is accepted; the launcher never runs a child unconfined.");
+        // A streaming session returns its output on the relay. A request that also names a sink is
+        // refused rather than silently writing the worker's output somewhere the host never reads.
+        if (request.ContainsKey("outputFile") || request.ContainsKey("outputRoot"))
+            throw new Failure("OUTPUT_UNSUPPORTED", "A streaming session returns output on the relay and cannot redirect it to a file.");
+
+        var arguments = ReadStringArray(request, "arguments");
+        var roots = ReadRoots(request);
+        if (roots.Count == 0) throw new Failure("INVALID_ROOTS", "At least one filesystem root is required.");
+        var pathDirectories = ReadOptionalAbsolutePaths(request, "pathDirectories");
+        var environment = ReadEnvironment(request);
+        foreach (var entry in ReadCredentials(request))
+        {
+            if (environment.ContainsKey(entry.Key)) throw new Failure("DUPLICATE_ENVIRONMENT", "A credential cannot replace an environment variable.");
+            environment[entry.Key] = entry.Value;
+        }
+        var budget = ReadBudget(request);
+        var cancelFile = ReadOptionalAbsolutePath(request, "cancelFile");
+        if (cancelFile != null && File.Exists(cancelFile)) throw new Failure("STALE_CANCEL_FILE", "The cancel file already exists.");
+
+        AppContainer.Sweep(AppContainer.OrphanGraceHours);
+        var profile = AppContainer.EnsureProfile(projectId, executionId);
+        AppContainer.Track(profile);
+        AppContainer.Grant(roots, roots[0].Path, tempDirectory, executable, pathDirectories, profile.Sid);
+        ApplyEnvironment(environment, tempDirectory, pathDirectories);
+
+        var relay = new RelayState();
+        IntPtr stdinRead, stdinWrite, stdoutRead, stdoutWrite, stderrRead, stderrWrite;
+        CreatePipeOrFail(out stdinRead, out stdinWrite);
+        CreatePipeOrFail(out stdoutRead, out stdoutWrite);
+        CreatePipeOrFail(out stderrRead, out stderrWrite);
+        // The child receives three inheritable handles and nothing else: every launcher-side end is
+        // explicitly non-inheritable, and the process attributes name exactly these three.
+        SetInheritable(stdinRead, true);
+        SetInheritable(stdinWrite, false);
+        SetInheritable(stdoutRead, false);
+        SetInheritable(stdoutWrite, true);
+        SetInheritable(stderrRead, false);
+        SetInheritable(stderrWrite, true);
+        relay.ChildInput = stdinWrite;
+        relay.ChildOutput = stdoutRead;
+        relay.ChildError = stderrRead;
+        relay.Job = Job.Create(budget);
+        try
+        {
+            relay.Process = AppContainer.StartInContainerStreaming(profile, executable, arguments, workingDirectory, stdinRead, stdoutWrite, stderrWrite);
+            Job.Assign(relay.Job, relay.Process.hProcess);
+            // The child owns its copies now; the launcher keeps only the relay ends.
+            CloseHandle(stdinRead);
+            CloseHandle(stdoutWrite);
+            CloseHandle(stderrWrite);
+            stdinRead = stdoutWrite = stderrWrite = IntPtr.Zero;
+
+            var stdoutPump = new Thread(delegate() { Pump(relay.ChildOutput, "stdout"); });
+            var stderrPump = new Thread(delegate() { Pump(relay.ChildError, "stderr"); });
+            var stdinPump = new Thread(delegate() { InputLoop(relay); });
+            var control = new Thread(delegate() { ControlLoop(relay, input); });
+            stdoutPump.IsBackground = true;
+            stderrPump.IsBackground = true;
+            stdinPump.IsBackground = true;
+            control.IsBackground = true;
+            stdoutPump.Start();
+            stderrPump.Start();
+            stdinPump.Start();
+            control.Start();
+            ResumeThread(relay.Process.hThread);
+            Trace("stream-resumed");
+
+            WriteFrame(new Dictionary<string, object>
+            {
+                { "protocolVersion", 3 },
+                { "type", "ready" },
+                { "status", "ready" },
+                { "executionId", executionId },
+                { "projectId", projectId },
+                { "driver", "windows-appcontainer" },
+                { "confinementVerified", true },
+                { "streaming", true },
+                { "pid", (int)relay.Process.dwProcessId }
+            });
+
+            var watch = Stopwatch.StartNew();
+            var reason = "";
+            while (true)
+            {
+                if (WaitForSingleObject(relay.Process.hProcess, 50) != WAIT_TIMEOUT) break;
+                if (relay.Cancelled) { reason = relay.Reason ?? "CANCELLED"; break; }
+                if (relay.Overflow) { reason = "INPUT_OVERFLOW"; break; }
+                if (timeoutMs > 0 && watch.ElapsedMilliseconds >= timeoutMs) { reason = "TIMEOUT"; break; }
+                if (cancelFile != null && File.Exists(cancelFile)) { reason = "CANCELLED_BY_FILE"; break; }
+            }
+            var timedOut = reason == "TIMEOUT";
+            var overflow = reason == "INPUT_OVERFLOW";
+            var status = timedOut ? "timeout" : overflow ? "overflow" : relay.HostGone ? "disconnected" : reason.Length == 0 ? "ok" : "cancelled";
+            Trace("stream-settled " + status + " " + reason);
+            if (status != "ok") TerminateJobObject(relay.Job, timedOut ? 124u : 125u);
+
+            uint exitCode;
+            GetExitCodeProcess(relay.Process.hProcess, out exitCode);
+            var accounting = Job.Accounting(relay.Job);
+            // Closing the job terminates every remaining descendant: a worker that started a child of
+            // its own cannot outlive the session that owned it.
+            TerminateJobObject(relay.Job, exitCode);
+            relay.Queue.Finish();
+            relay.CloseInput();
+            stdoutPump.Join(5000);
+            stderrPump.Join(5000);
+            if (cancelFile != null) { try { File.Delete(cancelFile); } catch (Exception) { } }
+            AppContainer.Cleanup();
+            Trace("stream-cleaned");
+
+            TryWriteFrame(new Dictionary<string, object>
+            {
+                { "protocolVersion", 3 },
+                { "type", "exit" },
+                { "status", status },
+                { "executionId", executionId },
+                { "driver", "windows-appcontainer" },
+                { "confinementVerified", true },
+                { "exitCode", (int)exitCode },
+                { "totalProcesses", accounting.TotalProcesses },
+                { "activeProcesses", accounting.ActiveProcesses },
+                { "terminatedProcesses", accounting.TotalTerminatedProcesses },
+                { "peakMemoryBytes", (long)accounting.PeakMemoryBytes },
+                { "durationMs", (int)watch.ElapsedMilliseconds },
+                { "reason", reason }
+            });
+            return 0;
+        }
+        finally
+        {
+            // Every exit path removes the ACEs before the profile, so no session outlives its grants,
+            // and every handle this execution opened is closed here.
+            relay.CloseHandles();
+            if (relay.Job != IntPtr.Zero) { CloseHandle(relay.Job); relay.Job = IntPtr.Zero; }
+            if (relay.Process.hProcess != IntPtr.Zero) { CloseHandle(relay.Process.hProcess); relay.Process.hProcess = IntPtr.Zero; }
+            if (relay.Process.hThread != IntPtr.Zero) { CloseHandle(relay.Process.hThread); relay.Process.hThread = IntPtr.Zero; }
+            if (stdinRead != IntPtr.Zero) CloseHandle(stdinRead);
+            if (stdoutWrite != IntPtr.Zero) CloseHandle(stdoutWrite);
+            if (stderrWrite != IntPtr.Zero) CloseHandle(stderrWrite);
+            AppContainer.Cleanup();
+        }
+    }
+
+    static void ControlLoop(RelayState relay, Stream input)
+    {
+        while (true)
+        {
+            string line;
+            try { line = ReadFrameLine(input); }
+            catch (Failure) { relay.Reason = "FRAME_TOO_LARGE"; relay.Cancelled = true; return; }
+            if (line == null)
+            {
+                // The host closed the control channel without cancelling: it is gone, so the worker
+                // must not outlive it.
+                relay.HostGone = true;
+                relay.Reason = "HOST_DISCONNECTED";
+                relay.Cancelled = true;
+                return;
+            }
+            if (line.Length == 0) continue;
+            try
+            {
+                var frame = ParseFrame(line);
+                var type = ReadString(frame, "type", "");
+                if (type == "in")
+                {
+                    var data = ReadFrameData(frame);
+                    if (!relay.Queue.Push(data)) { relay.Reason = "INPUT_OVERFLOW"; relay.Overflow = true; return; }
+                    continue;
+                }
+                if (type == "eof") { relay.Queue.Finish(); continue; }
+                if (type == "cancel")
+                {
+                    relay.Reason = ReadString(frame, "reason", "CANCELLED_BY_HOST");
+                    relay.Cancelled = true;
+                    return;
+                }
+                if (type == "ping")
+                {
+                    TryWriteFrame(new Dictionary<string, object> { { "protocolVersion", 3 }, { "type", "pong" } });
+                    continue;
+                }
+                // An unknown frame could be a newer host asking for something this launcher does not
+                // implement. Refusing the session is the closed direction.
+                relay.Reason = "FRAME_TYPE_UNSUPPORTED";
+                relay.Cancelled = true;
+                return;
+            }
+            catch (Failure failure)
+            {
+                relay.Reason = failure.Code;
+                relay.Cancelled = true;
+                return;
+            }
+        }
+    }
+
+    static void InputLoop(RelayState relay)
+    {
+        byte[] data;
+        while (relay.Queue.Take(out data))
+        {
+            if (relay.Cancelled) break;
+            if (!WriteAll(relay.ChildInput, data)) { relay.Reason = "CHILD_INPUT_FAILED"; relay.Cancelled = true; break; }
+        }
+        relay.CloseInput();
+    }
+
+    static void Pump(IntPtr handle, string channel)
+    {
+        var buffer = new byte[16 * 1024];
+        while (true)
+        {
+            uint read;
+            if (!ReadFile(handle, buffer, (uint)buffer.Length, out read, IntPtr.Zero) || read == 0) return;
+            var payload = new byte[read];
+            Array.Copy(buffer, payload, (int)read);
+            TryWriteFrame(new Dictionary<string, object>
+            {
+                { "protocolVersion", 3 },
+                { "type", "out" },
+                { "channel", channel },
+                { "data", Convert.ToBase64String(payload) }
+            });
+        }
+    }
+
+    static bool WriteAll(IntPtr handle, byte[] data)
+    {
+        if (handle == IntPtr.Zero) return false;
+        var offset = 0;
+        while (offset < data.Length)
+        {
+            var length = Math.Min(16 * 1024, data.Length - offset);
+            var slice = new byte[length];
+            Array.Copy(data, offset, slice, 0, length);
+            uint written;
+            if (!WriteFile(handle, slice, (uint)length, out written, IntPtr.Zero) || written == 0) return false;
+            offset += (int)written;
+        }
+        return true;
+    }
+
+    static void CreatePipeOrFail(out IntPtr read, out IntPtr write)
+    {
+        if (!CreatePipe(out read, out write, IntPtr.Zero, PIPE_BUFFER_BYTES))
+            throw new Failure("PIPE_CREATE_FAILED", "A relay pipe could not be created.");
+    }
+
+    static void SetInheritable(IntPtr handle, bool inheritable)
+    {
+        if (!SetHandleInformation(handle, HANDLE_FLAG_INHERIT, inheritable ? HANDLE_FLAG_INHERIT : 0))
+            throw new Failure("PIPE_INHERIT_FAILED", "A relay pipe could not be configured.");
     }
 
     static int protocolVersion = 1;
@@ -1162,6 +1655,55 @@ public static class Launch
             var value = Marshal.PtrToStringUni(text);
             LocalFree(text);
             return value;
+        }
+
+        // Streaming variant: the child keeps its own stdin, stdout and stderr, and receives exactly
+        // those three inherited handles. PROC_THREAD_ATTRIBUTE_HANDLE_LIST is what makes that an
+        // enforced list instead of "every inheritable handle this process happens to hold", so a
+        // handle the launcher opened for its own purposes cannot reach the sandboxed worker.
+        public static PROCESS_INFORMATION StartInContainerStreaming(Profile profile, string executable, List<string> arguments, string workingDirectory, IntPtr input, IntPtr output, IntPtr error)
+        {
+            IntPtr size = IntPtr.Zero;
+            InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref size);
+            var list = Marshal.AllocHGlobal(size);
+            if (!InitializeProcThreadAttributeList(list, 2, 0, ref size)) throw new Failure("ATTRIBUTE_LIST_FAILED", "The sandbox attribute list could not be initialized.");
+
+            var capabilities = new SECURITY_CAPABILITIES { AppContainerSid = profile.Sid, Capabilities = IntPtr.Zero, CapabilityCount = 0, Reserved = 0 };
+            var capabilityPointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(SECURITY_CAPABILITIES)));
+            Marshal.StructureToPtr(capabilities, capabilityPointer, false);
+            if (!UpdateProcThreadAttribute(list, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, capabilityPointer,
+                (IntPtr)Marshal.SizeOf(typeof(SECURITY_CAPABILITIES)), IntPtr.Zero, IntPtr.Zero))
+                throw new Failure("ATTRIBUTE_FAILED", "The AppContainer capability attribute could not be applied.");
+
+            var handles = new[] { input, output, error };
+            var handlePointer = Marshal.AllocHGlobal(IntPtr.Size * handles.Length);
+            Marshal.Copy(handles, 0, handlePointer, handles.Length);
+            if (!UpdateProcThreadAttribute(list, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handlePointer,
+                (IntPtr)(IntPtr.Size * handles.Length), IntPtr.Zero, IntPtr.Zero))
+                throw new Failure("ATTRIBUTE_FAILED", "The inherited handle list could not be restricted.");
+
+            var startup = new STARTUPINFOEX();
+            startup.StartupInfo.cb = (uint)Marshal.SizeOf(typeof(STARTUPINFOEX));
+            startup.lpAttributeList = list;
+            startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+            startup.StartupInfo.hStdInput = input;
+            startup.StartupInfo.hStdOutput = output;
+            startup.StartupInfo.hStdError = error;
+
+            var verbatim = IsCommandInterpreter(executable);
+            var line = new StringBuilder(Quote(executable));
+            foreach (var argument in arguments) line.Append(' ').Append(verbatim ? argument : Quote(argument));
+            PROCESS_INFORMATION info;
+            var created = CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, true,
+                EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+                IntPtr.Zero, workingDirectory, ref startup, out info);
+            var code = Marshal.GetLastWin32Error();
+            DeleteProcThreadAttributeList(list);
+            Marshal.FreeHGlobal(list);
+            Marshal.FreeHGlobal(capabilityPointer);
+            Marshal.FreeHGlobal(handlePointer);
+            if (!created) throw new Failure("CREATE_PROCESS_FAILED", "The sandboxed process could not be created (Win32 " + code + ").");
+            return info;
         }
 
         public static PROCESS_INFORMATION StartInContainer(Profile profile, string executable, List<string> arguments, string workingDirectory, IntPtr environment, IntPtr output)

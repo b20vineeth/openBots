@@ -124,8 +124,12 @@ export function external(input: ExternalInput): ExternalAdmission {
  *
  * A plugin's code cannot be treated as a command that finishes: it registers commands, tools and
  * hooks and talks back while it runs. Only a driver that hosts the process inside its confinement
- * may run it, and no driver in this build reports that capability, so an authorized plugin is
- * refused rather than started as an ordinary host process.
+ * may run it, so a plugin is admitted only when verification reports `streaming`.
+ *
+ * `session` is a statement about the driver, not about this process: it names a confined worker that
+ * has to be started and brokered. `PluginSupervisor` therefore does not treat it as permission to
+ * import the module here; the isolated worker is MP-WP05B and external plugins stay refused until
+ * it exists.
  */
 export function plugin(probe: SandboxDriver.Probe): ExternalAdmission {
   return host("plugin", probe.filesystem === "supported" && probe.streaming === "supported")
