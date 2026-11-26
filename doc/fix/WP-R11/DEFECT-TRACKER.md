@@ -751,5 +751,18 @@ Branch `feature/OB-mp-wp05-plugin-runtime-isolation`. Details: `MP-WP05-REPORT.m
   code — the path this package removed. It now pins the fail-closed contract (refusal re-evaluated on
   every trigger, no module-scope execution, trusted plugins unaffected). Worker-side reload semantics move
   to MP-WP05B with the worker.
+- **56 `tool-shell.test.ts` failures were an artifact-state symptom, not a regression.** The first security
+  run reported *"An agent-controlled command runs only inside verified confinement"* for agent-controlled
+  shell cases, because `shell.ts` verifies the launcher lazily and the recorded artifact did not match the
+  working source at that moment. Reproduced the baseline at `5b0fc022` with a launcher built from base
+  source (the same case passes there), then rebuilt from the current source — `sourceDigest` and binary hash
+  both match — and the full file passes 77/0 (63 skipped) with the security suite at 437/0. The same
+  56-case signature is present in `doc/fix/security/54e7dd258455/` on an unrelated branch. Rebuild the
+  launcher after changing `launcher.cs`; a mismatch is refused, never worked around.
+- **Local verification (2026-11-26, `bun run verify:local`, 394 s):** 9 passed, 2 failed, 6 skipped
+  (Linux-only), 12 not run (build/desktop/e2e/packaged/cleanup groups). `security-suite` **passes** (503
+  cases, 437 pass, 0 fail, 66 skip, 200.7 s) and `isolation` passes (28 s). Failures are environmental and
+  baseline: `environment` (`pwsh`, `rg` absent from `PATH`) and `unit-tests` (three `@openbots/schema`
+  cases; `packages/schema` is untouched by this branch and diffs empty against `origin/main`).
 - Unchanged: macOS has no verified streaming driver (**NOT TESTED**), the capability broker and runtime
   audit do not exist, and every external plugin is still refused, now for the isolated-worker reason.

@@ -193,20 +193,47 @@ semantics are recorded as blocked on MP-WP05B in the report and in the test head
 
 ## 9. Verification
 
-Run from `packages/core` unless noted.
+Run from `packages/core` unless noted. Windows 11 x64, Bun 1.4.4.
 
 | Command | Result |
 | --- | --- |
-| `bun run build:sandbox-launcher` | pass — launcher + manifest written |
-| `WindowsSandboxDriver.verify()` / `FilesystemIsolation.probe()` | `enforced: true`, `windows-appcontainer`, `streaming: true` |
+| `bun run build:sandbox-launcher` | pass — launcher + manifest written; recorded source digest and binary hash both match on disk |
+| `WindowsSandboxDriver.verify()` / `FilesystemIsolation.probe()` | `enforced: true`, `windows-appcontainer`, protocol 2, `streaming: true` |
 | `bun run typecheck` (core) | pass — 2,206 files across 2 projects |
 | `bun test --timeout 150000 test/sandbox-stream.test.ts test/sandbox-channel.test.ts` | 19 pass, 0 fail |
 | `bun test` over gateway, stream, channel, windows-driver, windows-runtime, activation, supervisor, supervisor-reload | 87 pass, 0 fail, 1 skipped (88 tests, 179 s) |
+| `bun test test/tool-shell.test.ts` (full file) | 77 pass, 0 fail, 63 skipped (140 tests, 119 s) |
+| `bun run test:security` | **PASS** — 503 cases, 437 pass, 0 fail, 66 skip, 200.7 s |
 | `bun run check` (root) | 34/34 tasks, 1 m 5 s |
 | `bun run lint:changed origin/main` | 0 problems |
+| `bun run verify:local` | 9 passed, 2 failed, 6 skipped (Linux-only), 12 not run (other groups), 394 s |
+
+`verify:local` detail: `dependencies`, `lint`, `lint-changed`, `typecheck-tsc`, `integration-session`,
+`integration-task-events`, `search-core`, `isolation` and `security-suite` all pass. The two failures are
+environmental/baseline and are analysed below. `client-generated`, `codemode-publish`,
+`effect-rule-tests`, `effect-simplifications`, `protocol-generated` and `sdk-package` are skipped because CI
+runs them on Linux only; the build, desktop, e2e, packaged and cleanup groups are not selected by default.
+
+### Baseline and pre-existing failures
+
+1. **`environment`** — `bun script/environment-doctor.ts` exits 1 because `pwsh` and `rg` are not on this
+   host's `PATH` (14 pass, 3 warn, 2 fail). Both are development prerequisites unrelated to this change.
+2. **`unit-tests`** — `@openbots/schema` fails three cases (`public event manifest`, two `TaskPlan status
+   model` cases). `git diff --stat origin/main -- packages/schema` is empty, so the package is untouched by
+   this branch and the failures reproduce identically on `main`; `packages/schema` also runs with
+   `--only-failures`, which replays the previously recorded failures.
+3. **`tool-shell.test.ts` — investigated, artifact-dependent, not code-dependent.** The first security run
+   reported 56 failures, all of the form *"An agent-controlled command runs only inside verified
+   confinement"*. That message is the fail-closed admission produced when
+   `FilesystemIsolation.verify()` cannot verify the launcher artifact — `shell.ts` verifies lazily before an
+   agent-controlled command. Reproduced against the branch base with a launcher rebuilt from base source: the
+   same single test **passes**, which isolated the variable to the artifact. After rebuilding from the current
+   source (`sourceDigest` and binary hash both match, §2), the full file passes 77/0 and the security suite
+   passes 437/0. The same 56-case signature exists in `doc/fix/security/54e7dd258455/` (2026-11-24, an
+   unrelated branch), confirming it is an artifact-state symptom rather than a regression from this package.
 
 Not run: the Electron Playwright suites, the packaged installer, and macOS. No file those cover changed
-except the sandbox tests already listed, and no macOS host exists.
+except the sandbox and shell tests already listed, and no macOS host exists.
 
 ## 10. Windows and macOS compatibility
 
