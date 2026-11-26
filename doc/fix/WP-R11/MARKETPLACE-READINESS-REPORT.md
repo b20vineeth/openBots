@@ -304,7 +304,8 @@ is MP-WP05's package trust work and is not claimed here.
 foreign fingerprint refused, stale proof refused, another key's proof refused, device credential
 refused, record still pending afterwards, signed answer accepted and attributed to `human:…`, replay
 409, `access.denied` and `approval.granted` in the durable audit, a local plugin changed after
-approval refused with 409, and a server without an authority recording the owner's answer as
+approval refused with 409, and a server without an authority refusing by default while the
+deliberate `OPENBOTS_ALLOW_UNSIGNED_APPROVALS=1` opt-in records the owner's answer as
 `unverified:<actor>` rather than claiming a verified one. `packages/core/test/skill-import.test.ts`
 covers the content digest changing with the bytes. Existing lifecycle tests (single use, expiry,
 cancellation, project binding, concurrency, audit persistence) still pass.

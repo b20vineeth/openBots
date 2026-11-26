@@ -14,7 +14,7 @@ import { SettingsTextarea, SettingsTextInput } from "@/settings/components/Setti
 import { SettingsSelect } from "@/settings/components/SettingsSelect"
 import { SettingsList } from "@/settings/list"
 import { SettingsSearchField } from "@/settings/search-field"
-import { answerApproval } from "./approval"
+import { decideExtensionApproval } from "./approval"
 import { filterPlugins, type PluginStatusFilter } from "./plugins-overview"
 
 const statusFilters: readonly PluginStatusFilter[] = ["all", "active", "failed"]
@@ -131,28 +131,20 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
   }
 
   /**
-   * The backend records the operation, and a person answers it in the protected surface, which signs
-   * the answer. This window never asserts the approval itself: it passes the signed proof, which the
-   * server checks against the record, so a caller holding only the server credential cannot approve
-   * its own installation. The install call then spends that record once. Returns undefined when the
-   * person dismissed the confirmation, so the caller performs nothing.
+   * The backend records the operation and a person answers it, so the call that follows spends the
+   * record once. Returns undefined when the person dismissed the confirmation.
    */
   async function approve(input: Parameters<typeof sdk.api.plugin.approval>[0]) {
     const requested = await sdk.api.plugin.approval(input)
     const view = requested.data
-    const proof = await answerApproval(
+    const recorded = await decideExtensionApproval({
       platform,
-      { approvalID: view.id, fingerprint: view.fingerprint, target: view.request.target },
-      () => sdk.api["server.extension"].approval.cancel({ approvalID: view.id }),
-    )
-
-    if (proof === undefined) return undefined
-    await sdk.api["server.extension"].approval.decide({
-      approvalID: view.id,
-      decision: "approve",
-      ...(proof === "unsigned" ? {} : { proof }),
+      approval: { id: view.id, fingerprint: view.fingerprint, target: view.request.target },
+      decide: (approval) => sdk.api["server.extension"].approval.decide(approval),
+      cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: view.id }),
     })
-    return view.id
+
+    return recorded ? view.id : undefined
   }
 
   /**
@@ -714,29 +706,25 @@ const PluginInstallDialog: Component<{
       const parsed: unknown = options().trim() ? JSON.parse(options()) : undefined
       if (parsed !== undefined && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
         throw new Error(language.t("settings.plugins.install.optionsInvalid"))
-      // The review the person just completed is recorded by the backend as its own decision, and the
-      // protected surface signs the answer; the install then spends that record once.
+      // The review the person just completed is recorded by the backend as its own decision; the
+      // install then spends that record once.
       const requested = await sdk.api.plugin.approval({
         action: "install",
         source: source(),
         options: parsed as { [key: string]: JsonValue } | undefined,
       })
-      const proof = await answerApproval(
+      const recorded = await decideExtensionApproval({
         platform,
-        {
-          approvalID: requested.data.id,
+        approval: {
+          id: requested.data.id,
           fingerprint: requested.data.fingerprint,
           target: requested.data.request.target,
         },
-        () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id }),
-      )
-
-      if (proof === undefined) return
-      await sdk.api["server.extension"].approval.decide({
-        approvalID: requested.data.id,
-        decision: "approve",
-        ...(proof === "unsigned" ? {} : { proof }),
+        decide: (approval) => sdk.api["server.extension"].approval.decide(approval),
+        cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id }),
       })
+
+      if (!recorded) return
       await sdk.api.plugin.install({
         source: source(),
         approval: requested.data.id,

@@ -180,21 +180,33 @@ it.live(
       expect(events.some((event) => event.event === "access.denied" && event.outcome === "denied")).toBe(true)
       expect(events.some((event) => event.event === "approval.granted" && event.outcome === "approved")).toBe(true)
 
-      // 9. A server with no authority has nothing to check, so the owner's answer decides - and the
-      //    durable record says it was not signed, so it is never mistaken for a verified approval.
+      // 9. A server with no key refuses by default: a sidecar that lost its authority must not accept
+      //    its caller's own answer.
       const configured = process.env.OPENBOTS_APPROVAL_AUTHORITY
+      const optedIn = process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS
       delete process.env.OPENBOTS_APPROVAL_AUTHORITY
+      delete process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS
       const unattended = yield* request()
       const unsignedRecord = (unattended.body as { data: { id: string } }).data
       const unconfigured = yield* call("POST", `/api/extension/approval/${unsignedRecord.id}/decide`, {
         decision: "approve",
       })
-      expect(unconfigured.status).toBe(200)
+      expect(unconfigured.status).toBe(403)
+      expect(message(unconfigured)).toContain("OPENBOTS_ALLOW_UNSIGNED_APPROVALS")
+      expect((yield* pending()).find((view) => view.id === unsignedRecord.id)?.status).toBe("pending")
+
+      // 10. A development server that opts in decides unsigned, and records that it was not signed so
+      //     the answer is never mistaken for a verified approval.
+      process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS = "1"
+      const optedDecision = yield* call("POST", `/api/extension/approval/${unsignedRecord.id}/decide`, {
+        decision: "approve",
+      })
+      expect(optedDecision.status).toBe(200)
       const unsigned = (yield* pending()).find((view) => view.id === unsignedRecord.id)
       expect(unsigned?.status).toBe("approved")
       expect(unsigned?.decidedBy).toStartWith("unverified:owner:")
 
-      //    The unsigned answer still binds the folder: code swapped in after it was given is refused.
+      //     The unsigned answer still binds the folder: code swapped in after it was given is refused.
       yield* Effect.promise(() =>
         fs.writeFile(path.join(plugin, "index.js"), 'export default { id: "fixture-plugin", setup() { throw new Error("swapped") } }\n'),
       )
@@ -203,7 +215,9 @@ it.live(
         approval: unsignedRecord.id,
       })
       expect(swapped.status).toBe(409)
-      process.env.OPENBOTS_APPROVAL_AUTHORITY = configured
+      delete process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS
+      if (configured !== undefined) process.env.OPENBOTS_APPROVAL_AUTHORITY = configured
+      if (optedIn !== undefined) process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS = optedIn
     }),
   60_000,
 )

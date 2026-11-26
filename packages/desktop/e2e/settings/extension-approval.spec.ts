@@ -21,12 +21,14 @@ let app!: ElectronApplication
 let page: Page
 let backend!: ReturnType<typeof createIsolatedBackend>
 
-const fixtures = {
-  approved: "",
-  cancelled: "",
-  swapped: "",
-  skills: "",
+type Fixtures = {
+  readonly approved: string
+  readonly cancelled: string
+  readonly swapped: string
+  readonly skills: string
 }
+
+let fixtures: Fixtures
 
 const settings = () => page.getByTestId("settings-screen")
 const navItem = (name: string) => page.locator(".settings-nav").getByRole("tab", { name, exact: true })
@@ -40,7 +42,7 @@ test.describe.configure({ mode: "serial" })
 test.beforeAll(async () => {
   backend = createIsolatedBackend(cliDev)
   await backend.prepare()
-  writeFixtures(path.join(backend.root, "fixtures"))
+  fixtures = writeFixtures(path.join(backend.root, "fixtures"))
 
   app = await electron.launch({
     executablePath: electronPath as unknown as string,
@@ -196,7 +198,7 @@ async function chooseFolder(folder: string) {
   )
 }
 
-function writeFixtures(root: string) {
+function writeFixtures(root: string): Fixtures {
   const plugin = (name: string) => {
     const directory = path.join(root, name)
     mkdirSync(directory, { recursive: true })
@@ -215,12 +217,8 @@ function writeFixtures(root: string) {
     return directory
   }
 
-  fixtures.approved = plugin("approved-plugin")
-  fixtures.cancelled = plugin("cancelled-plugin")
-  fixtures.swapped = plugin("swapped-plugin")
-
-  fixtures.skills = path.join(root, "skills")
-  const skill = path.join(fixtures.skills, "approval-skill")
+  const skills = path.join(root, "skills")
+  const skill = path.join(skills, "approval-skill")
   mkdirSync(skill, { recursive: true })
   writeFileSync(
     path.join(skill, "SKILL.md"),
@@ -228,4 +226,11 @@ function writeFixtures(root: string) {
       "\n",
     ),
   )
+
+  return {
+    approved: plugin("approved-plugin"),
+    cancelled: plugin("cancelled-plugin"),
+    swapped: plugin("swapped-plugin"),
+    skills,
+  }
 }
