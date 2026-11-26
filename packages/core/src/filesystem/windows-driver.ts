@@ -8,6 +8,7 @@ import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { SandboxManifest } from "./sandbox-manifest.js"
+import { SandboxStream } from "../process/sandbox-stream.js"
 
 /**
  * Verifies the packaged Windows AppContainer launcher before any caller may claim kernel
@@ -25,10 +26,11 @@ export interface Capabilities {
   readonly timeout: true
   readonly cancellation: true
   readonly treeTermination: true
-  // The launcher executes one request and exits: it hosts neither an interactive terminal nor a
-  // long-running stdio server.
+  // The launcher executes one request and exits, so it hosts no interactive terminal. `streaming`
+  // is decided by verification: it is true only after the launcher has hosted a real confined
+  // worker over the relay, and false whenever that self-test did not pass.
   readonly terminal: false
-  readonly streaming: false
+  readonly streaming: boolean
   // The container has no network capability, so denial is structural.
   readonly networkDeny: true
   readonly cpuRate: false
@@ -44,7 +46,11 @@ export interface Verified {
   readonly verifiedAt: number
   readonly selfTestMs: number
   readonly capabilities: Capabilities
+  readonly streaming: StreamingTest
 }
+
+/** Whether the launcher hosted a live confined worker over the relay during verification. */
+export type StreamingTest = { readonly ok: true } | { readonly ok: false; readonly reason: string }
 
 export interface Unverified {
   readonly enforced: false
@@ -60,6 +66,8 @@ interface Manifest {
   readonly sourceDigest?: string
 }
 
+// What the one-shot confinement guarantees. The streaming answer is not a constant: it is proved per
+// artifact by `runStreamingSelfTest`, so a build that lost its relay cannot keep claiming it.
 const capabilities: Capabilities = {
   filesystem: true,
   memoryLimit: true,
@@ -377,6 +385,10 @@ export async function verify(options: {
   const started = Date.now()
   const selfTest = await runSelfTest(launcherPath)
   if (!selfTest.ok) return fail(selfTest.reason)
+  // Streaming is proved separately from one-shot confinement. A launcher that still executes a single
+  // request but can no longer host a relay reports `streaming: false`, so the gateway keeps refusing
+  // long-running surfaces instead of routing them to a mode that does not work.
+  const streaming = await runStreamingSelfTest(launcherPath)
 
   const verification: Verified = {
     enforced: true,
@@ -386,7 +398,8 @@ export async function verify(options: {
     protocolVersion,
     verifiedAt: Date.now(),
     selfTestMs: Date.now() - started,
-    capabilities,
+    capabilities: { ...capabilities, streaming: streaming.ok },
+    streaming,
   }
   cached = verification
   cacheKey = key
@@ -453,6 +466,78 @@ async function runSelfTest(launcherPath: string): Promise<SelfTest> {
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+}
+
+const STREAM_MARKER = "STREAM_MARKER"
+
+/**
+ * Proves the relay by using it: a real confined worker is started, driven over its stdin and asked to
+ * exit with a distinctive code. `cmd /q` is started inside the same AppContainer and with the same
+ * grants the one-shot self-test uses, so this exercises the confinement rather than a host process.
+ */
+async function runStreamingSelfTest(launcherPath: string): Promise<StreamingTest> {
+  const root = await mkdtemp(join(tmpdir(), "openbots-sandbox-stream-"))
+  const workspace = join(root, "workspace")
+  const temp = join(root, "temp")
+  const systemRoot = process.env.SystemRoot ?? "C:\\Windows"
+  let session: SandboxStream.Session | undefined
+  try {
+    await mkdir(workspace)
+    await mkdir(temp)
+    session = SandboxStream.open({
+      launcherPath,
+      startupTimeoutMs: SELF_TEST_TIMEOUT_MS,
+      maxOutputBytes: 1024 * 1024,
+      request: {
+        executionId: "verify-stream",
+        projectId: "openbots-driver-verify",
+        executable: join(systemRoot, "System32", "cmd.exe"),
+        arguments: ["/d", "/q"],
+        workingDirectory: workspace,
+        tempDirectory: temp,
+        filesystemRoots: [{ path: workspace, mode: "read-write" }],
+        timeoutMs: SELF_TEST_TIMEOUT_MS * 2,
+        budget: { maxProcesses: 4 },
+      },
+    })
+    let output = ""
+    session.subscribe((channel, data) => {
+      if (channel === "stdout" && output.length < 64 * 1024) output += Buffer.from(data).toString("utf8")
+    })
+    const admitted = await Promise.race([
+      session.ready.then(
+        () => true,
+        () => false,
+      ),
+      delay(SELF_TEST_TIMEOUT_MS).then(() => false),
+    ])
+    if (!admitted) return { ok: false, reason: "stream_ready_unconfirmed" }
+
+    session.write(Buffer.from(`echo ${STREAM_MARKER}\r\n`))
+    if (!(await poll(() => output.includes(STREAM_MARKER), SELF_TEST_TIMEOUT_MS)))
+      return { ok: false, reason: "stream_echo_failed" }
+    session.write(Buffer.from("exit 3\r\n"))
+    const exit = await session.exited
+    if (exit.status !== "ok") return { ok: false, reason: `stream_exit_${exit.status}` }
+    if (exit.exitCode !== 3) return { ok: false, reason: "stream_exit_code_mismatch" }
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, reason: spawnFailureReason(error) }
+  } finally {
+    await session?.stop()
+    await rm(root, { recursive: true, force: true })
+  }
+}
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+async function poll(predicate: () => boolean, timeoutMs: number) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (predicate()) return true
+    await delay(50)
+  }
+  return predicate()
 }
 
 interface LauncherResponse {
