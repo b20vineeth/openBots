@@ -337,6 +337,20 @@ describe("skill import", () => {
   }, 30_000)
 })
 
+test("binds an approval to the content, not only to the folder that holds it", async () => {
+  const source = await temporary()
+  await writeSkill(source, "alpha", "alpha")
+  const skill = [{ name: "alpha", directory: "alpha", files: ["SKILL.md"] }]
+  const reviewed = await SkillImport.contentDigest(source, skill)
+
+  await writeFile(path.join(source, "alpha", "SKILL.md"), "---\nname: alpha\ndescription: changed\n---\n\nDifferent instructions\n")
+  const replaced = await SkillImport.contentDigest(source, skill)
+
+  // Same folder, same skill name, different bytes: the digest a person approved no longer matches.
+  expect(reviewed).toMatch(/^[0-9a-f]{64}$/)
+  expect(replaced).not.toBe(reviewed)
+})
+
 test("refuses a skill import that has no backend approval", async () => {
   const source = await temporary()
   await writeSkill(source, "alpha", "alpha")
@@ -376,6 +390,8 @@ test("spends an approval bound to the exact source, scope and selection", async 
       target: "alpha",
       scope: { type: "global" },
       source: `folder:${source}`,
+      // The approval is bound to the bytes, not only to the folder that holds them.
+      digest: expect.stringMatching(/^[0-9a-f]{64}$/),
       permissions: [],
       dependencies: [],
       scripts: [],

@@ -44,6 +44,51 @@ Rules enforced in `ExtensionApproval`:
 - Global operations (plugins) always require an explicit approval — there is no project policy answer
   that can auto-approve them.
 
+## Who may answer (MP-WP04A)
+
+The approval record alone did not separate a person from the agent: the owner password reaches every
+process the server hosts, so a caller holding it could request and answer its own operation. The
+answer is now a **signature**, and the private key lives only in the desktop shell's main process.
+
+| Piece | Where it lives | What it means |
+|---|---|---|
+| Private key | Electron main, memory + encrypted file | Signs an answer; never sent to the renderer, the server, the agent or a log |
+| Public key | Server, `OPENBOTS_APPROVAL_AUTHORITY` | Verify only: it can check an answer and cannot produce one |
+| Signed message | `openbots-approval-v1\n<id>\n<decision>\n<fingerprint>\n<signedAt>` | Covers the record, the decision and the reviewed content, valid for two minutes |
+| Confirmation | `dialog.showMessageBox` in main, bound to the asking window | The person reads the target and fingerprint; the renderer cannot skip it |
+| Recorded approver | `human:<sha256(publicKey)[:16]>` | Never the requester, so the trail shows who asked and what answered |
+
+What this closes:
+
+- A client field (`approved`, `approvedBy`, `role`, a header, a user-agent) proves nothing; the
+  decision endpoint refuses anything without a valid proof (`403`, audited as `access.denied`).
+- A paired-device or automation credential is refused before its answer can be recorded, even with a
+  proof: answering is the owner's, and the proof is the second gate.
+- A proof for another operation, another fingerprint, another installation's key, or one older than
+  two minutes is refused.
+- The keypair is created by the app and persisted through `safeStorage` (OS credential store). Where
+  the platform cannot encrypt, the key is session-only and approvals are requested again after a
+  restart rather than written in the clear.
+
+Provisioning: the desktop main process sets `OPENBOTS_APPROVAL_AUTHORITY` to the base64url raw
+Ed25519 public key before it starts the sidecar. A public key is not a credential, so inheriting it
+through the environment grants nothing.
+
+**A server with no key decides unverified, and says so.** There is nothing to check, so the server
+does not pretend: it records the decision the owner credential made and stores the approver as
+`unverified:<actor>`. That is the mode a browser session's dev server and a hand-started sidecar run
+in, and it keeps extension installation usable there — the app answers without a proof, because a
+browser window has no protected surface to sign with. The distinction stays visible in the durable
+audit, where a verified answer is `human:<key id>` and an unverified one is `unverified:<actor>`, so
+nobody can mistake the two later. A keyed server still refuses an answer that carries no proof
+(`403`), which is the case a browser session sees against the desktop's own sidecar: the record stays
+pending and the person approves from the desktop app.
+
+**CLI and TUI** request approvals but do not answer them. A shell command cannot prove a person
+answered, and the terminal is exactly what an agent can drive, so both print the pending record and
+direct the person to the desktop app (which signs with its key). This is a deliberate, documented
+trade-off, not a bypass: nothing in either surface can mint a proof.
+
 ## What is gated
 
 | Operation | Approval | Notes |
@@ -83,9 +128,10 @@ is trimmed to the newest 2,000 rows. No secret, command line, or option value is
 
 ## Remaining limitations (explicitly not fixed here)
 
-1. **Same-credential approval.** A caller holding the owner password can request and answer its own
-   approval over HTTP. Separating "agent" from "human" needs per-role identity or a device-only
-   approval policy, which belongs with the runtime isolation work.
+1. **Same-credential approval — closed in MP-WP04A.** The owner password can still request an
+   approval and can no longer answer one; answering needs the signature only the desktop main process
+   holds. Residual: an agent that can drive the desktop UI (screen automation) can click the native
+   dialog a person would see, which process isolation (MP-WP05) is where to address.
 2. **No package trust.** Digests are recorded but not verified against a release archive, and no
    publisher signature is checked. The catalog remains `trust: "schema-only"`.
 3. **No process isolation.** Plugins still run inside the server process; a third-party Marketplace

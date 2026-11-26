@@ -1267,6 +1267,27 @@ function mockHandlers(
         plugin: () => Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
         pluginCheck: () =>
           Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
+        pluginApproval: (ctx) =>
+          Effect.sync(() => {
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+            const source = Predicate.isObject(payload.source) ? payload.source : {}
+            const target = [payload.target, source.path, source.package].find(Predicate.isString)
+
+            return {
+              location: location(config),
+              data: approvalView(Predicate.isString(payload.action) ? payload.action : "install", target),
+            }
+          }),
+        extensionApprovalDecide: (ctx) =>
+          Effect.sync(() => ({
+            location: location(config),
+            data: { ...approvalView("install", undefined), id: ctx.params.approvalID, status: "approved" },
+          })),
+        extensionApprovalCancel: (ctx) =>
+          Effect.sync(() => ({
+            location: location(config),
+            data: { ...approvalView("install", undefined), id: ctx.params.approvalID, status: "cancelled" },
+          })),
         pluginUpdate: () => noContent,
         pluginPreview: (ctx) =>
           Effect.sync(() => {
@@ -1944,6 +1965,29 @@ function mockHandlers(
         },
       }),
   )
+}
+
+// The approval the backend issues before an extension operation, as the screens read it.
+function approvalView(operation: string, target: string | undefined) {
+  return {
+    id: "eax_mock_approval",
+    status: "pending",
+    request: {
+      operation,
+      kind: "plugin",
+      target: target ?? "",
+      scope: { type: "global" },
+      source: target ?? "",
+      permissions: [],
+      dependencies: [],
+      scripts: [],
+      credentials: [],
+    },
+    fingerprint: "0".repeat(64),
+    requestedBy: "owner:mock",
+    requestedAt: Date.now(),
+    expiresAt: Date.now() + 600_000,
+  }
 }
 
 // The requested workspace (directory) inside the configured project.

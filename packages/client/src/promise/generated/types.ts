@@ -5968,8 +5968,21 @@ export type ServerExtensionApprovalListOutput = { location: LocationPublicRef; d
 export type ServerExtensionApprovalDecideInput = {
   readonly approvalID: { readonly approvalID: string }["approvalID"]
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
-  readonly decision: { readonly decision: "approve" | "deny"; readonly reason?: string }["decision"]
-  readonly reason?: { readonly decision: "approve" | "deny"; readonly reason?: string }["reason"]
+  readonly decision: {
+    readonly decision: "approve" | "deny"
+    readonly reason?: string
+    readonly proof?: { readonly signature: string; readonly signedAt: number }
+  }["decision"]
+  readonly reason?: {
+    readonly decision: "approve" | "deny"
+    readonly reason?: string
+    readonly proof?: { readonly signature: string; readonly signedAt: number }
+  }["reason"]
+  readonly proof?: {
+    readonly decision: "approve" | "deny"
+    readonly reason?: string
+    readonly proof?: { readonly signature: string; readonly signedAt: number }
+  }["proof"]
 }
 
 export type ServerExtensionApprovalDecideOutput = { location: LocationPublicRef; data: ExtensionApprovalView }

@@ -408,6 +408,7 @@ export type ServerExtensionApprovalDecideInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly decision: "approve" | "deny"
   readonly reason?: string | undefined
+  readonly proof?: { readonly signature: string; readonly signedAt: number } | undefined
 }
 export type ServerExtensionApprovalDecideOutput = {
   readonly location: Location.PublicRef

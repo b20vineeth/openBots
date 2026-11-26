@@ -144,12 +144,17 @@ export const SkillHandler = HttpApiBuilder.group(Api, "server.skill", (handlers)
           }),
         )
         try {
-          // The revision and the source come from the backend's own inspection, never from the caller.
+          // The revision, the source and the content digest come from the backend's own inspection,
+          // never from the caller.
           const request = yield* attempt("import", async () =>
             SkillImport.approvalRequest({
               source: ctx.payload.source,
               sourceLocation: inspection.source.location,
               ...(inspection.source.commit ? { commit: inspection.source.commit } : {}),
+              digest: await SkillImport.contentDigest(
+                inspection.checkout,
+                inspection.skills.filter((skill) => ctx.payload.names.includes(skill.name)),
+              ),
               scope: ctx.payload.scope,
               projectID: caller.projectID,
               names: ctx.payload.names,

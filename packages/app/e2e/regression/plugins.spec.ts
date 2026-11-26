@@ -74,7 +74,7 @@ test("installs, configures, disables, and uninstalls a plugin", async ({ page })
   const payload = (await installation).postDataJSON() as { approval?: string; approve?: boolean }
   expect(payload).toMatchObject({ source: { type: "package", package: "demo-plugin" } })
   // The install spends a server-issued approval; the client no longer asserts approval itself.
-  expect(payload.approval).toBeString()
+  expect(typeof payload.approval).toBe("string")
   expect(payload.approve).toBeUndefined()
   await expect(install).toBeHidden()
   const row = page.locator('[data-slot="plugin-row"]')

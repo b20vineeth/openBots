@@ -774,7 +774,7 @@ const EndpointServerExtensionApprovalDecide =
       raw["extension.approval.decide"]({
         params: { approvalID: input["approvalID"] },
         query: { location: input["location"] },
-        payload: { decision: input["decision"], reason: input["reason"] },
+        payload: { decision: input["decision"], reason: input["reason"], proof: input["proof"] },
       }).pipe(Effect.mapError(mapClientError)),
     )
 

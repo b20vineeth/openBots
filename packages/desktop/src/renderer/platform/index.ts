@@ -27,6 +27,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     exportDebugLogs: () => api.exportDebugLogs(),
     setForceFocus: (enabled) => api.setForceFocus(enabled),
     recordFatalRendererError: (error) => api.recordFatalRendererError(error),
+    confirmExtensionApproval: (input) => api.approveExtension(input),
     restart: async () => api.relaunch(),
     notify: createDesktopNotify(api),
     fetch: (input, init) => {

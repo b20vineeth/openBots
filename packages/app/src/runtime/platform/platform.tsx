@@ -122,6 +122,18 @@ type PlatformBase = {
   /** Record a fatal renderer error in platform logs (desktop only) */
   recordFatalRendererError?(error: FatalRendererErrorLog): Promise<void>
 
+  /**
+   * Ask the protected approval surface to confirm and sign an extension approval (desktop only).
+   * The answer is a signature those surfaces alone can produce; without it the server refuses the
+   * decision, so a browser session cannot approve an installation.
+   */
+  confirmExtensionApproval?(input: {
+    approvalID: string
+    decision: "approve" | "deny"
+    fingerprint: string
+    target: string
+  }): Promise<{ signature: string; signedAt: number }>
+
   /** GUI extension bridge to the main-process extension host (desktop only). */
   extensions?: Bridge
 }

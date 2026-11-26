@@ -65,6 +65,13 @@ it.live(
           return { status: response.status, body: text ? (JSON.parse(text) as unknown) : undefined }
         })
 
+      /** Answers an approval the way the protected surface does, with a signed proof. */
+      const decide = (id: string, fingerprint: string, decision: "approve" | "deny" = "approve") =>
+        call("POST", `/api/extension/approval/${id}/decide`, {
+          decision,
+          proof: server.proof({ approvalID: id, decision, fingerprint }),
+        })
+
       const preview = yield* call("POST", "/api/plugin/preview", {
         source: { type: "local", path: plugin },
       })
@@ -98,9 +105,10 @@ it.live(
         options: { greeting: "hello" },
       })
       expect(requested.status).toBe(200)
-      const approval = (requested.body as { data: { id: string } }).data.id
+      const approvalData = (requested.body as { data: { id: string; fingerprint: string } }).data
+      const approval = approvalData.id
 
-      const decided = yield* call("POST", `/api/extension/approval/${approval}/decide`, { decision: "approve" })
+      const decided = yield* decide(approval, approvalData.fingerprint)
       expect(decided.status).toBe(200)
 
       const installed = yield* call("POST", "/api/plugin/install", {
@@ -174,8 +182,9 @@ it.live(
       expect(unapprovedEnable.status).toBe(403)
       const enableRequest = yield* call("POST", "/api/plugin/approval", { action: "enable", target: plugin })
       expect(enableRequest.status).toBe(200)
-      const enableApproval = (enableRequest.body as { data: { id: string } }).data.id
-      yield* call("POST", `/api/extension/approval/${enableApproval}/decide`, { decision: "approve" })
+      const enableData = (enableRequest.body as { data: { id: string; fingerprint: string } }).data
+      const enableApproval = enableData.id
+      yield* decide(enableApproval, enableData.fingerprint)
       const enabled = yield* call("POST", "/api/plugin/enabled", {
         target: plugin,
         enabled: true,
@@ -198,8 +207,9 @@ it.live(
       expect(unapprovedRemoval.status).toBe(403)
       const removeRequest = yield* call("POST", "/api/plugin/approval", { action: "uninstall", target: plugin })
       expect(removeRequest.status).toBe(200)
-      const removeApproval = (removeRequest.body as { data: { id: string } }).data.id
-      yield* call("POST", `/api/extension/approval/${removeApproval}/decide`, { decision: "approve" })
+      const removeData = (removeRequest.body as { data: { id: string; fingerprint: string } }).data
+      const removeApproval = removeData.id
+      yield* decide(removeApproval, removeData.fingerprint)
       // A built-in or SDK plugin is protected; the fixture's own target remains removable.
       const removed = yield* call("POST", "/api/plugin/remove", { target: plugin, approval: removeApproval })
       expect(removed.status).toBe(204)

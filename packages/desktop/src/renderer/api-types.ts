@@ -73,4 +73,11 @@ export type ElectronAPI = {
   setForceFocus(enabled: boolean): Promise<void>
   recordFatalRendererError(error: FatalRendererError): Promise<void>
   setNativeTranslations(bundle: DesktopNativeBundle): Promise<void>
+  /** Ask for the native confirmation and receive the signed answer; the key never leaves main. */
+  approveExtension(input: {
+    approvalID: string
+    decision: "approve" | "deny"
+    fingerprint: string
+    target: string
+  }): Promise<{ signature: string; signedAt: number }>
 }
