@@ -15,6 +15,8 @@ import { InstancePlugins } from "./instance.js"
 import { PluginInternal } from "./internal.js"
 import { PluginModule } from "./module.js"
 import { describeTarget } from "./management.js"
+import { SandboxDriver } from "../sandbox/driver.js"
+import { SandboxGateway } from "../sandbox/gateway.js"
 import { SdkPlugins } from "./sdk.js"
 import { PluginUpdate } from "./update.js"
 import { Watcher } from "../filesystem/watcher.js"
@@ -28,6 +30,7 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
   install: boolean,
   running: ReadonlyMap<string, Plugin.Generation>,
   authorized: ReadonlySet<string>,
+  isolation: SandboxGateway.ExternalAdmission,
 ) {
   const matches = (selector: string, target: string) => {
     if (selector === "*") return true
@@ -49,11 +52,26 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
   }
   const matchesPlugin = (selector: string, plugin: Plugin.Generation) =>
     matches(selector, plugin.id) || matchesSource(selector, plugin)
-  // External code runs only when an approval record already covers its target. Built-ins, SDK and
-  // instance plugins are provided by this process itself, so they carry no `source` and need none.
-  const permitted = (target: string) =>
+  // How this process classifies one generation. Built-ins, SDK and instance plugins are its own code
+  // and carry no `source`; an external package or folder is trusted only when a consumed approval
+  // covers its target, because configuration and a manifest's own claims prove nothing.
+  const trust = (target: string) =>
     authorized.has(describeTarget(target)) || authorized.has(describeTarget(path.dirname(target)))
+      ? "authorized"
+      : "unapproved"
   const unapproved = "This plugin has no authorization record. Approve it in Settings → Plugins to run it."
+  // A refused target is not loaded, and stays visible with its reason so it can be approved, enabled
+  // or reported, instead of disappearing from the inventory.
+  const refuse = (target: string, error: string) => {
+    const previous = packages.get(target)
+    if (previous) enabled.delete(previous.id)
+    packages.delete(target)
+    failures.set(target, {
+      source: pluginSource(target),
+      state: { status: "failed", error, ref: `err_${crypto.randomUUID().slice(0, 8)}` },
+      features: { server: true },
+    })
+  }
   const definitions = [...pre, ...post]
   const enabled = new Set(definitions.map((plugin) => plugin.id))
   const packages = new Map<string, Plugin.Generation>()
@@ -86,17 +104,15 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
       continue
     }
 
-    if (!permitted(operation.target)) {
-      // Activation is refused before the module is imported, so unapproved code does not execute
-      // even at module scope. The entry stays visible as a failure so it can be approved and enabled.
-      const previous = packages.get(operation.target)
-      if (previous) enabled.delete(previous.id)
-      packages.delete(operation.target)
-      failures.set(operation.target, {
-        source: pluginSource(operation.target),
-        state: { status: "failed", error: unapproved, ref: `err_${crypto.randomUUID().slice(0, 8)}` },
-        features: { server: true },
-      })
+    // Refusals happen before the module is imported, so neither unapproved nor unhostable code runs
+    // even at module scope. Approval is checked first: an unapproved plugin must not be described as
+    // merely lacking a runtime.
+    if (trust(operation.target) === "unapproved") {
+      refuse(operation.target, unapproved)
+      continue
+    }
+    if (isolation.effect === "deny") {
+      refuse(operation.target, isolation.message)
       continue
     }
 
@@ -170,6 +186,7 @@ export const layer = Layer.effectDiscard(
     const managed = yield* ManagedPolicy.Service
     const registry = yield* Plugin.Service
     const approvals = yield* Approvals.Service
+    const driver = yield* SandboxDriver.Service
     const sdk = yield* SdkPlugins.Service
     const instance = yield* InstancePlugins.Service
     const sources = yield* ConfigPluginSource.Service
@@ -214,8 +231,9 @@ export const layer = Layer.effectDiscard(
       }))
       const operations = yield* sources.operations()
       const authorized = yield* approvals.approved()
+      const isolation = SandboxGateway.plugin(yield* driver.probe())
       // Activate everything available locally before waiting on missing package installs.
-      const immediate = yield* resolve(modules, pre, post, operations, false, running, authorized)
+      const immediate = yield* resolve(modules, pre, post, operations, false, running, authorized, isolation)
       const source = (source: Plugin.Source) =>
         source.type === "package"
           ? {
@@ -231,7 +249,7 @@ export const layer = Layer.effectDiscard(
         )
       yield* apply(immediate)
       const resolved = immediate.pending.length
-        ? yield* resolve(modules, pre, post, operations, true, running, authorized)
+        ? yield* resolve(modules, pre, post, operations, true, running, authorized, isolation)
         : immediate
       if (resolved !== immediate) yield* apply(resolved)
       running = resolved.packages
@@ -309,6 +327,7 @@ const nodeDeps = [
   InstancePlugins.node,
   ConfigPluginSource.node,
   Approvals.node,
+  SandboxDriver.node,
   PluginUpdate.node,
   Bus.node,
   Npm.node,

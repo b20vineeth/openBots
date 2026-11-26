@@ -15,9 +15,11 @@ import { Location } from "@openbots/core/location"
 import { Plugin } from "@openbots/core/plugin"
 import { SdkPlugins } from "@openbots/core/plugin/sdk"
 import { AbsolutePath } from "@openbots/core/schema"
+import { SandboxDriver } from "@openbots/core/sandbox/driver"
 import { tempGlobalLayer } from "../fixture/global"
 import { offlineModels } from "../fixture/models"
 import { tmpdirScoped } from "../fixture/tmpdir"
+import { isolation, streaming } from "../fixture/sandbox-driver"
 import { testEffect } from "../lib/effect"
 
 /**
@@ -30,16 +32,16 @@ import { testEffect } from "../lib/effect"
 
 setDefaultTimeout(30_000)
 
-const marker = "openbotsUnauthorizedPluginRan"
-
-// Module-scope side effect: it runs on import, so seeing it proves the gate was too late.
-const plugin = `Object.assign(globalThis, { ${marker}: true })
+// Module-scope side effect: it runs on import, so the file's presence proves the gate was too late.
+const plugin = (ran: string) => `await Bun.write(${JSON.stringify(ran)}, "ran")
 export default {
   id: "greeter",
   async setup(ctx) {
     await ctx.command.transform((editor) => editor.add({ name: "greet", execute: async () => {} }))
   },
 }`
+
+const ran = (file: string) => Effect.promise(() => Bun.file(file).exists())
 
 const authorized = new Set<string>()
 const approvals = Layer.mock(Approvals.Service, { approved: () => Effect.succeed(new Set(authorized)) })
@@ -58,6 +60,7 @@ const instances = Layer.effect(
       offlineModels,
       Watcher.node.replace(Layer.succeed(Watcher.Service, watcher)),
       Approvals.node.replace(approvals),
+      SandboxDriver.node.replace(streaming),
       LocationServiceMap.node.replace(Layer.succeed(LocationServiceMap.Service, map)),
       Instance.node.replace(
         Layer.succeed(Instance.Service, {
@@ -77,6 +80,7 @@ const it = testEffect(
       offlineModels,
       LocationServiceMap.node.replace(instances),
       Approvals.node.replace(approvals),
+      SandboxDriver.node.replace(streaming),
     ],
   ).pipe(Layer.provideMerge(Watcher.testLayer)),
 )
@@ -101,8 +105,10 @@ describe("plugin activation authorization", () => {
   it.live("refuses a discovered plugin that has no authorization record, before importing it", () =>
     Effect.gen(function* () {
       const directory = yield* tmpdirScoped()
-      expect(globalThis).not.toHaveProperty(marker)
-      yield* Effect.promise(() => Bun.write(path.join(directory.path, ".openbots/plugins/greeter.ts"), plugin))
+      const marker = path.join(directory.path, "ran.txt")
+      yield* Effect.promise(() =>
+        Bun.write(path.join(directory.path, ".openbots/plugins/greeter.ts"), plugin(marker)),
+      )
 
       const entry = blocked(yield* inventory(directory.path))
 
@@ -111,7 +117,7 @@ describe("plugin activation authorization", () => {
         state: { status: "failed", error: expect.stringContaining("authorization record") },
       })
       // The refusal happens before the import, so no module-scope code ran.
-      expect(globalThis).not.toHaveProperty(marker)
+      expect(yield* ran(marker)).toBe(false)
     }),
   )
 
@@ -119,14 +125,61 @@ describe("plugin activation authorization", () => {
     Effect.gen(function* () {
       const directory = yield* tmpdirScoped()
       const file = path.join(directory.path, ".openbots/plugins/greeter.ts")
-      yield* Effect.promise(() => Bun.write(file, plugin))
+      const marker = path.join(directory.path, "ran.txt")
+      yield* Effect.promise(() => Bun.write(file, plugin(marker)))
       authorized.add(`local:${file}`)
 
       const entries = yield* inventory(directory.path)
 
-      expect(blocked(entries)?.state).toEqual({ status: "active" })
-      expect(globalThis).toHaveProperty(marker)
       authorized.delete(`local:${file}`)
+
+      expect(blocked(entries)?.state).toEqual({ status: "active" })
+      expect(yield* ran(marker)).toBe(true)
+    }),
+  )
+
+  it.live("refuses an authorized plugin while no driver can host its process, before importing it", () =>
+    Effect.gen(function* () {
+      const directory = yield* tmpdirScoped()
+      const file = path.join(directory.path, ".openbots/plugins/greeter.ts")
+      const marker = path.join(directory.path, "ran.txt")
+      yield* Effect.promise(() => Bun.write(file, plugin(marker)))
+      authorized.add(`local:${file}`)
+      isolation.streaming = false
+
+      const state = blocked(yield* inventory(directory.path))?.state
+
+      isolation.streaming = true
+      authorized.delete(`local:${file}`)
+
+      // Authorized and still refused: approval says the code may exist here, the runtime says
+      // whether this host can run it without escaping its confinement.
+      expect(state?.status).toBe("failed")
+      if (state?.status !== "failed") return
+      expect(state.error).toContain("confinement")
+      expect(state.error).not.toContain("authorization record")
+      expect(yield* ran(marker)).toBe(false)
+    }),
+  )
+
+  it.live("reports an unapproved plugin as unapproved even when no runtime is available", () =>
+    Effect.gen(function* () {
+      const directory = yield* tmpdirScoped()
+      yield* Effect.promise(() =>
+        Bun.write(
+          path.join(directory.path, ".openbots/plugins/greeter.ts"),
+          plugin(path.join(directory.path, "ran.txt")),
+        ),
+      )
+      isolation.streaming = false
+
+      const state = blocked(yield* inventory(directory.path))?.state
+
+      isolation.streaming = true
+
+      expect(state?.status).toBe("failed")
+      if (state?.status !== "failed") return
+      expect(state.error).toContain("authorization record")
     }),
   )
 
@@ -154,7 +207,7 @@ describe("plugin activation authorization", () => {
       const directory = yield* tmpdirScoped()
       const root = path.join(directory.path, "external/greeter")
       yield* Effect.promise(async () => {
-        await Bun.write(path.join(root, "index.ts"), plugin)
+        await Bun.write(path.join(root, "index.ts"), plugin(path.join(directory.path, "ran.txt")))
         await Bun.write(path.join(directory.path, ".openbots/openbots.json"), JSON.stringify({ plugins: [root] }))
       })
       authorized.add(`local:${root}`)

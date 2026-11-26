@@ -8,6 +8,7 @@ import { Global } from "@openbots/util/global"
 import { Command } from "@openbots/core/command"
 import { ConfigPluginSource } from "@openbots/core/config/plugin/source"
 import { ExtensionApproval as Approvals } from "@openbots/core/extension-repository/approval"
+import { SandboxDriver } from "@openbots/core/sandbox/driver"
 import { Instance } from "@openbots/core/instance"
 import { LocationServiceMap } from "@openbots/core/location-services"
 import { Location } from "@openbots/core/location"
@@ -18,6 +19,7 @@ import { Database } from "../../src/database/database"
 import { Bus } from "../../src/bus"
 import { tempGlobalLayer } from "../fixture/global"
 import { approveAll } from "../fixture/extension-approval"
+import { streaming } from "../fixture/sandbox-driver"
 import { offlineModels } from "../fixture/models"
 import { tmpdirScoped } from "../fixture/tmpdir"
 import { advance } from "../lib/clock"
@@ -58,6 +60,7 @@ const instances = Layer.effect(
     const bindings: LayerNode.Replacements = [
       Global.node.replace(tempGlobalLayer),
       Approvals.node.replace(approveAll),
+      SandboxDriver.node.replace(streaming),
       offlineModels,
       ConfigPluginSource.node.replace(sourceLayer),
       LocationServiceMap.node.replace(Layer.succeed(LocationServiceMap.Service, map)),
@@ -77,6 +80,7 @@ const it = testEffect(
     offlineModels,
     LocationServiceMap.node.replace(instances),
     Approvals.node.replace(approveAll),
+    SandboxDriver.node.replace(streaming),
   ]),
 )
 
