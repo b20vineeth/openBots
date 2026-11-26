@@ -18,7 +18,9 @@ const main = path.join(import.meta.dirname, "..", "..", "out", "main", "index.js
 const cliDev = process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli")
 
 let app!: ElectronApplication
+
 let page: Page
+
 let backend!: ReturnType<typeof createIsolatedBackend>
 
 type Fixtures = {
@@ -31,6 +33,7 @@ type Fixtures = {
 let fixtures: Fixtures
 
 const settings = () => page.getByTestId("settings-screen")
+
 const navItem = (name: string) => page.locator(".settings-nav").getByRole("tab", { name, exact: true })
 
 async function applicationWindow() {
@@ -66,6 +69,16 @@ test("the desktop provisions an approval authority before the backend starts", a
 
   // The private half never leaves the main process; the backend can only verify with this.
   expect(authority).toMatch(/^[A-Za-z0-9_-]{40,}$/)
+
+  // The same process also opens a loopback surface for clients that cannot receive this window's IPC.
+  const surface = await app.evaluate(() => [
+    process.env.OPENBOTS_APPROVAL_SURFACE,
+    process.env.OPENBOTS_APPROVAL_SURFACE_TOKEN,
+  ])
+
+  expect(surface[0]).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/)
+  expect(surface[1]).toMatch(/^[A-Za-z0-9_-]{40,}$/)
+  expect(surface[1]).not.toBe(authority)
   await expect(async () => {
     await page.keyboard.press("Control+,")
     await expect(settings()).toBeVisible({ timeout: 2_000 })
@@ -157,6 +170,7 @@ async function answerNativeDialog(response: 0 | 1, swap?: string) {
 
       boxes.showMessageBox = async () => {
         counter.__approvalConfirmations = (counter.__approvalConfirmations ?? 0) + 1
+
         if (input.swap !== undefined) {
           const modules = process as unknown as { getBuiltinModule: (id: string) => { writeFileSync: (file: string, data: string) => void } }
 
@@ -178,6 +192,7 @@ async function confirmations() {
   const total = await app.evaluate(
     () => (globalThis as typeof globalThis & { __approvalConfirmations?: number }).__approvalConfirmations ?? 0,
   )
+
   await app.evaluate(() => {
     const counter = globalThis as typeof globalThis & { __approvalConfirmations?: number }
     counter.__approvalConfirmations = 0

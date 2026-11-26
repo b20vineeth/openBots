@@ -1,6 +1,7 @@
 import { app } from "electron"
 import { Context, Effect, FileSystem, Layer, Path } from "effect"
 import { ExtensionApprovalAuthority } from "../extension/approval-authority"
+import { ExtensionApprovalSurface } from "../extension/approval-surface"
 import { BackgroundServiceState } from "./background-service-state"
 import { cleanStages } from "./cli-stages"
 import { DesktopCli } from "./desktop-cli"
@@ -43,6 +44,18 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
   const persistence = yield* Effect.sync(() => ExtensionApprovalAuthority.persistenceWarning())
 
   if (persistence) yield* Effect.logWarning("approval authority is session-only", { reason: persistence })
+  // Clients that cannot receive the renderer's IPC ask this process instead. The sidecar learns the
+  // loopback address and token through its environment, which grants asking for the dialog only.
+  const surface = yield* Effect.promise(() => ExtensionApprovalSurface.ensure())
+
+  if (surface.url) {
+    process.env[ExtensionApprovalSurface.SURFACE_ENV] = surface.url
+    process.env[ExtensionApprovalSurface.TOKEN_ENV] = surface.token
+    yield* Effect.logInfo("approval surface listening", { url: surface.url })
+  } else {
+    yield* Effect.logWarning("approval surface unavailable", { reason: surface.reason })
+  }
+
   const desktopCli = yield* DesktopCli.Service
   const runFork = Effect.runForkWith(yield* Effect.context<FileSystem.FileSystem | Path.Path>())
   const isolated = !app.isPackaged && process.env.openbots_DESKTOP_ISOLATED_SERVER === "1"
@@ -54,6 +67,7 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
 
   if (isolated) process.env.XDG_STATE_HOME = app.getPath("userData")
   const client = yield* Effect.promise(() => import("@openbots/client/service"))
+
   // Ask the client for the file this CLI registers in. The CLI names it after its build channel, so
   // looking only at `service.json` misses a healthy service on every non-release build and turns
   // each launch into a second, duplicate contender instead of a reuse.

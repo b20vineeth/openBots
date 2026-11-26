@@ -74,17 +74,23 @@ Provisioning: the desktop main process sets `OPENBOTS_APPROVAL_AUTHORITY` to the
 Ed25519 public key before it starts the sidecar. A public key is not a credential, so inheriting it
 through the environment grants nothing.
 
-**A server with no key refuses, unless it is deliberately allowed to decide unsigned.** A sidecar that
-lost its key must not quietly accept its caller's own answer, so the default is a refusal (`403`,
-audited) whose reason names both variables and sends the person to the desktop app. A development
-server — a browser session's backend, a hand-started local service — opts in with
-`OPENBOTS_ALLOW_UNSIGNED_APPROVALS=1`; it then records the decision the owner credential made and
-stores the approver as `unverified:<actor>`. The app answers without a proof in that window because a
-browser has no protected surface to sign with, and the distinction stays visible in the durable
-audit, where a verified answer is `human:<key id>` and an unsigned one is `unverified:<actor>`. A
-keyed server always takes the signed path and refuses an answer that carries no proof, which is what
-a browser session sees against the desktop's own sidecar: the record stays pending and the person
-approves from the desktop app.
+**A server with no usable key refuses, and there is no unsigned mode.** A sidecar that lost its key
+must not quietly accept its caller's own answer, so a missing key and an unparsable key are both a
+refusal (`403`, audited) whose reason names `OPENBOTS_APPROVAL_AUTHORITY` and sends the person to the
+desktop app. Nothing can turn that into a downgrade: the key is read once when the server starts
+(`ApprovalAuthority.seal`), so code running inside the process — a plugin, an integration — cannot
+assign to `process.env` later and swap in a key it holds or delete the check.
+
+**A client with no proof asks the desktop, which holds the key.** The renderer's confirmation comes
+back over IPC, but a browser session, a fresh backend and a hand-started server have no such channel.
+For those, the server asks a loopback approval surface (`OPENBOTS_APPROVAL_SURFACE` plus a token) that
+the desktop main process opens before it starts the sidecar. The surface shows the same native
+dialog, in the process that holds the private key, and returns a signature over the record the server
+issued; the server verifies it exactly like a proof a client carried. The token authorizes asking for
+the dialog and never signs anything, so it grants nothing an owner credential did not already allow.
+With no surface configured the answer is refused (`403`, naming the variable) and the record stays
+pending — never decided by the caller. A person dismissing the dialog withdraws the record as
+`cancelled` instead of leaving it pending, so the app can ask again cleanly.
 
 **CLI and TUI** request approvals but do not answer them. A shell command cannot prove a person
 answered, and the terminal is exactly what an agent can drive, so both print the pending record and

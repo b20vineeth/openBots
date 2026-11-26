@@ -639,10 +639,12 @@ stale proof, foreign key, device credential all refused; the record stays pendin
 accepted and recorded as `human:<key id>`; replay returns 409; `access.denied` is audited; a server
 without an authority fails closed; and a local plugin whose files changed after approval is refused
 with 409. `packages/core/test/skill-import.test.ts` proves the content digest changes with the bytes.
-A server with no authority refuses by default, so a sidecar that lost its key cannot accept its
-caller's own answer; a development server that sets `OPENBOTS_ALLOW_UNSIGNED_APPROVALS=1` records the
-owner's decision as `unverified:<actor>` instead, which keeps browser sessions working, and the audit
-keeps the two kinds of answer apart.
+A server with no authority refuses, and so does one whose authority does not parse, so a sidecar that
+lost its key cannot accept its caller's own answer; the key is sealed when the server starts, so
+removing it from the environment at runtime does not downgrade the check. A client with no protected
+surface of its own (a browser session) sends the decision unsigned and the server asks the desktop's
+loopback approval surface, which shows the same native dialog and signs the answer; with no surface
+the request is refused and the record stays pending, and a dismissed dialog withdraws it.
 
 `packages/desktop/e2e/settings/extension-approval.spec.ts` runs the built application against its own
 isolated backend and covers the four interactions: approving installs, dismissing installs nothing

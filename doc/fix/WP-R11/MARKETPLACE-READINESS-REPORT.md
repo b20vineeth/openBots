@@ -304,16 +304,20 @@ is MP-WP05's package trust work and is not claimed here.
 foreign fingerprint refused, stale proof refused, another key's proof refused, device credential
 refused, record still pending afterwards, signed answer accepted and attributed to `human:…`, replay
 409, `access.denied` and `approval.granted` in the durable audit, a local plugin changed after
-approval refused with 409, and a server without an authority refusing by default while the
-deliberate `OPENBOTS_ALLOW_UNSIGNED_APPROVALS=1` opt-in records the owner's answer as
-`unverified:<actor>` rather than claiming a verified one. `packages/core/test/skill-import.test.ts`
+approval refused with 409, a server with a missing and with an unparsable authority both refusing every
+decision (including one that carries a signature there is no key to check), the key removed from the
+environment at runtime still refusing, and a decision without a proof being answered by the local
+approval surface and attributed to `human:…` — or refused while the record stays pending when no
+surface is configured, withdrawn as `cancelled` when the person dismisses it, and refused when the
+surface returns a signature that covers nothing. `packages/core/test/skill-import.test.ts`
 covers the content digest changing with the bytes. Existing lifecycle tests (single use, expiry,
 cancellation, project binding, concurrency, audit persistence) still pass.
 `packages/desktop/e2e/settings/extension-approval.spec.ts` runs the built application against an
 isolated backend for the four interactions a person has: approve, dismiss, change the content after
 the review, and import a skill; only the native confirmation is replaced, while the signature, the
 server check and the installation are the shipped paths. `packages/app/e2e/regression/plugins.spec.ts`
-keeps the browser path working, where the window answers unsigned and the server records that.
+keeps the browser path working, where the window has no surface and the server asks the desktop's
+loopback approval surface (or refuses when the desktop is not running).
 
 **Still true.** Row 2.14 (package digest/signature verification), 2.15 (plugin process isolation) and
 2.10's package-approval half stay open; the catalog remains read-only and `trust: "schema-only"`.

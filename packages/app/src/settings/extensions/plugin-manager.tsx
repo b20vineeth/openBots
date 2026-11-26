@@ -50,9 +50,12 @@ function pluginSource(plugin: PluginInfo) {
 /** The configured target: packages keep their spec; local plugins are configured by folder. */
 function pluginTarget(plugin: PluginInfo) {
   if (plugin.source.type === "package") return plugin.source.target
+
   if (plugin.source.type !== "local") return undefined
+
   if (plugin.state.status === "disabled") return plugin.source.path
   const separator = Math.max(plugin.source.path.lastIndexOf("/"), plugin.source.path.lastIndexOf("\\"))
+
   return separator > 0 ? plugin.source.path.slice(0, separator) : plugin.source.path
 }
 
@@ -104,6 +107,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
     const cause = plugins.error
 
     if (!cause) return
+
     return cause instanceof Error ? cause.message : String(cause)
   }
 
@@ -137,6 +141,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
   async function approve(input: Parameters<typeof sdk.api.plugin.approval>[0]) {
     const requested = await sdk.api.plugin.approval(input)
     const view = requested.data
+
     const recorded = await decideExtensionApproval({
       platform,
       approval: { id: view.id, fingerprint: view.fingerprint, target: view.request.target },
@@ -155,6 +160,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
   async function refreshInstalled(target: string) {
     for (let attempt = 0; attempt < 25; attempt++) {
       await refetch()
+
       if ((plugins() ?? []).some((plugin) => pluginTarget(plugin) === target)) return
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
@@ -179,6 +185,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
 
   async function setEnabled(plugin: PluginInfo) {
     const target = pluginTarget(plugin)
+
     if (!target) return
     const enabled = plugin.state.status === "disabled"
     setBusy(target)
@@ -199,6 +206,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
 
   async function uninstall(plugin: PluginInfo) {
     const target = pluginTarget(plugin)
+
     if (!target) return
     setBusy(target)
     setError(undefined)
@@ -578,11 +586,14 @@ const PluginConfigureDialog: Component<{ plugin: PluginInfo; onClose: () => void
   const save = async () => {
     setSaving(true)
     setError(undefined)
+
     try {
       const parsed: unknown = text().trim() ? JSON.parse(text()) : {}
+
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
         throw new Error(language.t("settings.plugins.configure.invalid"))
       const target = pluginTarget(props.plugin)
+
       if (!target) throw new Error(language.t("settings.plugins.configure.unavailable"))
       await sdk.api.plugin.configure({ target, options: parsed as Record<string, unknown> })
       showToast({ variant: "success", title: language.t("settings.plugins.configure.success") })
@@ -672,11 +683,14 @@ const PluginInstallDialog: Component<{
 
   const chooseFolder = async () => {
     if (platform.platform !== "desktop") return
+
     const picked = await platform.openDirectoryPickerDialog({
       title: language.t("settings.plugins.install.local.browse"),
       multiple: false,
     })
+
     const path = Array.isArray(picked) ? picked[0] : picked
+
     if (path) {
       setValue(path)
       reset()
@@ -688,6 +702,7 @@ const PluginInstallDialog: Component<{
     setError(undefined)
     setPreview(undefined)
     setApproved(false)
+
     try {
       const result = await sdk.api.plugin.preview({ source: source() })
       setPreview(result.data)
@@ -702,10 +717,13 @@ const PluginInstallDialog: Component<{
     if (!preview() || !approved()) return
     setInstalling(true)
     setError(undefined)
+
     try {
       const parsed: unknown = options().trim() ? JSON.parse(options()) : undefined
+
       if (parsed !== undefined && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
         throw new Error(language.t("settings.plugins.install.optionsInvalid"))
+
       // The review the person just completed is recorded by the backend as its own decision; the
       // install then spends that record once.
       const requested = await sdk.api.plugin.approval({
@@ -713,6 +731,7 @@ const PluginInstallDialog: Component<{
         source: source(),
         options: parsed as { [key: string]: JsonValue } | undefined,
       })
+
       const recorded = await decideExtensionApproval({
         platform,
         approval: {
