@@ -247,15 +247,54 @@ Electron results are not a substitute and are not reported here.
 
 ## 13. Commits
 
-See section 14 for the pushed state. This work package adds three commits on top of `c9458c48`.
+On top of `c9458c48` (the head PR #203 merged), pushed to `origin/fix/OB-unsigned-approval-opt-in`:
+
+| SHA | Subject |
+| --- | --- |
+| `b5904ec5` | fix(extension): restore installation options validation |
+| `d3975500` | fix(security): enforce legacy plugin activation authorization |
+| `ba660692` | fix(cli): wait as long as the approval surface allows a person |
+| `079a5516` | docs(verification): record marketplace authorization closure |
+| `5ce11412` | docs: record the local CI mirror result for MP-WP04D |
+
+Remote branch tip after the final push: `5ce11412` (local and `origin` agree).
 
 ## 14. PR #203
 
 **PR #203 is already merged.** `origin/main` is `9741a0b9 Merge pull request #203 from
 b20vineeth/fix/OB-unsigned-approval-opt-in`, whose head is `c9458c48`. Local and remote branch tips were
 `c9458c48` when this package started. New commits on this branch therefore cannot appear in #203 and no
-merge of it is pending; a follow-up PR is required for this package's commits. The proposed description is
-appended below.
+merge of it is pending; a follow-up PR is required for this package's commits.
+
+### Proposed follow-up PR (base `main`, head `fix/OB-unsigned-approval-opt-in`)
+
+**Title:** Marketplace authorization closure: options validation and legacy activation
+
+**Body:**
+
+```
+Closes the two source-level gaps MP-WP04C left open on top of #203.
+
+1. Installation options are validated against the API shape again. The check was dropped
+   while an `as` cast was removed, so an array, scalar or `null` could become a pending
+   approval for a request the API rejects. `plugin-options.ts` decodes with
+   Schema.Record(String, Json) before any request and keeps arbitrary/nested values.
+2. A package or folder no longer executes without an authorization record. Activation reads
+   ExtensionApproval.approved() (consumed `kind = plugin` records) and refuses an external
+   target before PluginModule.load imports it. Built-ins, SDK and instance plugins are
+   unaffected; a hand-added config entry or a file in plugin/ is listed as failed with
+   "Approve it in Settings → Plugins", and enabling it through the signed flow authorizes the
+   next activation. No configuration or plugin is deleted.
+3. CLI `plugin update` waits up to 150 s instead of 30 s, matching the 90 s the desktop
+   surface gives a person to answer.
+
+Verification: bun run check 34/34; lint:changed 0 problems; new tests — 7 app, 4 core
+activation-authorization, plus the existing approval lifecycle suites (55 core, 2 server
+authority, 9 desktop). verify:local fails only on the known pre-existing cases (environment
+doctor without pwsh/rg, three schema unit tests, app permissionStatus, app installer,
+desktop E2E backend ownership). Packaged Windows (D-WP-R00-23) and a real-browser approval
+session were not executed; process isolation and package trust stay with MP-WP05.
+```
 
 ## 15. Merge readiness
 
