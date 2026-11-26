@@ -7,6 +7,7 @@ import { SettingsButton } from "@/settings/components/SettingsButton"
 import { SettingsDialog } from "@/settings/components/SettingsDialog"
 import { SettingsTextInput } from "@/settings/components/SettingsInput"
 import { SettingsSelect } from "@/settings/components/SettingsSelect"
+import { answerApproval } from "./approval"
 import type { SkillProject } from "./skill-dialog"
 
 type Method = "file" | "folder" | "zip" | "git"
@@ -222,21 +223,21 @@ export const SkillImportDialog: Component<{
       })
       // The answer carries a signature only the protected surface can produce, over the exact record
       // and content the server inspected.
-      const confirm = platform.confirmExtensionApproval
+      const proof = await answerApproval(
+        platform,
+        {
+          approvalID: requested.data.id,
+          fingerprint: requested.data.fingerprint,
+          target: requested.data.request.target,
+        },
+        () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id, ...location() }),
+      )
 
-      if (!confirm) throw new Error("Approving a skill import needs the OpenBots desktop app.")
-
-      const proof = await confirm({
-        approvalID: requested.data.id,
-        decision: "approve",
-        fingerprint: requested.data.fingerprint,
-        target: requested.data.request.target,
-      })
-
+      if (proof === undefined) return
       await sdk.api["server.extension"].approval.decide({
         approvalID: requested.data.id,
         decision: "approve",
-        proof: { signature: proof.signature, signedAt: proof.signedAt },
+        ...(proof === "unsigned" ? {} : { proof }),
         ...location(),
       })
       await sdk.api.skill.importInstall({

@@ -303,10 +303,16 @@ is MP-WP05's package trust work and is not claimed here.
 **Evidence.** `packages/server/test/extension-authority.test.ts`: asserted approval fields refused,
 foreign fingerprint refused, stale proof refused, another key's proof refused, device credential
 refused, record still pending afterwards, signed answer accepted and attributed to `human:…`, replay
-409, `access.denied` and `approval.granted` in the durable audit, unconfigured server fails closed,
-and a local plugin changed after approval is refused with 409. `packages/core/test/skill-import.test.ts`
+409, `access.denied` and `approval.granted` in the durable audit, a local plugin changed after
+approval refused with 409, and a server without an authority recording the owner's answer as
+`unverified:<actor>` rather than claiming a verified one. `packages/core/test/skill-import.test.ts`
 covers the content digest changing with the bytes. Existing lifecycle tests (single use, expiry,
 cancellation, project binding, concurrency, audit persistence) still pass.
+`packages/desktop/e2e/settings/extension-approval.spec.ts` runs the built application against an
+isolated backend for the four interactions a person has: approve, dismiss, change the content after
+the review, and import a skill; only the native confirmation is replaced, while the signature, the
+server check and the installation are the shipped paths. `packages/app/e2e/regression/plugins.spec.ts`
+keeps the browser path working, where the window answers unsigned and the server records that.
 
 **Still true.** Row 2.14 (package digest/signature verification), 2.15 (plugin process isolation) and
 2.10's package-approval half stay open; the catalog remains read-only and `trust: "schema-only"`.

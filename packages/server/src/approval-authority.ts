@@ -13,11 +13,17 @@ import type { ExtensionApproval } from "@openbots/schema/extension-approval"
  * - an agent session, a plugin, a shell command - can therefore request an approval but can never
  * mint the proof that answers it.
  *
- * Without a configured key the server fails closed: privileged operations stay refused and the person
- * is told to approve from the desktop app. See doc/design/marketplace-catalog/EXTENSION-APPROVAL.md.
+ * A server without a key has nothing to verify, so it records the owner's own decision instead of
+ * pretending an answer was checked: the approver is stored as `unverified:<actor>` and the audit
+ * keeps that distinction. That is the mode a browser session's dev server and a hand-started sidecar
+ * run in; the desktop app always provisions the key. See
+ * doc/design/marketplace-catalog/EXTENSION-APPROVAL.md.
  */
 
 export const ENV = "OPENBOTS_APPROVAL_AUTHORITY"
+
+/** How this server can answer an approval: with a key it checks, or not at all. */
+export type Mode = "signed" | "unverified"
 
 /** How long an answer stays valid, so a signature captured from a log cannot be replayed later. */
 export const freshness = 2 * 60 * 1_000
@@ -55,6 +61,20 @@ export function configured(value: string | undefined = process.env[ENV]) {
   }
   return cache.get(raw)
 }
+
+/**
+ * Whether this server can check a signature. An unparsable key counts as absent: it verifies nothing,
+ * so the server runs unverified rather than trusting an answer it cannot check.
+ */
+export function mode(value: string | undefined = process.env[ENV]): Mode {
+  return configured(value) ? "signed" : "unverified"
+}
+
+/**
+ * The approver recorded when there was no key: the owner's identity, marked so the durable record
+ * never claims a signature it did not receive.
+ */
+export const unverified = (actor: string) => `unverified:${actor}`
 
 /** A stable, credential-free name for the approving surface, recorded on the decision and the audit. */
 export function signer(value?: string) {

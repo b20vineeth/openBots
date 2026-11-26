@@ -66,7 +66,10 @@ it.live(
       const request = () => call("POST", "/api/plugin/approval", { action: "install", source: { type: "local", path: plugin } })
       const pending = () =>
         call("GET", "/api/extension/approval").pipe(
-          Effect.map((list) => (list.body as { data: { id: string; status: string }[] }).data),
+          Effect.map(
+            (list) =>
+              (list.body as { data: { id: string; status: string; decidedBy?: string }[] }).data,
+          ),
         )
       const message = (response: { body?: Record<string, unknown> }) => String(response.body?.message ?? "")
 
@@ -177,15 +180,29 @@ it.live(
       expect(events.some((event) => event.event === "access.denied" && event.outcome === "denied")).toBe(true)
       expect(events.some((event) => event.event === "approval.granted" && event.outcome === "approved")).toBe(true)
 
-      // 9. With no authority provisioned the server fails closed instead of trusting the caller.
+      // 9. A server with no authority has nothing to check, so the owner's answer decides - and the
+      //    durable record says it was not signed, so it is never mistaken for a verified approval.
       const configured = process.env.OPENBOTS_APPROVAL_AUTHORITY
       delete process.env.OPENBOTS_APPROVAL_AUTHORITY
       const unattended = yield* request()
-      const unconfigured = yield* call("POST", `/api/extension/approval/${(unattended.body as { data: { id: string } }).data.id}/decide`, {
+      const unsignedRecord = (unattended.body as { data: { id: string } }).data
+      const unconfigured = yield* call("POST", `/api/extension/approval/${unsignedRecord.id}/decide`, {
         decision: "approve",
       })
-      expect(unconfigured.status).toBe(403)
-      expect(message(unconfigured)).toContain("no approval authority")
+      expect(unconfigured.status).toBe(200)
+      const unsigned = (yield* pending()).find((view) => view.id === unsignedRecord.id)
+      expect(unsigned?.status).toBe("approved")
+      expect(unsigned?.decidedBy).toStartWith("unverified:owner:")
+
+      //    The unsigned answer still binds the folder: code swapped in after it was given is refused.
+      yield* Effect.promise(() =>
+        fs.writeFile(path.join(plugin, "index.js"), 'export default { id: "fixture-plugin", setup() { throw new Error("swapped") } }\n'),
+      )
+      const swapped = yield* call("POST", "/api/plugin/install", {
+        source: { type: "local", path: plugin },
+        approval: unsignedRecord.id,
+      })
+      expect(swapped.status).toBe(409)
       process.env.OPENBOTS_APPROVAL_AUTHORITY = configured
     }),
   60_000,

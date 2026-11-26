@@ -14,6 +14,7 @@ import { SettingsTextarea, SettingsTextInput } from "@/settings/components/Setti
 import { SettingsSelect } from "@/settings/components/SettingsSelect"
 import { SettingsList } from "@/settings/list"
 import { SettingsSearchField } from "@/settings/search-field"
+import { answerApproval } from "./approval"
 import { filterPlugins, type PluginStatusFilter } from "./plugins-overview"
 
 const statusFilters: readonly PluginStatusFilter[] = ["all", "active", "failed"]
@@ -133,28 +134,38 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
    * The backend records the operation, and a person answers it in the protected surface, which signs
    * the answer. This window never asserts the approval itself: it passes the signed proof, which the
    * server checks against the record, so a caller holding only the server credential cannot approve
-   * its own installation. The install call then spends that record once.
+   * its own installation. The install call then spends that record once. Returns undefined when the
+   * person dismissed the confirmation, so the caller performs nothing.
    */
   async function approve(input: Parameters<typeof sdk.api.plugin.approval>[0]) {
     const requested = await sdk.api.plugin.approval(input)
     const view = requested.data
-    const confirm = platform.confirmExtensionApproval
+    const proof = await answerApproval(
+      platform,
+      { approvalID: view.id, fingerprint: view.fingerprint, target: view.request.target },
+      () => sdk.api["server.extension"].approval.cancel({ approvalID: view.id }),
+    )
 
-    if (!confirm) throw new Error("Approving an extension needs the OpenBots desktop app.")
-
-    const proof = await confirm({
-      approvalID: view.id,
-      decision: "approve",
-      fingerprint: view.fingerprint,
-      target: view.request.target,
-    })
-
+    if (proof === undefined) return undefined
     await sdk.api["server.extension"].approval.decide({
       approvalID: view.id,
       decision: "approve",
-      proof: { signature: proof.signature, signedAt: proof.signedAt },
+      ...(proof === "unsigned" ? {} : { proof }),
     })
     return view.id
+  }
+
+  /**
+   * An installed plugin appears in the inventory once the backend's configuration reload has
+   * activated it, which can settle just after the install response. Re-read until the plugin that
+   * was just installed is present, so the screen never shows the state before the installation.
+   */
+  async function refreshInstalled(target: string) {
+    for (let attempt = 0; attempt < 25; attempt++) {
+      await refetch()
+      if ((plugins() ?? []).some((plugin) => pluginTarget(plugin) === target)) return
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
   }
 
   async function update(target: string) {
@@ -163,6 +174,8 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
 
     try {
       const approval = await approve({ action: "update", target })
+
+      if (approval === undefined) return
       await sdk.api.plugin.update({ targets: [target], approvals: { [target]: approval } })
       await refetch()
     } catch (cause) {
@@ -181,6 +194,8 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
 
     try {
       const approval = enabled ? await approve({ action: "enable", target }) : undefined
+
+      if (enabled && approval === undefined) return
       await sdk.api.plugin.enabled({ target, enabled, ...(approval === undefined ? {} : { approval }) })
       await refetch()
     } catch (cause) {
@@ -198,6 +213,8 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
 
     try {
       const approval = await approve({ action: "uninstall", target })
+
+      if (approval === undefined) return
       await sdk.api.plugin.remove({ target, approval })
       setConfirmingUninstall(false)
       setViewing(undefined)
@@ -455,7 +472,7 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
       <PluginInstallDialog
         open={props.installOpen}
         onClose={() => props.onInstallOpenChange(false)}
-        onInstalled={() => void refetch()}
+        onInstalled={(target) => void refreshInstalled(target)}
       />
 
       <Show when={viewing()}>
@@ -632,7 +649,12 @@ const PluginConfigureDialog: Component<{ plugin: PluginInfo; onClose: () => void
   )
 }
 
-const PluginInstallDialog: Component<{ open: boolean; onClose: () => void; onInstalled: () => void }> = (props) => {
+const PluginInstallDialog: Component<{
+  open: boolean
+  onClose: () => void
+  /** The installed plugin's configured target, so the inventory can be read until it appears. */
+  onInstalled: (target: string) => void
+}> = (props) => {
   const language = useLanguage()
   const platform = usePlatform()
   const sdk = useServerSDK()
@@ -699,20 +721,21 @@ const PluginInstallDialog: Component<{ open: boolean; onClose: () => void; onIns
         source: source(),
         options: parsed as { [key: string]: JsonValue } | undefined,
       })
-      const confirm = platform.confirmExtensionApproval
+      const proof = await answerApproval(
+        platform,
+        {
+          approvalID: requested.data.id,
+          fingerprint: requested.data.fingerprint,
+          target: requested.data.request.target,
+        },
+        () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id }),
+      )
 
-      if (!confirm) throw new Error("Approving an extension needs the OpenBots desktop app.")
-      const proof = await confirm({
-        approvalID: requested.data.id,
-        decision: "approve",
-        fingerprint: requested.data.fingerprint,
-        target: requested.data.request.target,
-      })
-
+      if (proof === undefined) return
       await sdk.api["server.extension"].approval.decide({
         approvalID: requested.data.id,
         decision: "approve",
-        proof: { signature: proof.signature, signedAt: proof.signedAt },
+        ...(proof === "unsigned" ? {} : { proof }),
       })
       await sdk.api.plugin.install({
         source: source(),
@@ -720,7 +743,7 @@ const PluginInstallDialog: Component<{ open: boolean; onClose: () => void; onIns
         options: parsed as { [key: string]: JsonValue } | undefined,
       })
       showToast({ variant: "success", title: language.t("settings.plugins.install.success") })
-      props.onInstalled()
+      props.onInstalled(requested.data.request.target)
       props.onClose()
       setValue("")
       setOptions("")

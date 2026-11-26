@@ -63,12 +63,18 @@ export const ExtensionHandler = HttpApiBuilder.group(Api, "server.extension", (h
           })
         // The answer is a signature by the protected surface over this record and this fingerprint,
         // so an answer for another operation, an older one, or a client-supplied assertion is refused.
-        const refused = ApprovalAuthority.verify({
-          approvalID: id,
-          decision: ctx.payload.decision,
-          fingerprint: current.fingerprint,
-          proof: ctx.payload.proof,
-        })
+        // Without a configured authority there is nothing to check, so the owner's answer decides
+        // and is recorded as unverified rather than being presented as a signature.
+        const mode = ApprovalAuthority.mode()
+        const refused =
+          mode === "signed"
+            ? ApprovalAuthority.verify({
+                approvalID: id,
+                decision: ctx.payload.decision,
+                fingerprint: current.fingerprint,
+                proof: ctx.payload.proof,
+              })
+            : undefined
         if (refused) {
           yield* approvals.audit({
             event: "access.denied",
@@ -85,7 +91,10 @@ export const ExtensionHandler = HttpApiBuilder.group(Api, "server.extension", (h
         const decided = yield* attempt(
           approvals.decide({
             id,
-            by: ApprovalAuthority.signer() ?? "human:unknown",
+            by:
+              mode === "signed"
+                ? (ApprovalAuthority.signer() ?? "human:unknown")
+                : ApprovalAuthority.unverified(caller.actor),
             decision: ctx.payload.decision,
             ...(ctx.payload.reason === undefined ? {} : { reason: ctx.payload.reason }),
           }),

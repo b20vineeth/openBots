@@ -72,9 +72,17 @@ What this closes:
 
 Provisioning: the desktop main process sets `OPENBOTS_APPROVAL_AUTHORITY` to the base64url raw
 Ed25519 public key before it starts the sidecar. A public key is not a credential, so inheriting it
-through the environment grants nothing. A server with no authority configured fails closed: every
-decision is refused with an explanation naming the variable, and privileged extension operations stay
-impossible until one is provisioned.
+through the environment grants nothing.
+
+**A server with no key decides unverified, and says so.** There is nothing to check, so the server
+does not pretend: it records the decision the owner credential made and stores the approver as
+`unverified:<actor>`. That is the mode a browser session's dev server and a hand-started sidecar run
+in, and it keeps extension installation usable there — the app answers without a proof, because a
+browser window has no protected surface to sign with. The distinction stays visible in the durable
+audit, where a verified answer is `human:<key id>` and an unverified one is `unverified:<actor>`, so
+nobody can mistake the two later. A keyed server still refuses an answer that carries no proof
+(`403`), which is the case a browser session sees against the desktop's own sidecar: the record stays
+pending and the person approves from the desktop app.
 
 **CLI and TUI** request approvals but do not answer them. A shell command cannot prove a person
 answered, and the terminal is exactly what an agent can drive, so both print the pending record and

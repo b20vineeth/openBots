@@ -208,8 +208,23 @@ const Group = HttpApiGroup.make("mock")
   .add(HttpApiEndpoint.get("skill", "/api/skill", { success: Json }))
   .add(HttpApiEndpoint.post("skillCreate", "/api/skill/create", { payload: JsonPayload, success: NoContent }))
   .add(HttpApiEndpoint.get("plugin", "/api/plugin", { success: Json }))
+  .add(
+    HttpApiEndpoint.post("extensionApprovalDecide", "/api/extension/approval/:approvalID/decide", {
+      params: { approvalID: Schema.String },
+      payload: JsonPayload,
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post("extensionApprovalCancel", "/api/extension/approval/:approvalID/cancel", {
+      params: { approvalID: Schema.String },
+      payload: JsonPayload,
+      success: Json,
+    }),
+  )
   .add(HttpApiEndpoint.post("pluginCheck", "/api/plugin/check", { payload: JsonPayload, success: Json }))
   .add(HttpApiEndpoint.post("pluginUpdate", "/api/plugin/update", { payload: JsonPayload, success: NoContent }))
+  .add(HttpApiEndpoint.post("pluginApproval", "/api/plugin/approval", { payload: JsonPayload, success: Json }))
   .add(HttpApiEndpoint.post("pluginPreview", "/api/plugin/preview", { payload: JsonPayload, success: Json }))
   .add(HttpApiEndpoint.post("pluginInstall", "/api/plugin/install", { payload: JsonPayload, success: NoContent }))
   .add(HttpApiEndpoint.post("pluginRemove", "/api/plugin/remove", { payload: JsonPayload, success: NoContent }))
