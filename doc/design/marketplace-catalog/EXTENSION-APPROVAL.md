@@ -92,10 +92,27 @@ With no surface configured the answer is refused (`403`, naming the variable) an
 pending — never decided by the caller. A person dismissing the dialog withdraws the record as
 `cancelled` instead of leaving it pending, so the app can ask again cleanly.
 
+**The surface shows the record, not a label.** The request carries the full `ExtensionApproval.Request`
+and the surface recomputes its fingerprint before showing anything; a record that does not hash to the
+fingerprint being signed is refused (`409`). The same check runs for the renderer's IPC path, so a
+requester inside the server — a plugin, an integration — cannot display a friendlier operation than
+the one the person is approving. The dialog shows the operation, kind, target, source, commit, scope,
+permissions, dependency and credential names.
+
+**The surface is bounded.** It listens on `127.0.0.1` only and refuses a request whose socket is not
+loopback, requires the bearer token (constant-time compare), caps the body at 8 KiB, drops a stalled
+connection after 10 s of headers or 15 s of body, shows one confirmation at a time, joins a duplicate
+request for the same approval to the dialog already open, queues at most four and refuses a burst
+beyond six confirmations per 30 s (`429`). Closing the app refuses pending and later requests instead
+of leaving them hanging. A refused, cancelled or unverifiable request is answered with a code the
+server reports as a refusal; none of them produces a signature.
+
 **CLI and TUI** request approvals but do not answer them. A shell command cannot prove a person
-answered, and the terminal is exactly what an agent can drive, so both print the pending record and
-direct the person to the desktop app (which signs with its key). This is a deliberate, documented
-trade-off, not a bypass: nothing in either surface can mint a proof.
+answered, and the terminal is exactly what an agent can drive. `openbots plugin update` creates the
+record, waits up to 30 s for the desktop's answer while printing the pending id, and then continues
+the update it requested; a denial, cancellation or expiry stops it, and a still-pending record is
+reported so the person can approve and run the command again. The TUI has no extension installation
+surface, so it requests nothing. Nothing in either surface can mint a proof.
 
 ## What is gated
 
@@ -108,7 +125,7 @@ trade-off, not a bypass: nothing in either surface can mint a proof.
 | Plugin disable | audit only | Nothing runs afterwards |
 | Plugin configure | audit only | Options cannot contain secrets (OB-ENV only); the change is recorded |
 | Skill import (file/folder/ZIP/Git) | required | Bound to source, commit, scope, project and the exact skill names |
-| Managed skill install/update | already gated | Reuses `ExtensionInstall` + `ExtensionSecurity.decide` |
+| Managed skill install/update | required | `ExtensionInstall` spends a server-issued record; there is no `approvedBy` field to assert |
 | Direct config edit (CLI `plugin remove`, hand-edited config) | not applicable | A local administrative file edit; documented, not silently changed |
 
 Installation approval is **not** runtime permission: it says a person allowed this code to exist at
@@ -128,6 +145,9 @@ is trimmed to the newest 2,000 rows. No secret, command line, or option value is
 ## Closed bypasses
 
 - A client-supplied `approve`/`approvedBy` is no longer accepted by any HTTP route.
+- `ExtensionRepository.Approval` has no approving identity and `ExtensionSecurity.decide` takes no
+  `approved` flag: the installer must spend a record through the approval service, so a future
+  installation adapter cannot inherit a bypass by naming an approver.
 - The plugin install handler builds its approval input from `plugin.source`/`options` only; a client
   cannot pass `actor` or `projectID`, because those fields do not exist in the request schema.
 - Skill imports state their own source, revision and selection, and the backend compares them with

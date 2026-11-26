@@ -656,3 +656,24 @@ replaces; the signature, the server check and the installation are the shipped p
 the person to the desktop app). A session-only key is used where the OS store cannot encrypt, so a
 restart asks again. Screen automation against the native dialog, package digest/signature trust and
 process isolation remain MP-WP05.
+
+## MP-WP04C closure (2026-11-26)
+
+Branch `fix/OB-unsigned-approval-opt-in` (PR #203). Details and verification evidence:
+`doc/fix/WP-R11/MP-WP04C-REPORT.md`. Three authorization gaps are closed on top of the signed-approval
+architecture:
+
+- **Display spoofing.** The surface used to render a caller-supplied `target`. It now receives the
+  full `ExtensionApproval.Request`, recomputes sha256 of its canonical form and refuses (`409`) unless
+  that equals the fingerprint being signed, so the dialog always shows the record the answer covers.
+  The same check guards the renderer's IPC path.
+- **Unbounded surface.** Loopback-peer check, constant-time token compare, 8 KiB body cap, 10 s/15 s
+  header and request timeouts, one dialog at a time, duplicate coalescing, four-deep queue, six
+  confirmations per 30 s, and refusal once the app starts closing.
+- **Legacy `approvedBy`.** Removed from `ExtensionRepository.Approval`; `ExtensionSecurity.decide` no
+  longer takes an `approved` flag; `ExtensionInstall.install` requires `spend(demand)` supplied from
+  `ExtensionApproval.consume`, so a future installation adapter cannot assert that a person approved.
+
+CLI `plugin update` now waits for the desktop's answer (bounded, 6 × 5 s) and continues the update it
+requested instead of dead-ending. Packaged Windows smoke (D-WP-R00-23) and the `pwsh`/`ripgrep` host
+prerequisites remain open; see the report for the exact commands and results.
