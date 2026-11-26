@@ -70,10 +70,16 @@ export default Runtime.handler(
   }),
 )
 
-/** How long the terminal waits for the desktop's answer before it reports the record as pending. */
-const attempts = 6
+/**
+ * How long the terminal waits for the desktop's answer before it reports the record as pending.
+ *
+ * The desktop surface gives a person 90 seconds to answer, so waiting less than that would report
+ * "still pending" on a dialog someone is reading. The extra margin covers the poll interval and the
+ * round trip that follows the answer; the record's own 15-minute lifetime is the real ceiling.
+ */
+const attempts = 60
 
-const interval = 5_000
+const interval = 2_500
 
 /**
  * Watches the approval this command created until the person answers it in the desktop app.
@@ -98,7 +104,8 @@ async function waitForAnswer(
       throw new Error(`Approval ${approvalID} for "${name}" was ${record.status}, so nothing was updated.`)
     }
 
-    process.stdout.write(`Waiting for approval ${approvalID} for "${name}" in the OpenBots desktop app…${EOL}`)
+    if (attempt === 0)
+      process.stdout.write(`Waiting for approval ${approvalID} for "${name}" in the OpenBots desktop app…${EOL}`)
     await Bun.sleep(interval)
   }
 

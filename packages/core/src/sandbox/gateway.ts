@@ -77,6 +77,8 @@ export function terminal(input: {
 }
 
 /** Every agent-controlled surface that is not a shell command or a terminal. */
+import type { SandboxDriver } from "./driver.js"
+
 export type Surface =
   /** A local MCP server speaking JSON-RPC over stdio. */
   | "mcp-stdio"
@@ -114,10 +116,26 @@ export type ExternalAdmission =
  */
 export function external(input: ExternalInput): ExternalAdmission {
   if (input.lifetime === "one-shot") return { effect: "command" }
-  if (input.status.enforced && input.status.capabilities.streaming) return { effect: "session" }
-  return {
-    effect: "deny",
-    reason: "isolation_unsupported",
-    message: `No verified driver can host a long-running ${input.surface} process inside its confinement, so it is refused rather than run unrestricted.`,
-  }
+  return host(input.surface, input.status.enforced && input.status.capabilities.streaming)
 }
+
+/**
+ * Admission for a plugin, which stays alive for as long as the server does.
+ *
+ * A plugin's code cannot be treated as a command that finishes: it registers commands, tools and
+ * hooks and talks back while it runs. Only a driver that hosts the process inside its confinement
+ * may run it, and no driver in this build reports that capability, so an authorized plugin is
+ * refused rather than started as an ordinary host process.
+ */
+export function plugin(probe: SandboxDriver.Probe): ExternalAdmission {
+  return host("plugin", probe.filesystem === "supported" && probe.streaming === "supported")
+}
+
+const host = (surface: Surface, hosted: boolean): ExternalAdmission =>
+  hosted
+    ? { effect: "session" }
+    : {
+        effect: "deny",
+        reason: "isolation_unsupported",
+        message: `No verified driver can host a long-running ${surface} process inside its confinement, so it is refused rather than run unrestricted.`,
+      }

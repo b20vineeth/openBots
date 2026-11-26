@@ -13,6 +13,8 @@ export const Probe = Schema.Struct({
   filesystem: Support,
   process: Support,
   network: Support,
+  /** Whether the driver itself can host a long-running process (a plugin, MCP server or job). */
+  streaming: Support,
 }).annotate({ identifier: "Sandbox.Probe" })
 export type Probe = typeof Probe.Type
 
@@ -39,6 +41,7 @@ export function probe(): Probe {
     filesystem: status.enforced ? "supported" : "unavailable",
     process: status.enforced && status.capabilities.treeTermination ? "supported" : "unavailable",
     network: "unavailable",
+    streaming: status.enforced && status.capabilities.streaming ? "supported" : "unavailable",
   }
 }
 

@@ -162,11 +162,22 @@ is trimmed to the newest 2,000 rows. No secret, command line, or option value is
    dialog a person would see, which process isolation (MP-WP05) is where to address.
 2. **No package trust.** Digests are recorded but not verified against a release archive, and no
    publisher signature is checked. The catalog remains `trust: "schema-only"`.
-3. **No process isolation.** Plugins still run inside the server process; a third-party Marketplace
-   plugin must not be installable until isolation and package trust land (MP-WP05).
-4. **Legacy local plugins.** A plugin added by hand to the configuration is discovered and loaded
-   without an approval record. The enable path now requires one, but an already-enabled hand-added
-   entry keeps running; containing that needs a migration decision.
+3. **No process isolation — fail-closed in MP-WP05.** Plugins still have no isolated host: every
+   shipped confinement driver reports `streaming: false`, so `SandboxGateway.plugin` denies a
+   long-running plugin process and activation refuses an authorized plugin before importing it. No
+   external plugin runs anywhere in this build; the runtime itself is still missing
+   (`doc/design/marketplace-catalog/PLUGIN-RUNTIME-ISOLATION.md`), so a third-party Marketplace plugin
+   must stay uninstallable until the driver, broker and package trust land.
+4. **Legacy local plugins — refused by MP-WP04D, and unhostable in MP-WP05.** Activation now consults
+   `ExtensionApproval.approved()` (every `kind = 'plugin'` record in status `consumed`) before
+   `PluginModule.load` imports a module. A plugin added by hand to a configuration document, or dropped
+   into a `plugin/`/`plugins/` directory, therefore does not run until it has been approved once; it is
+   reported as `failed` with an actionable message and enabling it through the existing signed flow is
+   the migration path. Built-ins, SDK and instance plugins carry no source and are unaffected. Residual:
+   the record is target-scoped, so editing an already-approved folder does not require a new approval;
+   content- and signature-bound activation belongs with MP-WP05's package trust work. MP-WP05
+   additionally refuses the activation because no driver can host the process, so an approved legacy
+   plugin is reported as `failed` with the runtime reason rather than started in-process.
 
 ## MP-WP05 dependencies
 

@@ -191,3 +191,28 @@ describe("sandbox gateway external admission", () => {
     expect(admission.effect).toBe("deny")
   })
 })
+
+describe("sandbox gateway plugin runtime admission", () => {
+  const probe = (overrides: { filesystem?: "supported" | "unavailable"; streaming?: "supported" | "unavailable" }) => ({
+    platform: "win32",
+    filesystem: overrides.filesystem ?? "supported",
+    process: "supported" as const,
+    network: "unavailable" as const,
+    streaming: overrides.streaming ?? "supported",
+  })
+
+  test("admits a plugin only on a driver that hosts it inside its confinement", () => {
+    expect(SandboxGateway.plugin(probe({}))).toEqual({ effect: "session" })
+  })
+
+  test("refuses a plugin on this build's drivers, which host one command and not a process", () => {
+    for (const unavailable of [probe({ streaming: "unavailable" }), probe({ filesystem: "unavailable" })]) {
+      const admission = SandboxGateway.plugin(unavailable)
+      expect(admission.effect).toBe("deny")
+      if (admission.effect !== "deny") continue
+      expect(admission.reason).toBe("isolation_unsupported")
+      expect(admission.message).toContain("plugin")
+      expect(admission.message).toContain("confinement")
+    }
+  })
+})

@@ -16,6 +16,7 @@ import { SettingsSelect } from "@/settings/components/SettingsSelect"
 import { SettingsList } from "@/settings/list"
 import { SettingsSearchField } from "@/settings/search-field"
 import { decideExtensionApproval } from "./approval"
+import { parseOptions } from "./plugin-options"
 import { filterPlugins, type PluginStatusFilter } from "./plugins-overview"
 
 const statusFilters: readonly PluginStatusFilter[] = ["all", "active", "failed"]
@@ -590,12 +591,13 @@ const PluginConfigureDialog: Component<{ plugin: PluginInfo; onClose: () => void
     setError(undefined)
 
     try {
-      // Malformed JSON is rejected here; the server validates the option shape itself.
-      const options = text().trim() ? JSON.parse(text()) : {}
+      const parsed = parseOptions(text())
+
+      if (!parsed.ok) throw new Error(language.t("settings.plugins.configure.invalid"))
       const target = pluginTarget(props.plugin)
 
       if (!target) throw new Error(language.t("settings.plugins.configure.unavailable"))
-      await sdk.api.plugin.configure({ target, options })
+      await sdk.api.plugin.configure({ target, options: parsed.options ?? {} })
       showToast({ variant: "success", title: language.t("settings.plugins.configure.success") })
       props.onSaved()
     } catch (cause) {
@@ -719,15 +721,18 @@ const PluginInstallDialog: Component<{
     setError(undefined)
 
     try {
-      // Malformed JSON is rejected here; the server validates the option shape itself.
-      const approvedOptions = options().trim() ? JSON.parse(options()) : undefined
+      const parsed = parseOptions(options())
+
+      // Refusing here keeps an impossible request from becoming a pending approval a person would
+      // be asked to answer, and reports the same reason the backend would.
+      if (!parsed.ok) throw new Error(language.t("settings.plugins.install.optionsInvalid"))
 
       // The review the person just completed is recorded by the backend as its own decision; the
       // install then spends that record once.
       const requested = await sdk.api.plugin.approval({
         action: "install",
         source: source(),
-        options: approvedOptions,
+        options: parsed.options,
       })
 
       const recorded = await decideExtensionApproval({
@@ -745,7 +750,7 @@ const PluginInstallDialog: Component<{
       await sdk.api.plugin.install({
         source: source(),
         approval: requested.data.id,
-        options: approvedOptions,
+        options: parsed.options,
       })
       showToast({ variant: "success", title: language.t("settings.plugins.install.success") })
       props.onInstalled(requested.data.request.target)

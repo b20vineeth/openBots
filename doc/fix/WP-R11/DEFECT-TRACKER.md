@@ -677,3 +677,49 @@ architecture:
 CLI `plugin update` now waits for the desktop's answer (bounded, 6 × 5 s) and continues the update it
 requested instead of dead-ending. Packaged Windows smoke (D-WP-R00-23) and the `pwsh`/`ripgrep` host
 prerequisites remain open; see the report for the exact commands and results.
+
+## MP-WP04D closure (2026-11-26)
+
+Details and evidence: `doc/fix/WP-R11/MP-WP04D-REPORT.md`. Two source-level gaps are closed; packaged
+Windows and real-browser verification remain open and are not claimed.
+
+- **Installation options validation (regression from `18a6b6da`).** The dialogs parsed options JSON and
+  sent whatever came back, so an array, a scalar or `null` became a pending approval record for an
+  operation the backend can only reject. `plugin-options.ts` now decodes with the API's own shape
+  (`Schema.Record(Schema.String, Schema.Json)`), refuses `invalid-json`/`not-an-object` before any request,
+  and keeps arbitrary keys and nested values. Seven regression tests cover valid, missing, invalid,
+  unexpected-property and backward-compatible requests; secret-shaped keys stay refused server-side.
+- **Legacy plugin activation (limitation 4 of the approval design).** `PluginSupervisor` now reads
+  `ExtensionApproval.approved()` (every `kind = 'plugin'` record in status `consumed`) and refuses any
+  external operation whose target has no record, before `PluginModule.load` imports the module. Built-ins,
+  SDK and instance plugins carry no source and are unaffected; a hand-added config entry or a file in
+  `plugin/` is shown as `failed` with "Approve it in Settings → Plugins", and enabling it through the
+  existing signed flow is what authorizes the next activation. No configuration or plugin is deleted.
+- **CLI wait window.** 30 s was shorter than the 90 s the desktop surface allows a person; the command now
+  waits up to 150 s and prints one progress line. Denial, cancellation, expiry and removal stay terminal.
+
+MP-WP05 then refuses every external plugin for want of a streaming confinement driver; see
+`doc/fix/WP-R11/MP-WP05-REPORT.md` and `doc/design/marketplace-catalog/PLUGIN-RUNTIME-ISOLATION.md`.
+
+Pre-existing failures are unchanged and reproduced on the merged tree: one `PluginSupervisor reload` policy
+case (fails with the activation gate stashed), the three `packages/schema` unit tests, the app
+`permissionStatus` test, the desktop `E2E backend ownership` test, and the installer suite (no `pwsh`).
+
+## MP-WP05 (2026-11-26) — external plugin execution fails closed
+
+Branch `feature/OB-mp-wp05-plugin-runtime-isolation`. Details: `MP-WP05-REPORT.md` and
+`doc/design/marketplace-catalog/PLUGIN-RUNTIME-ISOLATION.md`. **No isolated runtime exists**, so this
+entry records a refusal, not an implementation:
+
+- `SandboxDriver.Probe` reports `streaming`, and `SandboxGateway.plugin(probe)` is the single admission
+  point for a plugin process. Both shipped drivers (AppContainer launcher, macOS VM helper) report
+  `streaming: false`, and on this host the launcher is not even verified, so the admission is `deny`.
+- `PluginSupervisor` classifies each generation (trusted built-in/SDK, authorized external, unapproved)
+  and refuses an external plugin before `PluginModule.load` when it is unapproved or unhostable. The
+  inventory shows `failed` with the exact reason; nothing is deleted.
+- Consequence: third-party plugins cannot run at all in this build. That is the required fail-closed
+  behaviour, not a regression to work around; the capability broker, runtime permissions, resource
+  limits, runtime audit and Windows AppContainer demonstration remain open.
+
+`bun run check` result for this branch is recorded in the report; the only failing test is the known
+pre-existing `PluginSupervisor reload` policy case.
