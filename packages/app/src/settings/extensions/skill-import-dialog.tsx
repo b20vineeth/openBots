@@ -83,19 +83,27 @@ export const SkillImportDialog: Component<{
   const [error, setError] = createSignal<string>()
 
   const location = () => (scope() === "project" && directory() ? { location: { directory: directory() } } : {})
+
   const sourceLabel = () => {
     const current = source()
+
     if (!current) return ""
+
     return current.type === "git" ? current.url : current.path
   }
+
   const desktop = () => platform.platform === "desktop"
+
   const conflicts = createMemo(() =>
     (preview()?.skills ?? []).filter((skill) => skill.conflict?.replaceable && selected().has(skill.name)),
   )
+
   const blocked = createMemo(() =>
     (preview()?.skills ?? []).some((skill) => selected().has(skill.name) && skill.errors.length > 0),
   )
+
   const canImport = () => !!preview() && selected().size > 0 && !blocked() && !busy()
+
   const methods = createMemo<{ value: Method; label: string }[]>(() => [
     { value: "file", label: language.t("settings.extensions.skill.import.method.file") },
     { value: "folder", label: language.t("settings.extensions.skill.import.method.folder") },
@@ -116,7 +124,9 @@ export const SkillImportDialog: Component<{
   const choose = (next: Method) => {
     setMethod(next)
     clear()
+
     if (next === "folder") void chooseFolder()
+
     if (next === "file" || next === "zip") chooseArchive(next)
   }
 
@@ -147,10 +157,13 @@ export const SkillImportDialog: Component<{
 
   function chooseArchive(kind: "file" | "zip") {
     const open = platform.openAttachmentPickerDialog
+
     if (!open) {
       setError(language.t("settings.extensions.skill.import.readOnlySource"))
+
       return
     }
+
     void open(
       {
         title: language.t(
@@ -163,6 +176,7 @@ export const SkillImportDialog: Component<{
       },
       async (file) => {
         const path = platform.getPathForFile?.(file)
+
         if (path) await inspect({ type: kind, path })
       },
     )
@@ -171,21 +185,27 @@ export const SkillImportDialog: Component<{
   async function chooseFolder() {
     if (platform.platform !== "desktop") {
       setError(language.t("settings.extensions.skill.import.readOnlySource"))
+
       return
     }
+
     const picked = await platform.openDirectoryPickerDialog({
       title: language.t("settings.extensions.skill.import.chooseFolder"),
       multiple: false,
     })
+
     const path = Array.isArray(picked) ? picked[0] : picked
+
     if (path) await inspect({ type: "folder", path })
   }
 
   const toggle = (name: string) => {
     setSelected((current) => {
       const next = new Set(current)
+
       if (next.has(name)) next.delete(name)
       else next.add(name)
+
       return next
     })
   }
@@ -199,15 +219,19 @@ export const SkillImportDialog: Component<{
 
   const submit = async () => {
     if (!canImport()) return
+
     if (conflicts().length) {
       setConfirming(true)
+
       return
     }
+
     await install([])
   }
 
   const install = async (replace: readonly string[]) => {
     const current = source()
+
     if (!current) return
     setBusy(true)
     setError(undefined)
@@ -221,13 +245,14 @@ export const SkillImportDialog: Component<{
         names: [...selected()],
         ...location(),
       })
+
       // The answer covers the exact record and content the server inspected.
       const recorded = await decideExtensionApproval({
         platform,
         approval: {
           id: requested.data.id,
           fingerprint: requested.data.fingerprint,
-          target: requested.data.request.target,
+          request: requested.data.request,
         },
         decide: (approval) => sdk.api["server.extension"].approval.decide({ ...approval, ...location() }),
         cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id, ...location() }),
@@ -255,6 +280,7 @@ export const SkillImportDialog: Component<{
   const difference = (skill: PreviewSkill) => {
     const before = new Set(skill.conflict?.installed?.files ?? [])
     const after = new Set(skill.files)
+
     return {
       added: [...after].filter((file) => !before.has(file)),
       removed: [...before].filter((file) => !after.has(file)),

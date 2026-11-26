@@ -85,18 +85,14 @@ const policy = (mode: Permission.ApprovalMode, categories: Permission.ApprovalCa
 
 describe("installation authorization", () => {
   test("asks before an ordinary installation under the default policy", () => {
-    expect(decide({ policy: policy("ask"), plan: plan(), approved: false })).toMatchObject({
+    expect(decide({ policy: policy("ask"), plan: plan() })).toMatchObject({
       effect: "ask",
       reason: "approval_requested",
-    })
-    expect(decide({ policy: policy("ask"), plan: plan(), approved: true })).toMatchObject({
-      effect: "ask",
-      reason: "user_approved",
     })
   })
 
   test("allows only administrative categories under the allow-critical-actions policy", () => {
-    expect(decide({ policy: policy("allow"), plan: plan(), approved: false }).effect).toBe("allow")
+    expect(decide({ policy: policy("allow"), plan: plan() }).effect).toBe("allow")
   })
 
   test("never auto-approves code execution, dependencies, credentials, or submodules", () => {
@@ -106,25 +102,25 @@ describe("installation authorization", () => {
       { environment: ["TOKEN"] },
       { submodules: true },
     ]) {
-      expect(decide({ policy: policy("allow"), plan: plan(overrides), approved: false }).effect).toBe("ask")
+      expect(decide({ policy: policy("allow"), plan: plan(overrides) }).effect).toBe("ask")
     }
   })
 
   test("honours a custom allow for installation but not for execution", () => {
     const custom = policy("custom", { "extension.install": "allow", "extension.source": "allow" })
-    expect(decide({ policy: custom, plan: plan(), approved: false }).effect).toBe("allow")
+    expect(decide({ policy: custom, plan: plan() }).effect).toBe("allow")
 
     const executable = policy("custom", { "extension.execute": "allow" })
-    expect(decide({ policy: executable, plan: plan({ execute: true }), approved: false }).effect).toBe("ask")
+    expect(decide({ policy: executable, plan: plan({ execute: true }) }).effect).toBe("ask")
   })
 
   test("lets a deny win over every other category", () => {
     const denied = policy("custom", { "extension.source": "deny", "extension.install": "allow" })
-    expect(decide({ policy: denied, plan: plan(), approved: true })).toMatchObject({ effect: "deny", reason: "policy_denied" })
+    expect(decide({ policy: denied, plan: plan() })).toMatchObject({ effect: "deny", reason: "policy_denied" })
   })
 
   test("caps an unproven component at asking even in allow mode", () => {
-    expect(decide({ policy: policy("allow"), plan: plan({ review: true }), approved: false }).effect).toBe("ask")
+    expect(decide({ policy: policy("allow"), plan: plan({ review: true }) }).effect).toBe("ask")
   })
 
   test("classifies an executable MCP server and a plugin as execution", () => {
@@ -136,11 +132,19 @@ describe("installation authorization", () => {
 })
 
 describe("installation enforcement", () => {
+  /** An approval record that was answered and spent; the installer only sees the spend succeed. */
+  const approving = async () => undefined
+  /** No approval was spent, so anything the policy asks about is refused. */
+  const noApproval = async () => {
+    throw new Error("This component requires explicit approval before it is installed.")
+  }
+
   const request = async (input: {
     checkout: string
     target: ExtensionRepository.Candidate
     policy?: Permission.ApprovalSettings
     approval?: Partial<ExtensionRepository.Approval>
+    spend?: Parameters<typeof install>[0]["spend"]
     audit?: ReturnType<typeof createAudit>
     adapters?: Parameters<typeof install>[0]["adapters"]
   }) => {
@@ -150,7 +154,8 @@ describe("installation enforcement", () => {
       checkout: input.checkout,
       preview: preview([input.target]),
       destination,
-      approval: { approvedBy: "tester", candidates: [input.target.id], allowScripts: false, ...input.approval },
+      approval: { candidates: [input.target.id], allowScripts: false, ...input.approval },
+      spend: input.spend ?? approving,
       ...(input.policy ? { policy: input.policy } : {}),
       ...(input.audit ? { audit: input.audit } : {}),
       ...(input.adapters ? { adapters: input.adapters } : {}),
@@ -174,7 +179,7 @@ describe("installation enforcement", () => {
       checkout,
       target: candidate({ id: "skill:hello", name: "hello" }),
       policy: policy("allow"),
-      approval: { approvedBy: "", candidates: ["skill:hello"], allowScripts: false },
+      approval: { candidates: ["skill:hello"], allowScripts: false },
     })
     expect(installed[0]?.location).toEndWith(path.join("installed", "hello"))
   })
@@ -185,7 +190,8 @@ describe("installation enforcement", () => {
       checkout,
       target: candidate({ id: "plugin:demo", name: "demo", kind: "plugin" }),
       policy: policy("allow"),
-      approval: { approvedBy: "", candidates: ["plugin:demo"], allowScripts: false },
+      approval: { candidates: ["plugin:demo"], allowScripts: false },
+      spend: noApproval,
     }).catch((error: unknown) => error)
 
     expect((failure as InstallFailure).code).toBe("INSTALLATION_DISABLED")
@@ -356,7 +362,8 @@ describe("cancellation", () => {
       checkout,
       preview: preview([candidate({ id: "skill:hello", name: "hello" })]),
       destination,
-      approval: { approvedBy: "tester", candidates: ["skill:hello"], allowScripts: false },
+      approval: { candidates: ["skill:hello"], allowScripts: false },
+      spend: async () => undefined,
       signal: controller.signal,
       audit,
     }).catch((error: unknown) => error)

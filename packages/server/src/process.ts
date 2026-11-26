@@ -14,6 +14,7 @@ import { Cause, Context, Effect, Exit, Latch, Layer, Option, Ref, Scope } from "
 import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { NetAddress } from "effect/net"
 import { createServer } from "node:http"
+import { ApprovalAuthority } from "./approval-authority"
 import { ServerAuth } from "./auth"
 import { isAllowedCorsOrigin } from "./cors"
 import { authorizedRequest, unauthorizedResponse } from "./middleware/authorization"
@@ -53,6 +54,9 @@ export const start = Effect.fn("ServerProcess.start")(function* <E, R>(
 ) {
   const password = options.password
   if (!password) return yield* Effect.fail(new Error("Missing server password"))
+  // The approval authority is fixed for the life of this process, so nothing running inside it can
+  // swap the key or remove the check later.
+  ApprovalAuthority.seal()
   // A killed process leaves its substitutions and scratch directories behind. Reclaim them before
   // accepting work, so the drive pool starts clean and the first PowerShell command does not pay for
   // recovery. Unattributed live mappings are reported, never removed: they may be the user's.

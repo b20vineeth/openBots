@@ -6,7 +6,7 @@ import { Effect, Option } from "effect"
 import { ServerAuth } from "@openbots/server/auth"
 import { tmpdir } from "../../core/test/fixture/tmpdir"
 import { it } from "../../core/test/lib/effect"
-import { startServer } from "./fixture/server"
+import { startServer, startSurface } from "./fixture/server"
 
 /**
  * The decision an approval needs is a signature by the protected approval surface. These tests hold
@@ -88,7 +88,8 @@ it.live(
         "x-openbots-approval": "human",
       })
       expect(asserted.status).toBe(403)
-      expect(message(asserted)).toContain("person must approve")
+      // With no surface reachable there is nobody to ask, so the claim is refused rather than recorded.
+      expect(message(asserted)).toContain("OPENBOTS_APPROVAL_SURFACE")
 
       // 2. A signature that covers another operation cannot answer this one.
       const foreign = yield* call("POST", `/api/extension/approval/${record.id}/decide`, {
@@ -180,44 +181,149 @@ it.live(
       expect(events.some((event) => event.event === "access.denied" && event.outcome === "denied")).toBe(true)
       expect(events.some((event) => event.event === "approval.granted" && event.outcome === "approved")).toBe(true)
 
-      // 9. A server with no key refuses by default: a sidecar that lost its authority must not accept
-      //    its caller's own answer.
+      // 9. A client that cannot show the confirmation has no proof of its own: the server asks the
+      //    local approval surface, which holds the key and answers for exactly this record.
+      const asked = yield* request()
+      const askedRecord = (asked.body as { data: { id: string } }).data
+      const signed = startSurface(server.proof)
+      try {
+        const surfaceAnswer = yield* call("POST", `/api/extension/approval/${askedRecord.id}/decide`, {
+          decision: "approve",
+        })
+        expect(surfaceAnswer.status).toBe(200)
+        const recorded = (yield* pending()).find((view) => view.id === askedRecord.id)
+        expect(recorded?.status).toBe("approved")
+        expect(recorded?.decidedBy).toStartWith("human:")
+      } finally {
+        signed.stop(true)
+        delete process.env.OPENBOTS_APPROVAL_SURFACE
+        delete process.env.OPENBOTS_APPROVAL_SURFACE_TOKEN
+      }
+
+      // 10. With no surface there is nobody to ask: the answer is refused and the record stays open,
+      //     which is what a sidecar that lost its surface does instead of trusting the caller.
+      const orphaned = yield* request()
+      const orphanedRecord = (orphaned.body as { data: { id: string } }).data
+      const noSurface = yield* call("POST", `/api/extension/approval/${orphanedRecord.id}/decide`, {
+        decision: "approve",
+      })
+      expect(noSurface.status).toBe(403)
+      expect(message(noSurface)).toContain("OPENBOTS_APPROVAL_SURFACE")
+      expect((yield* pending()).find((view) => view.id === orphanedRecord.id)?.status).toBe("pending")
+
+      // 11. A person dismissing the confirmation withdraws the record instead of approving it.
+      const dismissing = startSurface(server.proof, "cancel")
+      const cancelledRequest = yield* request()
+      const cancelledRecord = (cancelledRequest.body as { data: { id: string } }).data
+      const dismissed = yield* call("POST", `/api/extension/approval/${cancelledRecord.id}/decide`, {
+        decision: "approve",
+      })
+      expect(dismissed.status).toBe(403)
+      expect(message(dismissed)).toContain("not approved")
+      expect((yield* pending()).find((view) => view.id === cancelledRecord.id)?.status).toBe("cancelled")
+      dismissing.stop(true)
+
+      // 12. An answer the surface returns still has to verify: a signature that covers nothing is refused.
+      const lying = startSurface(server.proof, "bogus")
+      const lied = yield* request()
+      const liedRecord = (lied.body as { data: { id: string } }).data
+      const rejected = yield* call("POST", `/api/extension/approval/${liedRecord.id}/decide`, {
+        decision: "approve",
+      })
+      expect(rejected.status).toBe(403)
+      expect(message(rejected)).toContain("does not cover")
+      lying.stop(true)
+      delete process.env.OPENBOTS_APPROVAL_SURFACE
+      delete process.env.OPENBOTS_APPROVAL_SURFACE_TOKEN
+
+      // 13. The authority this process started with cannot be removed at runtime, so nothing running
+      //     inside the server can downgrade the check.
       const configured = process.env.OPENBOTS_APPROVAL_AUTHORITY
-      const optedIn = process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS
       delete process.env.OPENBOTS_APPROVAL_AUTHORITY
-      delete process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS
-      const unattended = yield* request()
-      const unsignedRecord = (unattended.body as { data: { id: string } }).data
-      const unconfigured = yield* call("POST", `/api/extension/approval/${unsignedRecord.id}/decide`, {
+      const unsealed = yield* request()
+      const unsealedRecord = (unsealed.body as { data: { id: string } }).data
+      const stillRefused = yield* call("POST", `/api/extension/approval/${unsealedRecord.id}/decide`, {
         decision: "approve",
       })
-      expect(unconfigured.status).toBe(403)
-      expect(message(unconfigured)).toContain("OPENBOTS_ALLOW_UNSIGNED_APPROVALS")
-      expect((yield* pending()).find((view) => view.id === unsignedRecord.id)?.status).toBe("pending")
-
-      // 10. A development server that opts in decides unsigned, and records that it was not signed so
-      //     the answer is never mistaken for a verified approval.
-      process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS = "1"
-      const optedDecision = yield* call("POST", `/api/extension/approval/${unsignedRecord.id}/decide`, {
-        decision: "approve",
-      })
-      expect(optedDecision.status).toBe(200)
-      const unsigned = (yield* pending()).find((view) => view.id === unsignedRecord.id)
-      expect(unsigned?.status).toBe("approved")
-      expect(unsigned?.decidedBy).toStartWith("unverified:owner:")
-
-      //     The unsigned answer still binds the folder: code swapped in after it was given is refused.
-      yield* Effect.promise(() =>
-        fs.writeFile(path.join(plugin, "index.js"), 'export default { id: "fixture-plugin", setup() { throw new Error("swapped") } }\n'),
-      )
-      const swapped = yield* call("POST", "/api/plugin/install", {
-        source: { type: "local", path: plugin },
-        approval: unsignedRecord.id,
-      })
-      expect(swapped.status).toBe(409)
-      delete process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS
+      expect(stillRefused.status).toBe(403)
+      expect(message(stillRefused)).toContain("OPENBOTS_APPROVAL_SURFACE")
       if (configured !== undefined) process.env.OPENBOTS_APPROVAL_AUTHORITY = configured
-      if (optedIn !== undefined) process.env.OPENBOTS_ALLOW_UNSIGNED_APPROVALS = optedIn
+    }),
+  60_000,
+)
+
+/**
+ * A server whose approval authority is missing or unusable refuses every decision. There is no
+ * compatibility mode left to turn on: an unkeyed sidecar decides nothing, whatever the caller claims
+ * and even when the caller carries a signature the server has no key to check.
+ */
+it.live(
+  "a server with no usable approval authority refuses instead of deciding unsigned",
+  () =>
+    Effect.gen(function* () {
+      const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("openbots-extension-authority-none-")))
+      const plugin = path.join(tmp.path, "fixture-plugin")
+      yield* Effect.promise(() => fs.mkdir(plugin, { recursive: true }))
+      yield* Effect.promise(() =>
+        Promise.all([
+          fs.writeFile(
+            path.join(plugin, "package.json"),
+            JSON.stringify({
+              name: "fixture-plugin",
+              version: "1.0.0",
+              type: "module",
+              main: "./index.js",
+              exports: { ".": "./index.js", "./server": "./index.js" },
+            }),
+          ),
+          fs.writeFile(path.join(plugin, "index.js"), 'export default { id: "fixture-plugin", setup() {} }\n'),
+        ]),
+      )
+
+      const check = (mode: "missing" | "invalid", why: string) =>
+        Effect.gen(function* () {
+          const global = path.join(tmp.path, mode)
+          yield* Effect.promise(() => fs.mkdir(global, { recursive: true }))
+          const server = yield* startServer(global, mode)
+          const call = (method: string, pathname: string, body?: unknown) =>
+            Effect.promise(async () => {
+              const response = await fetch(new URL(pathname, server.base), {
+                method,
+                headers: { ...server.headers, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+                body: body === undefined ? undefined : JSON.stringify(body),
+              })
+              const text = await response.text()
+              return { status: response.status, body: text ? (JSON.parse(text) as Record<string, unknown>) : undefined }
+            })
+          const message = (response: { body?: Record<string, unknown> }) => String(response.body?.message ?? "")
+
+          const requested = yield* call("POST", "/api/plugin/approval", {
+            action: "install",
+            source: { type: "local", path: plugin },
+          })
+          expect(requested.status).toBe(200)
+          const record = (requested.body as { data: { id: string; fingerprint: string } }).data
+
+          // The owner credentials that asked are not an answer.
+          const asserted = yield* call("POST", `/api/extension/approval/${record.id}/decide`, { decision: "approve" })
+          expect(asserted.status).toBe(403)
+          expect(message(asserted)).toContain(why)
+
+          // Nor is a signature: with no key there is nothing to check it against, so it is refused too.
+          const signed = yield* call("POST", `/api/extension/approval/${record.id}/decide`, {
+            decision: "approve",
+            proof: server.proof({ approvalID: record.id, decision: "approve", fingerprint: record.fingerprint }),
+          })
+          expect(signed.status).toBe(403)
+          expect(message(signed)).toContain(why)
+
+          const list = yield* call("GET", "/api/extension/approval")
+          const view = (list.body as { data: { id: string; status: string }[] }).data.find((item) => item.id === record.id)
+          expect(view?.status).toBe("pending")
+        })
+
+      yield* check("missing", "OPENBOTS_APPROVAL_AUTHORITY")
+      yield* check("invalid", "not a valid Ed25519 public key")
     }),
   60_000,
 )

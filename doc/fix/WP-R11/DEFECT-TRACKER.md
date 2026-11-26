@@ -639,10 +639,12 @@ stale proof, foreign key, device credential all refused; the record stays pendin
 accepted and recorded as `human:<key id>`; replay returns 409; `access.denied` is audited; a server
 without an authority fails closed; and a local plugin whose files changed after approval is refused
 with 409. `packages/core/test/skill-import.test.ts` proves the content digest changes with the bytes.
-A server with no authority refuses by default, so a sidecar that lost its key cannot accept its
-caller's own answer; a development server that sets `OPENBOTS_ALLOW_UNSIGNED_APPROVALS=1` records the
-owner's decision as `unverified:<actor>` instead, which keeps browser sessions working, and the audit
-keeps the two kinds of answer apart.
+A server with no authority refuses, and so does one whose authority does not parse, so a sidecar that
+lost its key cannot accept its caller's own answer; the key is sealed when the server starts, so
+removing it from the environment at runtime does not downgrade the check. A client with no protected
+surface of its own (a browser session) sends the decision unsigned and the server asks the desktop's
+loopback approval surface, which shows the same native dialog and signs the answer; with no surface
+the request is refused and the record stays pending, and a dismissed dialog withdraws it.
 
 `packages/desktop/e2e/settings/extension-approval.spec.ts` runs the built application against its own
 isolated backend and covers the four interactions: approving installs, dismissing installs nothing
@@ -654,3 +656,24 @@ replaces; the signature, the server check and the installation are the shipped p
 the person to the desktop app). A session-only key is used where the OS store cannot encrypt, so a
 restart asks again. Screen automation against the native dialog, package digest/signature trust and
 process isolation remain MP-WP05.
+
+## MP-WP04C closure (2026-11-26)
+
+Branch `fix/OB-unsigned-approval-opt-in` (PR #203). Details and verification evidence:
+`doc/fix/WP-R11/MP-WP04C-REPORT.md`. Three authorization gaps are closed on top of the signed-approval
+architecture:
+
+- **Display spoofing.** The surface used to render a caller-supplied `target`. It now receives the
+  full `ExtensionApproval.Request`, recomputes sha256 of its canonical form and refuses (`409`) unless
+  that equals the fingerprint being signed, so the dialog always shows the record the answer covers.
+  The same check guards the renderer's IPC path.
+- **Unbounded surface.** Loopback-peer check, constant-time token compare, 8 KiB body cap, 10 s/15 s
+  header and request timeouts, one dialog at a time, duplicate coalescing, four-deep queue, six
+  confirmations per 30 s, and refusal once the app starts closing.
+- **Legacy `approvedBy`.** Removed from `ExtensionRepository.Approval`; `ExtensionSecurity.decide` no
+  longer takes an `approved` flag; `ExtensionInstall.install` requires `spend(demand)` supplied from
+  `ExtensionApproval.consume`, so a future installation adapter cannot assert that a person approved.
+
+CLI `plugin update` now waits for the desktop's answer (bounded, 6 × 5 s) and continues the update it
+requested instead of dead-ending. Packaged Windows smoke (D-WP-R00-23) and the `pwsh`/`ripgrep` host
+prerequisites remain open; see the report for the exact commands and results.

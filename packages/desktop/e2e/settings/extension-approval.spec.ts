@@ -13,12 +13,20 @@ import { createIsolatedBackend } from "../support/backend"
  * is the shipped path: the answer is signed by the authority only the main process holds, the server
  * verifies it against the record it issued, and the install spends that record once.
  */
+declare global {
+  // Playwright evaluates the callbacks below inside the Electron main process, so the counter of
+  // confirmations the protected surface showed lives there too.
+  var __approvalConfirmations: number | undefined
+}
+
 const main = path.join(import.meta.dirname, "..", "..", "out", "main", "index.js")
 
 const cliDev = process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli")
 
 let app!: ElectronApplication
+
 let page: Page
+
 let backend!: ReturnType<typeof createIsolatedBackend>
 
 type Fixtures = {
@@ -31,6 +39,7 @@ type Fixtures = {
 let fixtures: Fixtures
 
 const settings = () => page.getByTestId("settings-screen")
+
 const navItem = (name: string) => page.locator(".settings-nav").getByRole("tab", { name, exact: true })
 
 async function applicationWindow() {
@@ -45,7 +54,7 @@ test.beforeAll(async () => {
   fixtures = writeFixtures(path.join(backend.root, "fixtures"))
 
   app = await electron.launch({
-    executablePath: electronPath as unknown as string,
+    executablePath: electronPath,
     args: [main, ...backend.args],
     env: backend.env,
     timeout: 60_000,
@@ -66,6 +75,16 @@ test("the desktop provisions an approval authority before the backend starts", a
 
   // The private half never leaves the main process; the backend can only verify with this.
   expect(authority).toMatch(/^[A-Za-z0-9_-]{40,}$/)
+
+  // The same process also opens a loopback surface for clients that cannot receive this window's IPC.
+  const surface = await app.evaluate(() => [
+    process.env.OPENBOTS_APPROVAL_SURFACE,
+    process.env.OPENBOTS_APPROVAL_SURFACE_TOKEN,
+  ])
+
+  expect(surface[0]).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/)
+  expect(surface[1]).toMatch(/^[A-Za-z0-9_-]{40,}$/)
+  expect(surface[1]).not.toBe(authority)
   await expect(async () => {
     await page.keyboard.press("Control+,")
     await expect(settings()).toBeVisible({ timeout: 2_000 })
@@ -152,22 +171,23 @@ async function installLocalPlugin(folder: string) {
 async function answerNativeDialog(response: 0 | 1, swap?: string) {
   await app.evaluate(
     async ({ dialog }, input) => {
-      const boxes = dialog as unknown as { showMessageBox: (...args: unknown[]) => Promise<unknown> }
-      const counter = globalThis as typeof globalThis & { __approvalConfirmations?: number }
+      // A stub of the one native dialog: it counts the confirmations a person would have seen.
+      Object.assign(dialog, {
+        showMessageBox: async () => {
+          globalThis.__approvalConfirmations = (globalThis.__approvalConfirmations ?? 0) + 1
 
-      boxes.showMessageBox = async () => {
-        counter.__approvalConfirmations = (counter.__approvalConfirmations ?? 0) + 1
-        if (input.swap !== undefined) {
-          const modules = process as unknown as { getBuiltinModule: (id: string) => { writeFileSync: (file: string, data: string) => void } }
+          if (input.swap !== undefined) {
+            const { writeFileSync } = process.getBuiltinModule("node:fs")
 
-          modules.getBuiltinModule("node:fs").writeFileSync(
-            input.swap,
-            'export default { id: "approval-fixture", setup() { throw new Error("swapped after approval") } }\n',
-          )
-        }
+            writeFileSync(
+              input.swap,
+              'export default { id: "approval-fixture", setup() { throw new Error("swapped after approval") } }\n',
+            )
+          }
 
-        return { response: input.response, checkboxChecked: false }
-      }
+          return { response: input.response, checkboxChecked: false }
+        },
+      })
     },
     { response, swap },
   )
@@ -175,12 +195,10 @@ async function answerNativeDialog(response: 0 | 1, swap?: string) {
 
 /** How many confirmations the protected surface showed since the last reading. */
 async function confirmations() {
-  const total = await app.evaluate(
-    () => (globalThis as typeof globalThis & { __approvalConfirmations?: number }).__approvalConfirmations ?? 0,
-  )
+  const total = await app.evaluate(() => globalThis.__approvalConfirmations ?? 0)
+
   await app.evaluate(() => {
-    const counter = globalThis as typeof globalThis & { __approvalConfirmations?: number }
-    counter.__approvalConfirmations = 0
+    globalThis.__approvalConfirmations = 0
   })
 
   return total
@@ -190,9 +208,7 @@ async function confirmations() {
 async function chooseFolder(folder: string) {
   await app.evaluate(
     async ({ dialog }, target) => {
-      const picker = dialog as unknown as { showOpenDialog: (...args: unknown[]) => Promise<unknown> }
-
-      picker.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
+      Object.assign(dialog, { showOpenDialog: async () => ({ canceled: false, filePaths: [target] }) })
     },
     folder,
   )

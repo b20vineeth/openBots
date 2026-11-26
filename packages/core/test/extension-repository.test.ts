@@ -395,6 +395,9 @@ describe("inspectRepository", () => {
 })
 
 describe("installation", () => {
+  /** A spent approval record: the installer receives no approving identity of its own. */
+  const approving = async () => undefined
+
   const skillFiles = async () => {
     const checkout = await temporary()
     await write(checkout, { "skills/hello/SKILL.md": await skill("hello"), "skills/hello/reference.md": "reference" })
@@ -409,7 +412,8 @@ describe("installation", () => {
       checkout,
       preview: preview([target]),
       destination,
-      approval: { approvedBy: "tester", candidates: [target.id], allowScripts: false },
+      approval: { candidates: [target.id], allowScripts: false },
+      spend: approving,
     })
 
     expect(installed).toEqual([{ id: target.id, kind: "skill", name: "hello", location: path.join(destination, "hello") }])
@@ -428,7 +432,8 @@ describe("installation", () => {
       checkout,
       preview: preview([target]),
       destination,
-      approval: { approvedBy: "tester", candidates: [target.id], allowScripts: false },
+      approval: { candidates: [target.id], allowScripts: false },
+      spend: approving,
     }).catch((error: unknown) => error)
 
     expect(failure).toBeInstanceOf(InstallFailure)
@@ -444,19 +449,26 @@ describe("installation", () => {
       checkout,
       preview: preview([target]),
       destination: await temporary(),
-      approval: { approvedBy: "tester", candidates: [target.id], allowScripts: false },
+      approval: { candidates: [target.id], allowScripts: false },
+      spend: approving,
     }).catch((error: unknown) => error)
     expect((failure as InstallFailure).code).toBe("PATH_TRAVERSAL")
   })
 
-  test("refuses without an approval that names a person", async () => {
+  test("refuses when no approval record can be spent", async () => {
+    const destination = await temporary()
     const failure = await install({
       checkout: await skillFiles(),
       preview: preview([candidate({ id: "skill:hello", name: "hello" })]),
-      destination: await temporary(),
-      approval: { approvedBy: "  ", candidates: ["skill:hello"], allowScripts: false },
+      destination,
+      approval: { candidates: ["skill:hello"], allowScripts: false },
+      spend: async () => {
+        throw new Error("This approval was already used.")
+      },
     }).catch((error: unknown) => error)
     expect((failure as InstallFailure).code).toBe("INSTALLATION_DISABLED")
+    expect((failure as InstallFailure).message).toBe("This approval was already used.")
+    expect(existsSync(path.join(destination, "hello"))).toBe(false)
   })
 
   test("refuses install-time scripts until they are approved", async () => {
@@ -470,7 +482,8 @@ describe("installation", () => {
       checkout: await skillFiles(),
       preview: preview([target]),
       destination: await temporary(),
-      approval: { approvedBy: "tester", candidates: [target.id], allowScripts: false },
+      approval: { candidates: [target.id], allowScripts: false },
+      spend: approving,
     }).catch((error: unknown) => error)
     expect((failure as InstallFailure).code).toBe("INSTALLATION_DISABLED")
   })
@@ -489,7 +502,8 @@ describe("installation", () => {
       checkout: await temporary(),
       preview: preview([target]),
       destination: await temporary(),
-      approval: { approvedBy: "tester", candidates: [target.id], allowScripts: false },
+      approval: { candidates: [target.id], allowScripts: false },
+      spend: approving,
       adapters: { mcp: { add: async (name, config) => void added.push({ name, config }) } },
     })
 
@@ -506,7 +520,8 @@ describe("installation", () => {
       checkout: await temporary(),
       preview: inspected,
       destination: await temporary(),
-      approval: { approvedBy: "tester", candidates: [target.id], allowScripts: false },
+      approval: { candidates: [target.id], allowScripts: false },
+      spend: approving,
       adapters: { plugin: { add: async (spec) => void specs.push(spec) } },
     })
 
@@ -523,7 +538,8 @@ describe("installation", () => {
         checkout,
         preview: preview([target]),
         destination,
-        approval: { approvedBy: "tester", candidates: [target.id], allowScripts: false },
+        approval: { candidates: [target.id], allowScripts: false },
+        spend: approving,
       })
 
     const results = await Promise.allSettled([request(), request()])
@@ -536,7 +552,8 @@ describe("installation", () => {
       checkout: await skillFiles(),
       preview: preview([candidate({ id: "skill:hello", name: "..\\evil" })]),
       destination: await temporary(),
-      approval: { approvedBy: "tester", candidates: ["skill:hello"], allowScripts: false },
+      approval: { candidates: ["skill:hello"], allowScripts: false },
+      spend: approving,
     }).catch((error: unknown) => error)
     expect((failure as InstallFailure).code).toBe("PATH_TRAVERSAL")
   })

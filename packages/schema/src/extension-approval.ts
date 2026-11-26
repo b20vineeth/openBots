@@ -69,6 +69,27 @@ export const Request = Schema.Struct({
 }).annotate({ identifier: "ExtensionApproval.Request" })
 export type Request = typeof Request.Type
 
+/**
+ * JSON with sorted keys, so two descriptions of the same operation hash identically.
+ *
+ * The fingerprint of a request is the sha256 of this string. It lives here, beside the request it
+ * covers, because both the server and the protected approval surface must compute the same value
+ * from the record they hold: the surface displays only the operation whose hash it could reproduce.
+ */
+export function canonical(value: unknown): string {
+  if (value === undefined || value === null) return "null"
+  if (typeof value === "number" || typeof value === "boolean") return String(value)
+  if (typeof value === "string") return JSON.stringify(value)
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`).join(",")}}`
+  }
+  return JSON.stringify(String(value))
+}
+
 export const View = Schema.Struct({
   /** Plain string in the response contract: the brand is an internal identifier, not a wire format. */
   id: Schema.String,

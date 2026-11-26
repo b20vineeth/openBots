@@ -27,17 +27,28 @@ export default Runtime.handler(
         (item.runtime === "Server"
           ? Effect.promise(async () => {
               // A shell command cannot prove a person answered, and this process is exactly what an
-              // agent can drive. Rather than assert an approval it cannot prove, it refuses and
-              // says where the decision can be made.
+              // agent can drive. It asks for the record and waits for the desktop, which holds the
+              // key: nothing here can answer its own request, and the update still runs once the
+              // person has answered.
               const requested = await result.client.plugin.approval({
                 location: result.location,
                 action: "update",
                 target: item.target,
               })
-              throw new Error(
-                `Updating a plugin needs a person's approval, and only the OpenBots desktop app can give it. ` +
-                  `Approve request ${requested.data.id} there and update from its Plugins screen.`,
-              )
+              const answered = await waitForAnswer(result, requested.data.id, item.name)
+
+              if (!answered) {
+                throw new Error(
+                  `Updating a plugin needs a person's approval, and only the OpenBots desktop app can give it. ` +
+                    `Request ${requested.data.id} is still pending there; approve it and run this command again.`,
+                )
+              }
+
+              await result.client.plugin.update({
+                location: result.location,
+                targets: [item.target],
+                approvals: { [item.target]: requested.data.id },
+              })
             })
           : npm.update(item.target).pipe(Effect.asVoid)
         ).pipe(
@@ -58,3 +69,38 @@ export default Runtime.handler(
     }
   }),
 )
+
+/** How long the terminal waits for the desktop's answer before it reports the record as pending. */
+const attempts = 6
+
+const interval = 5_000
+
+/**
+ * Watches the approval this command created until the person answers it in the desktop app.
+ *
+ * The wait is bounded: the approval itself stays valid for its own lifetime, but a terminal that sat
+ * on it forever would hide a person who is not there, so the command reports the pending record and
+ * exits instead. Denial, cancellation and expiry are reported as a refusal, never retried silently.
+ */
+async function waitForAnswer(
+  result: Effect.Success<ReturnType<typeof inspect>>,
+  approvalID: string,
+  name: string,
+) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const listed = await result.client["server.extension"].approval.list({ location: result.location })
+    const record = listed.data.find((view: { readonly id: string; readonly status: string }) => view.id === approvalID)
+
+    if (!record) throw new Error(`Approval ${approvalID} no longer exists, so "${name}" was not updated.`)
+    if (record.status === "approved") return true
+
+    if (record.status !== "pending") {
+      throw new Error(`Approval ${approvalID} for "${name}" was ${record.status}, so nothing was updated.`)
+    }
+
+    process.stdout.write(`Waiting for approval ${approvalID} for "${name}" in the OpenBots desktop app…${EOL}`)
+    await Bun.sleep(interval)
+  }
+
+  return false
+}

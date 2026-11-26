@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto"
 import path from "node:path"
 import { Permission } from "@openbots/schema/permission"
 import type { ExtensionRepository } from "@openbots/schema/extension-repository"
-import { assertSafeCommand, decide, planFor, type Audit, type Operation } from "./security.js"
+import { redact } from "./git.js"
+import { assertSafeCommand, categories, decide, planFor, type Audit, type Operation } from "./security.js"
 
 /**
  * Installation is the only stage that writes or registers anything, and it runs only after a person
@@ -36,12 +37,37 @@ export type McpConfig =
   | { readonly type: "local"; readonly command: readonly string[] }
   | { readonly type: "remote"; readonly url: string }
 
+/**
+ * The operation as the approval service states it. It is what the caller spends: the record's
+ * fingerprint is computed from these fields, so an approval for one source, commit or permission set
+ * cannot authorize another.
+ */
+export type Demand = {
+  readonly operation: Operation
+  readonly kind: ExtensionRepository.Kind
+  readonly target: string
+  readonly source: string
+  readonly commit: string
+  readonly permissions: readonly string[]
+  readonly dependencies: readonly string[]
+  readonly scripts: readonly string[]
+  readonly credentials: readonly string[]
+}
+
+/**
+ * Spends the server-issued approval record for exactly this demand. The caller supplies it from the
+ * approval service, so nothing in this pipeline decides that a person agreed: an approval that is
+ * missing, expired, already used or for other content fails here and the installation stops.
+ */
+export type Spend = (demand: Demand) => Promise<void>
+
 export type Input = {
   /** The checkout `inspectRepository` kept for this installation. */
   readonly checkout: string
   readonly preview: ExtensionRepository.Preview
   readonly destination: string
   readonly approval: ExtensionRepository.Approval
+  readonly spend: Spend
   /** The project's existing approval policy. Absent means ask before every installation. */
   readonly policy?: Permission.ApprovalSettings
   readonly operation?: Operation
@@ -62,8 +88,7 @@ export async function install(input: Input): Promise<ExtensionRepository.Install
       throw new InstallFailure("INSTALLATION_FAILED", `${candidate.name} is not compatible with this application.`, candidate.compatibilityDetail)
     }
     const plan = planFor(candidate, input.preview, input.operation ?? "install")
-    const approved = input.approval.approvedBy.trim().length > 0 && input.approval.candidates.includes(candidate.id)
-    const decision = decide({ policy: input.policy ?? Permission.ApprovalDefault, plan, approved })
+    const decision = decide({ policy: input.policy ?? Permission.ApprovalDefault, plan })
     const base = {
       operation: plan.operation,
       id: plan.id,
@@ -82,9 +107,16 @@ export async function install(input: Input): Promise<ExtensionRepository.Install
         `This project's permission settings deny ${candidate.name} (${decision.categories.join(", ")}).`,
       )
     }
-    if (decision.effect === "ask" && !approved) {
-      input.audit?.record({ event: "approval.denied", ...base, decision: decision.reason, result: "not_approved" })
-      throw new InstallFailure("INSTALLATION_DISABLED", `${candidate.name} requires explicit approval before it is installed.`)
+    if (decision.effect === "ask") {
+      try {
+        await input.spend(demand(candidate, plan, input.preview))
+      } catch (error) {
+        input.audit?.record({ event: "approval.denied", ...base, decision: decision.reason, result: "not_approved" })
+        throw new InstallFailure(
+          "INSTALLATION_DISABLED",
+          error instanceof Error ? error.message : `${candidate.name} requires explicit approval before it is installed.`,
+        )
+      }
     }
     input.audit?.record({ event: "approval.granted", ...base, decision: decision.reason })
     if (plan.dependencies.length && !input.approval.allowDependencies) {
@@ -189,6 +221,25 @@ async function installPlugin(
   await input.adapters.plugin.add(spec)
   input.onProgress?.({ phase: "verifying", detail: candidate.name })
   return { id: candidate.id, kind: "plugin", name: candidate.name, location: spec }
+}
+
+/** The operation a person is asked about, as the approval service records it. */
+function demand(
+  candidate: ExtensionRepository.Candidate,
+  plan: ReturnType<typeof planFor>,
+  preview: ExtensionRepository.Preview,
+): Demand {
+  return {
+    operation: plan.operation,
+    kind: candidate.kind,
+    target: candidate.name,
+    source: redact(preview.repository.webUrl),
+    commit: preview.commit,
+    permissions: categories(plan),
+    dependencies: [...plan.dependencies],
+    scripts: [...plan.scripts],
+    credentials: [...plan.environment],
+  }
 }
 
 /** The server configuration an approved MCP candidate would be registered with. */

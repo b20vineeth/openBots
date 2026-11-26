@@ -29,10 +29,6 @@ const attempt = <A>(effect: Effect.Effect<A, ExtensionApproval.Failure>): Effect
     }),
   )
 
-/** Why an unkeyed server refuses, and how a development server deliberately allows it. */
-const unconfigured = () =>
-  `This server has no approval authority configured (${ApprovalAuthority.ENV}), so an extension change must be approved from the OpenBots desktop app. A development server can accept unsigned approvals with ${ApprovalAuthority.UNSIGNED_ENV}=1.`
-
 const approvalID = (value: string) => {
   const decoded = decodeID(value)
   return Option.isSome(decoded) ? decoded.value : undefined
@@ -79,29 +75,39 @@ export const ExtensionHandler = HttpApiBuilder.group(Api, "server.extension", (h
               detail: reason,
             })
             .pipe(Effect.andThen(Effect.fail(new ForbiddenError({ message: reason }))))
-        const mode = ApprovalAuthority.mode()
-        // A sidecar that lost its key refuses instead of accepting its caller's own answer; only a
-        // development server that opted in decides unsigned.
-        if (mode === "disabled") return yield* deny(unconfigured())
-        // The answer is a signature by the protected surface over this record and this fingerprint,
-        // so an answer for another operation, an older one, or a client-supplied assertion is refused.
-        const refused =
-          mode === "signed"
-            ? ApprovalAuthority.verify({
-                approvalID: id,
-                decision: ctx.payload.decision,
-                fingerprint: current.fingerprint,
-                proof: ctx.payload.proof,
-              })
-            : undefined
+        // A server that lost its authority refuses instead of accepting its caller's own answer.
+        if (ApprovalAuthority.mode() === "disabled") return yield* deny(ApprovalAuthority.disabledReason())
+        // A client that cannot show the protected confirmation has no proof: ask the local approval
+        // surface for one. The surface holds the key, so this process can only request an answer.
+        const answer: ApprovalAuthority.Proof | ApprovalAuthority.Failure =
+          ctx.payload.proof ??
+          (yield* Effect.promise(() =>
+            ApprovalAuthority.reach({
+              approvalID: id,
+              decision: ctx.payload.decision,
+              fingerprint: current.fingerprint,
+              request: current.request,
+            }),
+          ))
+        if ("reason" in answer) {
+          // A dismissed confirmation withdraws the record, so no approval is left pending.
+          if (answer.cancelled) yield* Effect.ignore(approvals.cancel({ id, by: caller.actor }))
+          return yield* deny(answer.reason)
+        }
+        // The answer is a signature over this record and this fingerprint, so an answer for another
+        // operation, an older one, or a client-supplied assertion is refused.
+        const refused = ApprovalAuthority.verify({
+          approvalID: id,
+          decision: ctx.payload.decision,
+          fingerprint: current.fingerprint,
+          proof: answer,
+        })
         if (refused) return yield* deny(refused.reason)
         const decided = yield* attempt(
           approvals.decide({
             id,
             by:
-              mode === "signed"
-                ? (ApprovalAuthority.signer() ?? "human:unknown")
-                : ApprovalAuthority.unverified(caller.actor),
+              ApprovalAuthority.signer() ?? "human:unknown",
             decision: ctx.payload.decision,
             ...(ctx.payload.reason === undefined ? {} : { reason: ctx.payload.reason }),
           }),

@@ -1,4 +1,5 @@
 import type { DesktopMenuAction } from "@openbots/app/desktop-menu"
+import type { ExtensionApproval } from "@openbots/schema/extension-approval"
 import type { DesktopNativeBundle } from "@openbots/app/i18n/desktop-native"
 import type { WindowBootstrap } from "../shared/window-bootstrap"
 import type {
@@ -78,6 +79,7 @@ export type ElectronAPI = {
     approvalID: string
     decision: "approve" | "deny"
     fingerprint: string
-    target: string
+    /** The record the answer covers; main shows it only when its hash matches the fingerprint. */
+    request: ExtensionApproval.Request
   }): Promise<{ signature: string; signedAt: number }>
 }

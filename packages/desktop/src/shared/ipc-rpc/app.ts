@@ -1,3 +1,4 @@
+import { ExtensionApproval } from "@openbots/schema/extension-approval"
 import { Schema } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
 import { DiscoveredApp } from "./discovered-app"
@@ -76,7 +77,8 @@ export const AppApproveExtension = Rpc.make("AppApproveExtension", {
     approvalID: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256)),
     decision: Schema.Literals(["approve", "deny"]),
     fingerprint: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256)),
-    target: Schema.String.check(Schema.isMaxLength(2_000)),
+    /** The record itself, so the dialog shows what the signature covers rather than a label. */
+    request: ExtensionApproval.Request,
   },
   success: Schema.Struct({ signature: Schema.String, signedAt: Schema.Finite }),
   error: Schema.Struct({ code: Schema.Literals(["cancelled", "unavailable"]), message: Schema.String }),
