@@ -290,3 +290,13 @@ Not VERIFIED because the application E2E suite (235), app components (24) and se
 and every one of them is a stale expectation against the redesigned interface (D-WP-R00-20, D-WP-R00-22). The
 packaged CLI (D-WP-R00-15), the unbuilt packaged desktop, Node ≥ 26.4.0, `pwsh`/`rg` (D-WP-R00-17), temp-directory
 hygiene (D-WP-R00-16) and macOS are untouched by this pass and stay recorded in §10 and §11.
+
+## Marketplace authorization (MP-WP04D, 2026-11-26)
+
+D-WP-R00-23 (packaged application: startup, sidecar, approval authority, secure credential storage,
+protected approval surface, plugin install and inventory, cancellation, changed-content rejection, skill
+import, restart, audit persistence, shutdown, cleanup) is **NOT RUN for this revision**. No packaged artifact
+matches it and `pwsh` is not on PATH (`bun run doctor`: 2 fail), so the installer suite cannot execute either.
+Development-mode Electron results are not substituted. See `doc/fix/WP-R11/MP-WP04D-REPORT.md` §10 for the
+exact blocker and the owner action. Source-level authorization changes are covered by core and server suites
+there; nothing in this file is promoted by them.

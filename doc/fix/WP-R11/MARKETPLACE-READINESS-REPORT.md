@@ -322,3 +322,26 @@ loopback approval surface (or refuses when the desktop is not running).
 **Still true.** Row 2.14 (package digest/signature verification), 2.15 (plugin process isolation) and
 2.10's package-approval half stay open; the catalog remains read-only and `trust: "schema-only"`.
 Approval is not runtime permission: it records that a person allowed this code to exist at this path.
+
+## 0d. Update — MP-WP04D (legacy activation, options validation)
+
+Two source-level gaps MP-WP04C left open are closed; details and commands: `MP-WP04D-REPORT.md`.
+
+**Installation options.** The dialogs stopped validating the option shape while an `as` cast was removed, so a
+JSON array, scalar or `null` could become a pending approval for an operation the API rejects. Options are now
+decoded against the API shape before any request (`packages/app/src/settings/extensions/plugin-options.ts`,
+seven tests).
+
+**Legacy activation.** `PluginSupervisor` reads `ExtensionApproval.approved()` — every `kind = 'plugin'` record
+in status `consumed` — and refuses an external package or folder whose target has no record, before
+`PluginModule.load` imports it. Built-ins, SDK and instance plugins are unaffected. A hand-added configuration
+entry or a file in `plugin/` now appears as `failed` with "Approve it in Settings → Plugins"; enabling it through
+the existing signed flow authorizes the next activation. Nothing is deleted, and the record is target-scoped
+(editing an approved folder does not re-approve it) — content-bound activation stays with MP-WP05.
+
+**CLI.** `plugin update` waited 30 s while the desktop surface allows a person 90 s; it now waits up to 150 s.
+
+**Still not verified.** D-WP-R00-23 packaged Windows smoke and a real-browser approval session against an
+isolated desktop-managed backend were not executed here (no artifact for this revision, `pwsh` and `rg` absent).
+Rows 2.14, 2.15 and the package half of 2.10 stay open, so the catalog remains read-only and
+`trust: "schema-only"`.

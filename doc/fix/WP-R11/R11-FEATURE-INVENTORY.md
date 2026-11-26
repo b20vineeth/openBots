@@ -92,5 +92,13 @@ The request lists 57 rows but the supplied table contains 58; this inventory kee
 - Integrated intelligence: `packages/core/src/context-orchestrator.ts`, `packages/core/src/document/*`,
   `packages/core/src/tool/plugin/document.ts`, `packages/plugin-browser/src/tools.ts`.
 
+**MP-WP04D note (2026-11-26).** Rows 17–20 keep their status. What changed is the authority behind plugin
+installation and activation: options are validated against the API shape before an approval is requested
+(`packages/app/src/settings/extensions/plugin-options.ts`), and a package or folder — whether installed
+through the dialog, added by hand to a configuration document, or dropped into a `plugin/`/`plugins/`
+directory — does not run until `ExtensionApproval` holds a consumed record for its target
+(`packages/core/src/plugin/supervisor.ts`, `packages/core/test/plugin/activation-authorization.test.ts`).
+Process isolation and package trust remain MP-WP05, so rows 17–20 are not promoted by this note.
+
 Rows marked PARTIAL or IMPLEMENTED BUT NOT VERIFIED are not release evidence; they require the named production
 flow before they can be promoted.

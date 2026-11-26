@@ -677,3 +677,27 @@ architecture:
 CLI `plugin update` now waits for the desktop's answer (bounded, 6 × 5 s) and continues the update it
 requested instead of dead-ending. Packaged Windows smoke (D-WP-R00-23) and the `pwsh`/`ripgrep` host
 prerequisites remain open; see the report for the exact commands and results.
+
+## MP-WP04D closure (2026-11-26)
+
+Details and evidence: `doc/fix/WP-R11/MP-WP04D-REPORT.md`. Two source-level gaps are closed; packaged
+Windows and real-browser verification remain open and are not claimed.
+
+- **Installation options validation (regression from `18a6b6da`).** The dialogs parsed options JSON and
+  sent whatever came back, so an array, a scalar or `null` became a pending approval record for an
+  operation the backend can only reject. `plugin-options.ts` now decodes with the API's own shape
+  (`Schema.Record(Schema.String, Schema.Json)`), refuses `invalid-json`/`not-an-object` before any request,
+  and keeps arbitrary keys and nested values. Seven regression tests cover valid, missing, invalid,
+  unexpected-property and backward-compatible requests; secret-shaped keys stay refused server-side.
+- **Legacy plugin activation (limitation 4 of the approval design).** `PluginSupervisor` now reads
+  `ExtensionApproval.approved()` (every `kind = 'plugin'` record in status `consumed`) and refuses any
+  external operation whose target has no record, before `PluginModule.load` imports the module. Built-ins,
+  SDK and instance plugins carry no source and are unaffected; a hand-added config entry or a file in
+  `plugin/` is shown as `failed` with "Approve it in Settings → Plugins", and enabling it through the
+  existing signed flow is what authorizes the next activation. No configuration or plugin is deleted.
+- **CLI wait window.** 30 s was shorter than the 90 s the desktop surface allows a person; the command now
+  waits up to 150 s and prints one progress line. Denial, cancellation, expiry and removal stay terminal.
+
+Pre-existing failures are unchanged and reproduced on the merged tree: one `PluginSupervisor reload` policy
+case (fails with the activation gate stashed), the three `packages/schema` unit tests, the app
+`permissionStatus` test, the desktop `E2E backend ownership` test, and the installer suite (no `pwsh`).
