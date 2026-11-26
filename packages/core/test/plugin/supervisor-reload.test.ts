@@ -12,6 +12,7 @@ import { Npm } from "@openbots/util/npm"
 import { Bus } from "@openbots/core/bus"
 import { Command } from "@openbots/core/command"
 import { Database } from "@openbots/core/database/database"
+import { ExtensionApproval as Approvals } from "@openbots/core/extension-repository/approval"
 import { Watcher } from "@openbots/core/filesystem/watcher"
 import { ManagedPolicy } from "@openbots/core/managed-policy"
 import { Instance } from "@openbots/core/instance"
@@ -22,6 +23,7 @@ import { Rpc } from "@openbots/core/rpc"
 import { SdkPlugins } from "@openbots/core/plugin/sdk"
 import { AbsolutePath } from "@openbots/core/schema"
 import { tempGlobalLayer } from "../fixture/global"
+import { approveAll } from "../fixture/extension-approval"
 import { offlineModels } from "../fixture/models"
 import { tmpdirScoped } from "../fixture/tmpdir"
 import { advance } from "../lib/clock"
@@ -67,6 +69,7 @@ const instances = Layer.effect(
     })
     const bindings: LayerNode.Replacements = [
       Global.node.replace(tempGlobalLayer),
+      Approvals.node.replace(approveAll),
       ManagedPolicy.node.replace(Layer.succeed(ManagedPolicy.Service, managed)),
       offlineModels,
       Npm.node.replace(npmLayer),
@@ -85,7 +88,7 @@ const instances = Layer.effect(
 const it = testEffect(
   AppNodeBuilder.build(
     LayerNode.group([ManagedPolicy.node, Database.node, Bus.node, SdkPlugins.node, LocationServiceMap.node]),
-    [Global.node.replace(tempGlobalLayer), offlineModels, LocationServiceMap.node.replace(instances)],
+    [Global.node.replace(tempGlobalLayer), offlineModels, LocationServiceMap.node.replace(instances), Approvals.node.replace(approveAll)],
   ).pipe(Layer.provideMerge(Watcher.testLayer)),
 )
 

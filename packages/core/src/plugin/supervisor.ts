@@ -4,6 +4,7 @@ import { Event } from "@openbots/schema/config"
 import { Cause, Effect, Layer, Queue, Stream } from "effect"
 import path from "path"
 import { ConfigPluginSource } from "../config/plugin/source.js"
+import { ExtensionApproval as Approvals } from "../extension-repository/approval.js"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { ManagedPolicy } from "../managed-policy.js"
 import { Bus } from "../bus.js"
@@ -13,6 +14,7 @@ import { Plugin } from "../plugin.js"
 import { InstancePlugins } from "./instance.js"
 import { PluginInternal } from "./internal.js"
 import { PluginModule } from "./module.js"
+import { describeTarget } from "./management.js"
 import { SdkPlugins } from "./sdk.js"
 import { PluginUpdate } from "./update.js"
 import { Watcher } from "../filesystem/watcher.js"
@@ -25,6 +27,7 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
   operations: readonly ConfigPluginSource.Operation[],
   install: boolean,
   running: ReadonlyMap<string, Plugin.Generation>,
+  authorized: ReadonlySet<string>,
 ) {
   const matches = (selector: string, target: string) => {
     if (selector === "*") return true
@@ -46,6 +49,11 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
   }
   const matchesPlugin = (selector: string, plugin: Plugin.Generation) =>
     matches(selector, plugin.id) || matchesSource(selector, plugin)
+  // External code runs only when an approval record already covers its target. Built-ins, SDK and
+  // instance plugins are provided by this process itself, so they carry no `source` and need none.
+  const permitted = (target: string) =>
+    authorized.has(describeTarget(target)) || authorized.has(describeTarget(path.dirname(target)))
+  const unapproved = "This plugin has no authorization record. Approve it in Settings → Plugins to run it."
   const definitions = [...pre, ...post]
   const enabled = new Set(definitions.map((plugin) => plugin.id))
   const packages = new Map<string, Plugin.Generation>()
@@ -75,6 +83,20 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
       operation.target.startsWith("openbots.")
     if (selectsPlugins) {
       matched.forEach((plugin) => enabled.add(plugin.id))
+      continue
+    }
+
+    if (!permitted(operation.target)) {
+      // Activation is refused before the module is imported, so unapproved code does not execute
+      // even at module scope. The entry stays visible as a failure so it can be approved and enabled.
+      const previous = packages.get(operation.target)
+      if (previous) enabled.delete(previous.id)
+      packages.delete(operation.target)
+      failures.set(operation.target, {
+        source: pluginSource(operation.target),
+        state: { status: "failed", error: unapproved, ref: `err_${crypto.randomUUID().slice(0, 8)}` },
+        features: { server: true },
+      })
       continue
     }
 
@@ -147,6 +169,7 @@ export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
     const managed = yield* ManagedPolicy.Service
     const registry = yield* Plugin.Service
+    const approvals = yield* Approvals.Service
     const sdk = yield* SdkPlugins.Service
     const instance = yield* InstancePlugins.Service
     const sources = yield* ConfigPluginSource.Service
@@ -190,8 +213,9 @@ export const layer = Layer.effectDiscard(
         source: { type: "builtin" as const },
       }))
       const operations = yield* sources.operations()
+      const authorized = yield* approvals.approved()
       // Activate everything available locally before waiting on missing package installs.
-      const immediate = yield* resolve(modules, pre, post, operations, false, running)
+      const immediate = yield* resolve(modules, pre, post, operations, false, running, authorized)
       const source = (source: Plugin.Source) =>
         source.type === "package"
           ? {
@@ -207,7 +231,7 @@ export const layer = Layer.effectDiscard(
         )
       yield* apply(immediate)
       const resolved = immediate.pending.length
-        ? yield* resolve(modules, pre, post, operations, true, running)
+        ? yield* resolve(modules, pre, post, operations, true, running, authorized)
         : immediate
       if (resolved !== immediate) yield* apply(resolved)
       running = resolved.packages
@@ -284,6 +308,7 @@ const nodeDeps = [
   SdkPlugins.node,
   InstancePlugins.node,
   ConfigPluginSource.node,
+  Approvals.node,
   PluginUpdate.node,
   Bus.node,
   Npm.node,

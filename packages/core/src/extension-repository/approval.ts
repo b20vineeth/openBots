@@ -72,6 +72,14 @@ export interface Interface {
   readonly consume: (input: ConsumeInput) => Effect.Effect<Approval.View, Failure>
   readonly get: (id: string) => Effect.Effect<Approval.View | undefined>
   readonly list: (input?: { readonly status?: Approval.Status; readonly limit?: number }) => Effect.Effect<Approval.View[]>
+  /**
+   * Every plugin source an approval has already authorized, spelled as the request spells it.
+   *
+   * Activation reads this instead of trusting configuration alone: a plugin added by hand to a
+   * config file, or dropped into a `plugin/` directory, has no record here and must be approved
+   * once before its code runs.
+   */
+  readonly approved: () => Effect.Effect<ReadonlySet<string>>
   readonly audit: (input: AuditInput) => Effect.Effect<void>
   readonly events: (limit?: number) => Effect.Effect<Approval.AuditEvent[]>
 }
@@ -395,6 +403,16 @@ export const layer = Layer.effect(
       return rows.map(view)
     })
 
+    const approved = Effect.fn("ExtensionApproval.approved")(function* () {
+      const rows = yield* db
+        .selectDistinct({ source: ExtensionApprovalTable.source })
+        .from(ExtensionApprovalTable)
+        .where(and(eq(ExtensionApprovalTable.kind, "plugin"), eq(ExtensionApprovalTable.status, "consumed")))
+        .all()
+        .pipe(Effect.orDie)
+      return new Set(rows.map((row) => row.source))
+    })
+
     const events = Effect.fnUntraced(function* (limit?: number) {
       const rows = yield* db
         .select()
@@ -419,7 +437,7 @@ export const layer = Layer.effect(
       )
     })
 
-    return Service.of({ submit, decide, cancel, consume, get, list, audit, events })
+    return Service.of({ submit, decide, cancel, consume, get, list, approved, audit, events })
   }),
 )
 
