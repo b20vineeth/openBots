@@ -32,9 +32,15 @@ const writeSkill = async (root: string, relative: string, name: string, body = "
 }
 
 const approval = {
-  approvedBy: "tester",
   candidates: [] as string[],
   allowScripts: false,
+}
+
+/** A spent approval record: managed skills authorize through the approval service, not a name. */
+const approving = async () => undefined
+
+const noApproval = async () => {
+  throw new Error("This skill requires explicit approval before it is installed.")
 }
 
 const scan = (root: string) => Effect.runPromise(SkillScan.scan(root).pipe(Effect.provide(AppNodeBuilder.build(FSUtil.node))))
@@ -144,7 +150,7 @@ describe("managed installation", () => {
     await writeSkill(source, "skills/testing", "testing")
     const root = path.join(await temporary(), ".openbots", "skills")
 
-    const installed = await install({ source: { type: "folder", path: source }, root, names: ["review", "testing"], approval })
+    const installed = await install({ source: { type: "folder", path: source }, root, names: ["review", "testing"], approval, spend: approving })
     expect(installed.map((item) => item.name)).toEqual(["review", "testing"])
     expect(installed.every((item) => item.enabled && item.source === "folder")).toBe(true)
     expect(await readFile(path.join(root, "review", "reference.md"), "utf8")).toBe("Reference.")
@@ -159,9 +165,9 @@ describe("managed installation", () => {
     const source = await temporary()
     await writeSkill(source, "review", "review")
     const root = path.join(await temporary(), "skills")
-    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval })
+    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval, spend: approving })
 
-    const failure = await install({ source: { type: "folder", path: source }, root, names: ["review"], approval }).catch(
+    const failure = await install({ source: { type: "folder", path: source }, root, names: ["review"], approval, spend: approving }).catch(
       (error: unknown) => error,
     )
     expect((failure as SkillFailure).code).toBe("SKILL_EXISTS")
@@ -173,10 +179,10 @@ describe("managed installation", () => {
     await writeSkill(source, "b/dup", "dup")
     const root = path.join(await temporary(), "skills")
 
-    await expect(install({ source: { type: "folder", path: source }, root, names: ["missing"], approval })).rejects.toMatchObject({
+    await expect(install({ source: { type: "folder", path: source }, root, names: ["missing"], approval, spend: approving })).rejects.toMatchObject({
       code: "INVALID_SKILL",
     })
-    await expect(install({ source: { type: "folder", path: source }, root, names: ["dup"], approval })).rejects.toMatchObject({
+    await expect(install({ source: { type: "folder", path: source }, root, names: ["dup"], approval, spend: approving })).rejects.toMatchObject({
       code: "DUPLICATE_SKILL",
     })
   })
@@ -190,7 +196,8 @@ describe("managed installation", () => {
       source: { type: "folder", path: source },
       root,
       names: ["review"],
-      approval: { ...approval, approvedBy: "" },
+      approval,
+      spend: noApproval,
     }).catch((error: unknown) => error)
     expect((failure as SkillFailure).code).toBe("INSTALLATION_DISABLED")
     expect(await list(root)).toEqual([])
@@ -206,6 +213,7 @@ describe("managed installation", () => {
       root,
       names: ["review"],
       approval,
+      spend: approving,
       policy: policy("custom", { "extension.install": "deny" }),
     }).catch((error: unknown) => error)
     expect((failure as SkillFailure).code).toBe("PERMISSION_DENIED")
@@ -217,7 +225,7 @@ describe("enable, disable, and discovery", () => {
     const source = await temporary()
     await writeSkill(source, "review", "review")
     const root = path.join(await temporary(), "skills")
-    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval })
+    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval, spend: approving })
     expect(await scan(root)).toHaveLength(1)
 
     const disabled = await setEnabled({ root, name: "review", enabled: false })
@@ -240,7 +248,7 @@ describe("enable, disable, and discovery", () => {
     const source = await temporary()
     await writeSkill(source, "review", "review")
     const root = path.join(await temporary(), "skills")
-    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval })
+    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval, spend: approving })
     await mkdir(path.join(root, "manual"), { recursive: true })
 
     await uninstall({ root, name: "review" })
@@ -266,7 +274,7 @@ describe("ZIP sources", () => {
       ]),
     )
     const root = path.join(await temporary(), "skills")
-    const installed = await install({ source: { type: "zip", path: file }, root, names: ["zipskill"], approval })
+    const installed = await install({ source: { type: "zip", path: file }, root, names: ["zipskill"], approval, spend: approving })
     expect(installed[0]?.source).toBe("zip")
     expect(await readFile(path.join(root, "zipskill", "helper.txt"), "utf8")).toBe("helper")
   })
@@ -297,7 +305,7 @@ describe("updates", () => {
     const source = await temporary()
     await writeSkill(source, "review", "review")
     const root = path.join(await temporary(), "skills")
-    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval })
+    await install({ source: { type: "folder", path: source }, root, names: ["review"], approval, spend: approving })
 
     const update = await checkUpdate({ root, name: "review" })
     expect(update.available).toBe(false)
@@ -313,7 +321,7 @@ describe("updates", () => {
 
     const url = pathToFileURL(repository).href
     const root = path.join(await temporary(), "skills")
-    await install({ source: { type: "git", url, allowLocalNetwork: true }, root, names: ["review"], approval })
+    await install({ source: { type: "git", url, allowLocalNetwork: true }, root, names: ["review"], approval, spend: approving })
     expect(await readFile(path.join(root, "review", "SKILL.md"), "utf8")).toContain("First version.")
 
     const current = await checkUpdate({ root, name: "review", allowLocalNetwork: true })
@@ -333,6 +341,7 @@ describe("updates", () => {
       names: ["review"],
       name: "review",
       approval,
+      spend: approving,
     })
     expect(updated.commit).toBe(available.latest)
     expect(await readFile(path.join(root, "review", "SKILL.md"), "utf8")).toContain("Second version.")

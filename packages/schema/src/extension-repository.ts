@@ -122,8 +122,6 @@ export const Progress = Schema.Struct({
 export type Progress = typeof Progress.Type
 
 export const Approval = Schema.Struct({
-  /** Identifies the user who approved the installation; installation refuses without it. */
-  approvedBy: Schema.String,
   /** Candidate ids the user selected from the preview. */
   candidates: Schema.Array(Schema.String),
   /** Whether the user authorized dependency installation and lifecycle scripts. */

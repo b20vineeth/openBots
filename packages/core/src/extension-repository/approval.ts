@@ -83,22 +83,7 @@ export class Service extends Context.Service<Service, Interface>()("@openbots/Ex
  * a person would not see in the prompt: no option values, commands, or credentials.
  */
 export function fingerprint(request: Approval.Request) {
-  return createHash("sha256").update(canonical(request)).digest("hex")
-}
-
-/** JSON with sorted keys, so two objects that describe the same operation hash identically. */
-function canonical(value: unknown): string {
-  if (value === undefined || value === null) return "null"
-  if (typeof value === "number" || typeof value === "boolean") return String(value)
-  if (typeof value === "string") return JSON.stringify(value)
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`
-  if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, entry]) => entry !== undefined)
-      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-    return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`).join(",")}}`
-  }
-  return JSON.stringify(String(value))
+  return createHash("sha256").update(Approval.canonical(request)).digest("hex")
 }
 
 /** A secret-shaped assignment is removed rather than stored, even though callers build the detail. */

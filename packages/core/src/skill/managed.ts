@@ -17,7 +17,7 @@ import {
 import type { ExtensionRepository } from "@openbots/schema/extension-repository"
 import type { Permission } from "@openbots/schema/permission"
 import { detectComponents } from "../extension-repository/detect.js"
-import { install as installExtensions, InstallFailure } from "../extension-repository/install.js"
+import { install as installExtensions, InstallFailure, type Spend as InstallSpend } from "../extension-repository/install.js"
 import { inspectRepository } from "../extension-repository/inspect.js"
 import type { Audit } from "../extension-repository/security.js"
 
@@ -72,6 +72,8 @@ export type InstallInput = {
   readonly root: string
   readonly names: readonly string[]
   readonly approval: ExtensionRepository.Approval
+  /** Spends the server-issued approval for this operation; there is no other way to authorize one. */
+  readonly spend: InstallSpend
   readonly policy?: Permission.ApprovalSettings
   readonly audit?: Audit
   readonly operation?: "install" | "update"
@@ -153,6 +155,7 @@ export async function install(input: InstallInput): Promise<Installed[]> {
       preview: { ...inspection.preview, candidates: selected },
       destination: root,
       approval: { ...input.approval, candidates: selected.map((candidate) => candidate.id) },
+      spend: input.spend,
       ...(input.policy ? { policy: input.policy } : {}),
       ...(input.audit ? { audit: input.audit } : {}),
       ...(input.operation ? { operation: input.operation } : {}),

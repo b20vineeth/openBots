@@ -32,7 +32,7 @@ export type Plan = {
 export type Decision = {
   readonly effect: Permission.CategoryPermission
   readonly categories: readonly Permission.CriticalCategory[]
-  readonly reason: "policy_allowed" | "approval_requested" | "user_approved" | "policy_denied"
+  readonly reason: "policy_allowed" | "approval_requested" | "policy_denied"
 }
 
 /** Categories whose effect is administrative: automatic approval may cover them. */
@@ -94,12 +94,11 @@ export function categories(plan: Plan): Permission.CriticalCategory[] {
  * The category answer. `allow` mode may answer administrative categories automatically; custom mode
  * answers per category; every human-only category falls back to asking even when the mode or the
  * category says allow, and an unproven component is never allowed without a person.
+ *
+ * There is no `approved` input: this decides what the policy allows. Whether a person said yes is
+ * not a value a caller can supply; the installer spends a server-issued approval record for it.
  */
-export function decide(input: {
-  readonly policy: Permission.ApprovalSettings
-  readonly plan: Plan
-  readonly approved: boolean
-}): Decision {
+export function decide(input: { readonly policy: Permission.ApprovalSettings; readonly plan: Plan }): Decision {
   const requested = categories(input.plan)
   const answer = (category: Permission.CriticalCategory): Permission.CategoryPermission => {
     if (humanOnly.has(category)) return "ask"
@@ -110,13 +109,9 @@ export function decide(input: {
   const answers = requested.map(answer)
   if (answers.includes("deny")) return { effect: "deny", categories: requested, reason: "policy_denied" }
   if (input.plan.review || answers.includes("ask")) {
-    return {
-      effect: "ask",
-      categories: requested,
-      reason: input.approved ? "user_approved" : "approval_requested",
-    }
+    return { effect: "ask", categories: requested, reason: "approval_requested" }
   }
-  return { effect: "allow", categories: requested, reason: input.approved ? "user_approved" : "policy_allowed" }
+  return { effect: "allow", categories: requested, reason: "policy_allowed" }
 }
 
 export function approvalRequest(
