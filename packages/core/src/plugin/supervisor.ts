@@ -60,6 +60,8 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
       ? "authorized"
       : "unapproved"
   const unapproved = "This plugin has no authorization record. Approve it in Settings → Plugins to run it."
+  const isolatedWorkerUnavailable =
+    "The verified sandbox driver can host a long-running process, but this build has no isolated plugin worker, so the plugin is refused rather than imported into the server process."
   // A refused target is not loaded, and stays visible with its reason so it can be approved, enabled
   // or reported, instead of disappearing from the inventory.
   const refuse = (target: string, error: string) => {
@@ -113,6 +115,16 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
     }
     if (isolation.effect === "deny") {
       refuse(operation.target, isolation.message)
+      continue
+    }
+    // A `session` admission says the driver can host a long-running process; it does not say this
+    // process may host it. Importing the module here would run third-party code inside the server
+    // with the owner's authority, credentials and provider keys, which is exactly what confinement
+    // exists to prevent. The isolated worker (MP-WP05B) is the only route, so until it exists the
+    // session path is refused. Built-ins, SDK and instance plugins never reach this branch: they are
+    // supplied by this process and carry no configured target.
+    if (isolation.effect === "session") {
+      refuse(operation.target, isolatedWorkerUnavailable)
       continue
     }
 
