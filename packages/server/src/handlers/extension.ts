@@ -29,6 +29,10 @@ const attempt = <A>(effect: Effect.Effect<A, ExtensionApproval.Failure>): Effect
     }),
   )
 
+/** Why an unkeyed server refuses, and how a development server deliberately allows it. */
+const unconfigured = () =>
+  `This server has no approval authority configured (${ApprovalAuthority.ENV}), so an extension change must be approved from the OpenBots desktop app. A development server can accept unsigned approvals with ${ApprovalAuthority.UNSIGNED_ENV}=1.`
+
 const approvalID = (value: string) => {
   const decoded = decodeID(value)
   return Option.isSome(decoded) ? decoded.value : undefined
@@ -61,11 +65,26 @@ export const ExtensionHandler = HttpApiBuilder.group(Api, "server.extension", (h
             field: "approvalID",
             kind: "NOT_FOUND",
           })
+        // Every refusal is durable evidence: the same entry records why, for whom and on what.
+        const deny = (reason: string) =>
+          approvals
+            .audit({
+              event: "access.denied",
+              actor: caller.actor,
+              outcome: "denied",
+              operation: current.request.operation,
+              kind: current.request.kind,
+              target: current.request.target,
+              projectID: caller.projectID,
+              detail: reason,
+            })
+            .pipe(Effect.andThen(Effect.fail(new ForbiddenError({ message: reason }))))
+        const mode = ApprovalAuthority.mode()
+        // A sidecar that lost its key refuses instead of accepting its caller's own answer; only a
+        // development server that opted in decides unsigned.
+        if (mode === "disabled") return yield* deny(unconfigured())
         // The answer is a signature by the protected surface over this record and this fingerprint,
         // so an answer for another operation, an older one, or a client-supplied assertion is refused.
-        // Without a configured authority there is nothing to check, so the owner's answer decides
-        // and is recorded as unverified rather than being presented as a signature.
-        const mode = ApprovalAuthority.mode()
         const refused =
           mode === "signed"
             ? ApprovalAuthority.verify({
@@ -75,19 +94,7 @@ export const ExtensionHandler = HttpApiBuilder.group(Api, "server.extension", (h
                 proof: ctx.payload.proof,
               })
             : undefined
-        if (refused) {
-          yield* approvals.audit({
-            event: "access.denied",
-            actor: caller.actor,
-            outcome: "denied",
-            operation: current.request.operation,
-            kind: current.request.kind,
-            target: current.request.target,
-            projectID: caller.projectID,
-            detail: refused.reason,
-          })
-          return yield* new ForbiddenError({ message: refused.reason })
-        }
+        if (refused) return yield* deny(refused.reason)
         const decided = yield* attempt(
           approvals.decide({
             id,

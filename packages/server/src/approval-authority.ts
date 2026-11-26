@@ -13,17 +13,20 @@ import type { ExtensionApproval } from "@openbots/schema/extension-approval"
  * - an agent session, a plugin, a shell command - can therefore request an approval but can never
  * mint the proof that answers it.
  *
- * A server without a key has nothing to verify, so it records the owner's own decision instead of
- * pretending an answer was checked: the approver is stored as `unverified:<actor>` and the audit
- * keeps that distinction. That is the mode a browser session's dev server and a hand-started sidecar
- * run in; the desktop app always provisions the key. See
- * doc/design/marketplace-catalog/EXTENSION-APPROVAL.md.
+ * A server without a key refuses by default, because a sidecar that lost its key must not quietly
+ * accept the caller's own answer. A development server may opt in to unsigned answers with
+ * `OPENBOTS_ALLOW_UNSIGNED_APPROVALS=1`, and then the owner's decision is recorded as
+ * `unverified:<actor>` rather than presented as a signature. The desktop app always provisions the
+ * key, so it never needs the opt-in. See doc/design/marketplace-catalog/EXTENSION-APPROVAL.md.
  */
 
 export const ENV = "OPENBOTS_APPROVAL_AUTHORITY"
 
-/** How this server can answer an approval: with a key it checks, or not at all. */
-export type Mode = "signed" | "unverified"
+/** The deliberate opt-in a development server uses when it has no key to verify with. */
+export const UNSIGNED_ENV = "OPENBOTS_ALLOW_UNSIGNED_APPROVALS"
+
+/** How this server answers an approval: with a key it checks, unsigned by opt-in, or not at all. */
+export type Mode = "signed" | "unsigned" | "disabled"
 
 /** How long an answer stays valid, so a signature captured from a log cannot be replayed later. */
 export const freshness = 2 * 60 * 1_000
@@ -64,10 +67,12 @@ export function configured(value: string | undefined = process.env[ENV]) {
 
 /**
  * Whether this server can check a signature. An unparsable key counts as absent: it verifies nothing,
- * so the server runs unverified rather than trusting an answer it cannot check.
+ * so the server falls back to the opt-in rather than trusting an answer it cannot check.
  */
-export function mode(value: string | undefined = process.env[ENV]): Mode {
-  return configured(value) ? "signed" : "unverified"
+export function mode(): Mode {
+  if (configured()) return "signed"
+
+  return process.env[UNSIGNED_ENV]?.trim() === "1" ? "unsigned" : "disabled"
 }
 
 /**
