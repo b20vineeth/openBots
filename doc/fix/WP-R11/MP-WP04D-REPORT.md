@@ -148,8 +148,26 @@ was added or removed. Activation latency under slow or stalled plugin setup is c
 Before this work package (commit `c9458c48`, now `origin/main`): `bun run check` 34/34, `bun run
 lint:changed origin/main` 0 problems.
 
-After: `bun run check` 34/34; `bun run lint:changed origin/main` 0 problems in the changed files in scope;
-`bun run verify:local` — see the appended result below.
+After: `bun run check` 34/34; `bun run lint:changed origin/main` 0 problems in the changed files in scope.
+
+`bun run verify:local --json .tmp/verify-mp04d.json --markdown .tmp/verify-mp04d.md` (log:
+`.tmp/verify-local-mp04d.log`) exited 1, and every failure it reports is a known, previously recorded one:
+
+| Stage | Result |
+| --- | --- |
+| 1 preflight | FAILED — `environment-doctor` exit 1 (`pwsh`, `rg` absent) |
+| 3 lint, 3 lint-changed | PASSED |
+| 4 typecheck | PASSED (117 s) |
+| 5 unit tests | FAILED — `@openbots/app#test` only, on the three pre-existing cases below |
+| 5 client/protocol/effect/sdk steps | SKIPPED — CI runs them on Linux only |
+| 6 integration-session, integration-task-events, search-core | PASSED |
+| 7 isolation (34 s), security suite (288 s) | PASSED |
+| 8–12 build, desktop, e2e, packaged, cleanup | NOT RUN — not selected (WP-R01 groups), never reported as passed |
+
+The failing app cases are exactly `permissionStatus > separates approval from the execution that follows it`,
+`installer grants sandbox access without changing unrelated permissions` (needs `pwsh`) and `E2E backend
+ownership > disposes the throwaway profile and frees its port`. The new options tests ran inside that same
+package run and passed.
 
 Targeted suites re-run on this tree:
 
@@ -173,7 +191,7 @@ changes below. Each failure was reproduced on it.
 | Failure | Evidence |
 | --- | --- |
 | `PluginSupervisor reload > applies organization integration changes to running external plugins` | reproduced with `packages/core/src/plugin/supervisor.ts` stashed (`git stash push -- …`, same command, same `error: pending`), so it is not caused by the activation gate |
-| `packages/schema`: manifest derivation and TaskPlan transition tests (3) | unchanged sources; same failures as MP-WP04C |
+| `packages/schema`: 3 failures (192 pass) — `public event manifest > derives durable definitions…`, `TaskPlan… > permits exactly the documented transitions`, `TaskPlan… > settled work never moves again` | re-run on this tree; unchanged sources, same failures as MP-WP04C |
 | `packages/app` `permissionStatus > separates approval from the execution that follows it` | unchanged source; same as MP-WP04C |
 | `packages/desktop` `E2E backend ownership > disposes the throwaway profile and frees its port` | unchanged source; same as MP-WP04C |
 | `packages/desktop` installer suite | blocked: `pwsh` is not on PATH (`doctor`: FAIL) |
