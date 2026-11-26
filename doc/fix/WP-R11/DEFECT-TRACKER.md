@@ -713,7 +713,13 @@ entry records a refusal, not an implementation:
 
 - `SandboxDriver.Probe` reports `streaming`, and `SandboxGateway.plugin(probe)` is the single admission
   point for a plugin process. Both shipped drivers (AppContainer launcher, macOS VM helper) report
-  `streaming: false`, and on this host the launcher is not even verified, so the admission is `deny`.
+  `streaming: false` at this commit, so the admission is `deny`.
+
+  **Corrected by MP-WP05A (below):** the claim in this entry that the launcher “is not even verified on
+  this host” was an unbuilt-artifact symptom, not an operating-system policy block.
+  `bun run --cwd packages/core build:sandbox-launcher` builds it and `WindowsSandboxDriver.verify()`
+  returns `enforced: true`. The substantive half of this entry — no driver could host a long-running
+  process — was correct and is what MP-WP05A fixed.
 - `PluginSupervisor` classifies each generation (trusted built-in/SDK, authorized external, unapproved)
   and refuses an external plugin before `PluginModule.load` when it is unapproved or unhostable. The
   inventory shows `failed` with the exact reason; nothing is deleted.
@@ -723,3 +729,27 @@ entry records a refusal, not an implementation:
 
 `bun run check` result for this branch is recorded in the report; the only failing test is the known
 pre-existing `PluginSupervisor reload` policy case.
+
+## MP-WP05A (2026-11-26) — verified streaming driver, in-process plugin path closed
+
+Branch `feature/OB-mp-wp05-plugin-runtime-isolation`. Details: `MP-WP05-REPORT.md`.
+
+- **Launcher verification was blocked by a stale artifact, not by policy.** Rebuilding from
+  `native/windows-sandbox/launcher.cs` produced a launcher the driver verifies: `driver:
+  "windows-appcontainer"`, `enforced: true`, protocol 2. No manifest, hash or self-test requirement was
+  bypassed and no OS security policy was changed.
+- **Streaming is now real and proved per artifact.** The launcher gained a relay mode (`--stream`,
+  protocol 3) that hosts a long-running AppContainer child over three explicitly inherited pipes.
+  Verification runs a second live self-test in which a confined `cmd` echoes a marker over the relay and
+  exits with a chosen code; `capabilities.streaming` is true only when that passes.
+- **In-process external plugin execution is closed.** A `session` admission now describes the driver, not
+  the server process. `PluginSupervisor` refuses an external target with the isolated-worker reason and
+  never calls `PluginModule.load`, so a streaming-capable driver alone cannot import third-party code
+  into the privileged process (`plugin/activation-authorization.test.ts`).
+- **Coverage consequence, recorded rather than hidden.** The external-plugin reload suite
+  (`plugin/supervisor-reload.test.ts`) previously asserted helper-driven RPC reload of in-process external
+  code — the path this package removed. It now pins the fail-closed contract (refusal re-evaluated on
+  every trigger, no module-scope execution, trusted plugins unaffected). Worker-side reload semantics move
+  to MP-WP05B with the worker.
+- Unchanged: macOS has no verified streaming driver (**NOT TESTED**), the capability broker and runtime
+  audit do not exist, and every external plugin is still refused, now for the isolated-worker reason.
