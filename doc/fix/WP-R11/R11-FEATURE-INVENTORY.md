@@ -129,3 +129,22 @@ on decisions — so a device or automation credential still cannot answer an app
 Windows confinement, streaming and the blocked-path gate are verified; macOS is **NOT TESTED**. Row 18's
 SDK surface is now reproducible: `bun run generate` is deterministic and the client suite is 245 pass, 4
 skip, 0 fail.
+## Verification gate repair (2026-11-27, `fix/OB-verification-gate`)
+
+All 21 CLI failures are fixed. Twenty were one production defect: `9b1c123c` replaced the release request
+with an unconditional failure instead of pointing it at the update Worker this repository ships, which made
+every package-manager and installer upgrade path unreachable; `release()` now calls
+`/api/<channel>/<artifact>/<distribution>` again (33 pass, 0 fail). The twenty-first was a stale web-UI
+test still expecting pairing links to mint a cookie after `WP-17-ISO3-02A` disabled them.
+
+Ripgrep: the core test harness isolated `HOME`, hiding the verified cache production resolves, so 28 tests
+reported ripgrep unavailable while the gate's own search step passed; the harness now supplies that cache
+entry through the runtime's explicit-path seam (75 pass). The verification runner killed only its direct
+child, leaving `bun test` trees running for 20+ minutes after interrupted gates, which is what produced the
+earlier "contention" failures in unrelated packages; it now stops every descendant it started.
+
+The gate is still red: a full sequential run failed `@openbots/core` with 148 failures in 9054 tests, 53 of them tracing to the standalone catalog decision (`ModelsDev.fetchApi` refuses any request without an
+explicit URL) and the rest to this host's missing `python3`, unpinned Playwright browsers, and Linux-only
+confinement suites; security had one 3-second timeout in `tool-shell`. Turbo's cached `core#test` result had
+been hiding that suite. MP-WP05A stays PARTIAL, macOS stays NOT TESTED, and no assertion was weakened to
+reach a green count.

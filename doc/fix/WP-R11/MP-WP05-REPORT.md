@@ -871,3 +871,97 @@ The remaining red is the pre-existing `@openbots/app` / Electron-environment dri
 cleared by the owners of those suites before the aggregate `verify:local` can be called green.
 MP-WP05B (isolated plugin worker and host) is ready to start once that gate is clear; nothing in this
 pass adds sandbox debt for it.
+## 20. Verification gate repair (2026-11-27, `fix/OB-verification-gate`)
+
+PR #207 and PR #208 are both merged (`main` = `b59e043d`), so this work continues from `main` on
+`fix/OB-verification-gate`. It closes the 21 CLI failures, the ripgrep discovery gap, and the runner's
+process leak. The full gate does **not** pass, and §20.5 states exactly why with counts.
+
+### 20.1 The 21 CLI failures: one production defect and one stale test
+
+Twenty of them failed with `UpgradeError: openbots update service is disconnected in OpenBots standalone
+mode.` from `services/updater.ts`. `9b1c123c` ("disconnect hosted services in standalone mode") replaced the
+release request with an unconditional failure for every method except Homebrew Core:
+
+```ts
+if (!core) return yield* Effect.fail(new UpgradeError({ title: "Update service disabled", ... }))
+```
+
+That disabled the feature rather than rebranding it. The repository ships its own update Worker
+(`services/update`), whose README documents exactly the route the tests assert —
+`/api/<channel>/<artifact>/<distribution>?current=<version>` — and
+`docs/url-independence/02-MANDATORY-DEPENDENCIES.md` records "CLI Upgrades … point to OpenBots release
+channels" as the intended target. `release()` now issues that request again, and `latest()`, the npm/pnpm/
+yarn/bun/vp/curl install paths, the Windows retained-image links and the Homebrew tap flows are reachable
+once more: `test/updater-install.test.ts` **33 pass, 2 skip, 0 fail**.
+
+The twenty-first failed because `WP-17-ISO3-02A` deliberately stopped pairing links from issuing
+credentials (`handlers/server.ts` consumes the code and answers 401). `test/web-ui.test.ts` still expected
+the removed 302 and cookie. It now asserts the refusal, the absence of `set-cookie`, and that the code is
+spent. Both files together: **36 pass, 2 skip, 0 fail**.
+
+### 20.2 Ripgrep discovery
+
+`bun run test` in `packages/core` runs `script/test.ts`, which gives the suite a fresh `HOME`,
+`USERPROFILE` and `XDG_*` so nothing touches real user state. The managed binary lives in the user cache
+(`~/.cache/openbots/bin/ripgrep/<version>-<key>/rg.exe`), which that isolated home hides. Production
+therefore found ripgrep while 28 tests in the same checkout reported it unavailable — and the gate's own
+`search-core` step, which runs `bun test` directly, passed.
+
+The harness now resolves the same cache entry and passes it through `openbots_RIPGREP_PATH`, the documented
+seam for a provisioned binary. `RipgrepBinary.locate` still re-validates it (`trustedExecutable`: absolute,
+regular, executable, outside the workspace), so no admission check is bypassed. Under the harness:
+**75 pass, 0 fail** across `ripgrep.test.ts`, `ripgrep-binary.test.ts` and `search-targets.test.ts`.
+
+### 20.3 The runner leaked its test trees
+
+`script/verify-local.ts` killed only its direct child on timeout. Turbo does not forward that stop, so
+interrupted runs left `bun test` trees behind: two orphans from earlier attempts were still running
+20 minutes later, with 300–460 CPU-seconds each, while later gates reported "contention" in whatever
+package happened to lose the CPU. They were identified by command line and parent pid, then stopped
+explicitly by pid. `runCommand` now stops every descendant the step owns (a parent-pid walk on POSIX,
+`taskkill /t` on Windows) and does the same on `SIGINT`/`SIGTERM`. No user process is ever signalled: the
+long-lived orchestrator on this host was left untouched throughout.
+
+### 20.4 Measured results
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lint and typecheck | `bun run check` | 34/34 tasks, exit 0 |
+| Changed-file lint | `bun run lint:changed origin/main` | 0 problems |
+| CLI updater | `bun test test/updater-install.test.ts` | 33 pass, 2 skip, 0 fail |
+| CLI web UI | `bun test test/web-ui.test.ts` | 3 pass (with updater: 36 pass, 2 skip, 0 fail) |
+| Core search under the harness | `bun run test …ripgrep…search-targets` | 75 pass, 0 fail |
+
+### 20.5 The full gate still fails, on failures this branch did not create
+
+One sequential run (`bun run verify:local --sequential`) was executed on an idle machine:
+
+| Stage | Result |
+| --- | --- |
+| preflight, dependencies, lint, typecheck, integration | pass |
+| unit tests | **FAILED** — `@openbots/core#test`, 148 failures in 9054 tests across 462 files (1347.7 s) |
+| security | **FAILED** — 503 cases, 436 pass, 1 fail, 66 skip (220.3 s) |
+| build, desktop, e2e, packaged, cleanup | not run (extended groups) |
+
+The failures group by cause:
+
+| Group | Count | Cause |
+| --- | --- | --- |
+| `openbotsPlugin`, `NvidiaPlugin`, `KiloPlugin`, `ZenmuxPlugin` | 43 | provider catalog expectations that `9b1c123c` disabled: `ModelsDev.fetchApi` now fails whenever no `options.url` is given, so the layer never fetches and the bundled snapshot is the only source |
+| `ModelsDev Service` | 10 | same decision; five of them time out at 30 s waiting for a refresh that cannot start |
+| `live Python execution` | 20 | the host has `python` 3.14 but no `python3`, which the suites invoke |
+| `playwright runner results` / preparation / `real browser driver` | 15 | installed Chromium builds are 1223/1243 while the runner expects the pinned one |
+| `workspace paths`, `Phase 2A`, `Phase 2B`, `SkillSeed`, `Config`, `Snapshot`, `resource`, `Session waits for plugin activation`, skill suites | 55 | platform- and network-policy suites that need Linux confinement or a live catalog |
+| `process spawn inventory` | 1 | fails on `main` too: reproduced with this branch's only core change stashed, so the inventory list and the tree already disagree |
+
+The security failure is `test/tool-shell.test.ts:870` ("returns both parallel CodeMode shell results",
+`Operation timed out after '3s'`), a three-second budget under a suite that otherwise passes: the same
+503-case selection passed 437/0/66 standalone on this host earlier today.
+
+These were previously invisible because turbo replayed a cached `@openbots/core#test` result; the branch's
+`script/test.ts` change invalidated that cache and the suite actually ran.
+
+Consequence: **three consecutive full-gate runs were not achieved**, and MP-WP05A cannot be reported as
+VERIFIED. The remaining work is a scoped decision about the standalone catalog and provider-availability
+policy (43 + 10 failures), plus the platform suites, not a regression from this branch.
