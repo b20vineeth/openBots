@@ -60,6 +60,12 @@ mock.module("@/runtime/server/client", () => ({ useServerSDK: () => active.sdk }
 
 mock.module("@/runtime/server/runtime", () => ({ useGlobal: () => ({ models: active.preferences }) }))
 
+// Providers format server errors through the translator, so the language module stays real apart from the hook
+// itself: replacing the whole module would remove exports other modules import.
+const language = await import("@/runtime/i18n/language")
+
+mock.module("@/runtime/i18n/language", () => ({ ...language, useLanguage: () => ({ t: (key: string) => key }) }))
+
 mock.module("@/workspaces/location", () => ({ useWorkspaceLocation: () => () => ({ directory: active.directory }) }))
 
 mock.module("@/settings/model", () => ({

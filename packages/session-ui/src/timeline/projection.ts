@@ -163,6 +163,15 @@ export function createReactiveTimelineProjection(input: {
 
   const textVisible = createMemo(() => new Map<Content, Accessor<boolean>>(textParts()))
 
+  // Plans are announced in message text, so scanning them belongs outside the row memo: reading text there
+  // would make every streamed delta rebuild the whole timeline. The comparator keeps the identity stable when
+  // a delta does not change any plan.
+  const planIDs = createMemo(
+    () => planIDsByUserMessage(input.sessionMessages()),
+    undefined,
+    { equals: samePlanIDs },
+  )
+
   const projection = createMemo(() =>
     Timeline.constructSessionMessageRows(
       input.sessionMessages(),
@@ -179,6 +188,7 @@ export function createReactiveTimelineProjection(input: {
       input.timelineDetail?.(),
       input.queuedCompactionIDs?.(),
       input.turnDiffs?.(),
+      planIDs(),
     ),
   )
 
@@ -243,6 +253,8 @@ export namespace Timeline {
     detail?: TimelineDetail,
     queuedCompactionIDs: readonly string[] = [],
     turnDiffs = false,
+    // Which turn owns each announced plan. Callers that memoize rows pass it so row construction reads no text.
+    planIDs?: ReadonlyMap<string, string[]>,
   ) {
     type Turn = {
       id: string
@@ -261,23 +273,9 @@ export namespace Timeline {
     // A plan is announced once, by the message that carries its identifier, so the turn that
     // produced it owns its checklist. Later turns therefore never repeat an earlier plan, and a
     // conversation that asks a follow-up question renders no checklist of its own.
-    const planIDsByUserMessageID = new Map<string, string[]>()
-    const recordPlans = (turnID: string, text: string) => {
-      const ids = planIDsIn(text)
-      if (ids.length === 0) return
-      const existing = planIDsByUserMessageID.get(turnID) ?? []
-      planIDsByUserMessageID.set(turnID, [...new Set([...existing, ...ids])])
-    }
+    const planIDsByUserMessageID = planIDs ?? planIDsByUserMessage(messages)
 
     messages.forEach((message) => {
-      // The turn this message belongs to: a prompt or shell opens its own turn, everything else
-      // joins the turn already open. A plan is announced by a synthetic message that is not shown
-      // as a notice, so it is read here rather than from the turn's visible entries.
-      recordPlans(
-        message.type === "user" || message.type === "shell" ? message.id : (current?.id ?? message.id),
-        messageText(message),
-      )
-
       if (isNotice(message)) {
         if (current) current.entries.push({ type: "notice", message })
 
@@ -696,12 +694,47 @@ function planIDsIn(text: string) {
   return Array.from(text.matchAll(/<task-plan(?:-result)?\s+(?:id|plan)="([^"]+)"/g), (match) => match[1]!)
 }
 
+/**
+ * Which turn owns each announced plan, read from message text. Kept out of row construction so a streamed delta
+ * cannot rebuild the timeline. The walk mirrors constructSessionMessageRows: a prompt or shell opens a turn and
+ * everything else joins the one already open, so a plan belongs to the turn that announced it and later turns
+ * render no checklist of their own.
+ */
+export function planIDsByUserMessage(messages: readonly SessionMessageInfo[]) {
+  const result = new Map<string, string[]>()
+  let current: string | undefined
+
+  messages.forEach((message) => {
+    const owner = message.type === "user" || message.type === "shell" ? message.id : (current ?? message.id)
+    const ids = planIDsIn(messageText(message))
+
+    if (ids.length > 0) result.set(owner, [...new Set([...(result.get(owner) ?? []), ...ids])])
+
+    if (message.type === "user" || message.type === "shell") current = message.id
+    else if (message.type === "assistant" || message.type === "idle") current ??= message.id
+  })
+
+  return result
+}
+
+function samePlanIDs(left: ReadonlyMap<string, string[]>, right: ReadonlyMap<string, string[]>) {
+  if (left.size !== right.size) return false
+
+  for (const [turnID, ids] of left) {
+    const other = right.get(turnID)
+
+    if (!other || other.length !== ids.length || other.some((id, index) => id !== ids[index])) return false
+  }
+
+  return true
+}
+
 /** The model-facing text a message carries, without inventing prose for messages that have none. */
 function messageText(message: SessionMessageInfo) {
   if (message.type === "assistant")
     return message.content.flatMap((content) => (content.type === "text" ? [content.text] : [])).join("\n")
 
-  return "text" in message && typeof message.text === "string" ? message.text : ""
+  return "text" in message ? message.text : ""
 }
 
 const MAX_RETRY_AFTER_MS = 7 * 86_400_000
@@ -734,9 +767,10 @@ function isInterrupted(error: SessionMessageAssistant["error"]) {
 }
 
 function isFailedIdle(message: SessionMessageInfo): message is FailedIdle {
+  // A stopped turn that produced no assistant output must still explain itself; failures without an error
+  // have nothing to show, so they are not projected.
   if (message.type !== "idle") return false
-  // A stopped turn that produced no assistant output must still explain itself; failures
-  // without an error have nothing to show, so they are not projected.
+
   return message.outcome === "interrupted" || (message.outcome === "failed" && !!message.error)
 }
 

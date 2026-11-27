@@ -49,7 +49,7 @@ export async function collectNodeAssets(target: NodeTarget) {
     })),
     ...attentionSoundAssets.map((key) => ({
       key,
-      source: path.resolve(dir, "../ui/src/assets/audio", path.basename(key)),
+      source: path.resolve(dir, "../openbots/ui/src/assets/audio", path.basename(key)),
     })),
     ...(openbotsPty && target.openbotsPtyAsset ? [{ key: target.openbotsPtyAsset, source: openbotsPty.source }] : []),
     ...(await collectFiles(ptyRoot))
