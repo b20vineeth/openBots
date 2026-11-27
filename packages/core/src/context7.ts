@@ -19,14 +19,9 @@ import path from "node:path"
  * The tool names a Context7 MCP server advertises.
  *
  * These are read, not assumed: the ACP layer already maps them to display kinds, and keeping one
- * definition stops every call site from spelling them again.
+ * definition in the shared contract stops every call site from spelling them again.
  */
-export const tools = {
-  /** Resolve a human library name to the identifier the documentation call expects. */
-  resolve: "context7_resolve_library_id",
-  /** Retrieve documentation for a resolved library. */
-  docs: "context7_get_library_docs",
-} as const
+export { tools } from "@openbots/schema/context7"
 
 /** A version as the project declares it, with the manifest that declared it for attribution. */
 export type Declared = {
