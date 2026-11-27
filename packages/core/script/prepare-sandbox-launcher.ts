@@ -6,11 +6,10 @@
 // Exits 0 when the driver verifies the launcher (reusing it or rebuilding it once), 2 when it cannot.
 // Verification is the readiness contract: identity, manifest, source digest, protocol version and the
 // allow/deny self-tests, so a process that merely started is never reported as usable.
-import { spawnSync } from "node:child_process"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { WindowsSandboxDriver } from "../src/filesystem/windows-driver.js"
-import { acquire, release } from "../src/sandbox/launcher-lock.js"
+import { acquire, refresh, release } from "../src/sandbox/launcher-lock.js"
 import { prepareLauncher } from "../src/sandbox/launcher-prepare.js"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
@@ -21,13 +20,20 @@ const preparation = await prepareLauncher({
   platform: process.platform,
   verify: () => WindowsSandboxDriver.verify(),
   build: async () => {
-    const built = spawnSync(process.execPath, ["run", join(root, "script", "build-windows-sandbox.ts")], {
+    // Spawn rather than block: a build that owns the lock must keep proving it is alive while it runs.
+    const built = Bun.spawn([process.execPath, "run", join(root, "script", "build-windows-sandbox.ts")], {
       cwd: root,
-      encoding: "utf8",
+      stdout: "pipe",
+      stderr: "pipe",
     })
-    return { ok: built.status === 0, output: `${built.stdout ?? ""}${built.stderr ?? ""}` }
+    const [out, err, code] = await Promise.all([
+      new Response(built.stdout).text(),
+      new Response(built.stderr).text(),
+      built.exited,
+    ])
+    return { ok: code === 0, output: `${out}${err}` }
   },
-  lock: { acquire: () => acquire(lockPath), release: () => release(lockPath) },
+  lock: { acquire: () => acquire(lockPath), release: () => release(lockPath), refresh: () => refresh(lockPath) },
 })
 
 if (preparation.status === "verified") {

@@ -38,6 +38,12 @@ export type Preparation =
 
 const BUILD = "`bun run --cwd packages/core build:sandbox-launcher`"
 
+/** How long to wait for a concurrent build before reporting the artifact as unusable. */
+const CONCURRENT_ATTEMPTS = 60
+const CONCURRENT_DELAY_MS = 1_000
+/** How often a running build proves it still owns its lock. */
+const HEARTBEAT_MS = 15_000
+
 /**
  * Names what the driver reported. Only a spawn code names a cause: `EACCES`/`EPERM` are permission
  * failures, while `EUNKNOWN` is an unexplained refusal from CreateProcess and is reported as exactly
@@ -142,7 +148,13 @@ export async function prepareLauncher(input: {
   readonly platform: string
   readonly verify: () => Promise<{ readonly enforced: boolean; readonly reason?: string }>
   readonly build: () => Promise<{ readonly ok: boolean; readonly output: string }>
-  readonly lock: { readonly acquire: () => Promise<"acquired" | "busy">; readonly release: () => Promise<void> }
+  readonly lock: {
+    readonly acquire: () => Promise<"acquired" | "busy">
+    readonly release: () => Promise<void>
+    readonly refresh?: () => Promise<void>
+  }
+  /** How long to wait for another builder before reporting the artifact unusable. */
+  readonly wait?: { readonly attempts: number; readonly delayMs: number }
 }): Promise<Preparation> {
   if (input.platform !== "win32") return { status: "unsupported", detail: `no launcher on ${input.platform}` }
 
@@ -155,7 +167,14 @@ export async function prepareLauncher(input: {
   const held = await input.lock.acquire()
   if (held === "busy") {
     // Someone else is compiling. Their artifact is only usable if it verifies, so wait on the driver
-    // rather than on the lock: a partial write never becomes the answer.
+    // rather than on the lock: a partial write never becomes the answer, and a concurrent build that
+    // finishes during the wait is reused instead of reported as contended.
+    const wait = input.wait ?? { attempts: CONCURRENT_ATTEMPTS, delayMs: CONCURRENT_DELAY_MS }
+    for (let attempt = 0; attempt < wait.attempts; attempt++) {
+      const concurrent = await input.verify()
+      if (concurrent.enforced) return { status: "verified", rebuilt: false }
+      await new Promise((resolve) => setTimeout(resolve, wait.delayMs))
+    }
     const concurrent = await input.verify()
     if (concurrent.enforced) return { status: "verified", rebuilt: false }
     return {
@@ -170,6 +189,9 @@ export async function prepareLauncher(input: {
     }
   }
 
+  // A build that runs longer than the recovery window keeps proving it is alive; liveness, not the
+  // clock, is what protects a lock (see launcher-lock.ts).
+  const heartbeat = input.lock.refresh === undefined ? undefined : setInterval(() => void input.lock.refresh?.(), HEARTBEAT_MS)
   try {
     const built = await input.build()
     if (!built.ok)
@@ -187,6 +209,7 @@ export async function prepareLauncher(input: {
     if (second.enforced) return { status: "verified", rebuilt: true }
     return { status: "blocked", rebuilt: true, failure: classifyLauncherFailure(second.reason ?? "unknown") }
   } finally {
+    if (heartbeat !== undefined) clearInterval(heartbeat)
     await input.lock.release()
   }
 }

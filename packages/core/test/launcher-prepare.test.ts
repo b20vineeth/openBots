@@ -1,8 +1,8 @@
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
+import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from "node:fs/promises"
+import { hostname, tmpdir } from "node:os"
 import path from "node:path"
 import { describe, expect, test } from "bun:test"
-import { acquire, release } from "../src/sandbox/launcher-lock"
+import { acquire, refresh, release } from "../src/sandbox/launcher-lock"
 import { classifyLauncherFailure, prepareLauncher } from "../src/sandbox/launcher-prepare"
 
 const verified = { enforced: true as const }
@@ -103,6 +103,7 @@ describe("launcher preparation", () => {
         throw new Error("a busy lock must not build")
       },
       lock: busyLock,
+      wait: { attempts: 2, delayMs: 0 },
     })
     expect(preparation.status).toBe("blocked")
     if (preparation.status !== "blocked") return
@@ -119,6 +120,7 @@ describe("launcher preparation", () => {
         throw new Error("a busy lock must not build")
       },
       lock: busyLock,
+      wait: { attempts: 2, delayMs: 0 },
     })
     expect(preparation).toEqual({ status: "verified", rebuilt: false })
   })
@@ -165,33 +167,69 @@ describe("launcher failure classification", () => {
 })
 
 describe("launcher build lock", () => {
-  test("lets one builder in, then hands over after release", async () => {
+  const withLock = async (body: (lock: string) => Promise<void>) => {
     const directory = await mkdtemp(path.join(tmpdir(), "openbots-launcher-lock-"))
-    const lock = path.join(directory, ".build.lock")
     try {
+      await body(path.join(directory, ".build.lock"))
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  }
+
+  /** Writes a lock owned by the given process and ages it past the compile budget. */
+  const foreign = async (lock: string, pid: number) => {
+    await mkdir(lock, { recursive: true })
+    await writeFile(path.join(lock, "owner.json"), JSON.stringify({ pid, host: hostname(), nonce: "other" }))
+    const old = new Date(Date.now() - 30 * 60_000)
+    await utimes(lock, old, old)
+  }
+
+  test("lets one builder in, then hands over after release", () =>
+    withLock(async (lock) => {
       expect(await acquire(lock)).toBe("acquired")
       expect(await acquire(lock)).toBe("busy")
       await release(lock)
       expect(await acquire(lock)).toBe("acquired")
-    } finally {
-      await rm(directory, { recursive: true, force: true })
-    }
-  })
+    }))
 
-  test("steals a lock left by a process that died", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "openbots-launcher-lock-"))
-    const lock = path.join(directory, ".build.lock")
-    try {
-      await writeFile(path.join(directory, "placeholder"), "")
-      await acquire(lock)
-      // Age the lock past the compile budget instead of waiting for it.
-      const old = new Date(Date.now() - 10 * 60_000)
-      const { utimes } = await import("node:fs/promises")
-      await utimes(lock, old, old)
-      expect((await stat(lock)).isDirectory()).toBe(true)
+  test("never takes a lock from a live owner, however long the build runs", () =>
+    withLock(async (lock) => {
       expect(await acquire(lock)).toBe("acquired")
-    } finally {
-      await rm(directory, { recursive: true, force: true })
-    }
-  })
+      const old = new Date(Date.now() - 30 * 60_000)
+      await utimes(lock, old, old)
+      // The owner is this process; elapsed time alone is not evidence that it was abandoned.
+      expect(await acquire(lock)).toBe("busy")
+    }))
+
+  test("keeps its claim fresh so an age-based observer sees a live build", () =>
+    withLock(async (lock) => {
+      expect(await acquire(lock)).toBe("acquired")
+      const old = new Date(Date.now() - 30 * 60_000)
+      await utimes(lock, old, old)
+      await refresh(lock)
+      expect(Date.now() - (await stat(lock)).mtimeMs).toBeLessThan(5_000)
+    }))
+
+  test("takes over immediately when the recorded owner has died", () =>
+    withLock(async (lock) => {
+      await foreign(lock, 0x7ffffffe)
+      expect(await acquire(lock)).toBe("acquired")
+    }))
+
+  test("waits out the compile budget for a lock that names no owner", () =>
+    withLock(async (lock) => {
+      await mkdir(lock, { recursive: true })
+      expect(await acquire(lock)).toBe("busy")
+      const old = new Date(Date.now() - 30 * 60_000)
+      await utimes(lock, old, old)
+      expect(await acquire(lock)).toBe("acquired")
+    }))
+
+  test("does not remove a lock another process took over", () =>
+    withLock(async (lock) => {
+      expect(await acquire(lock)).toBe("acquired")
+      await writeFile(path.join(lock, "owner.json"), JSON.stringify({ pid: process.pid, host: hostname(), nonce: "other" }))
+      await release(lock)
+      expect((await stat(lock)).isDirectory()).toBe(true)
+    }))
 })
