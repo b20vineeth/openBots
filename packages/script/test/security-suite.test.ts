@@ -8,6 +8,7 @@ import {
   emptyCounts,
   exitCodeFor,
   guardNames,
+  launcherStartFailure,
   parseArgs,
   planSuites,
   redact,
@@ -460,5 +461,30 @@ describe("arguments and paths", () => {
   test("keys the default report directory to the commit", () => {
     expect(reportDirectory("D:/repo", "2e70336124b1abc")).toBe(path.join("D:/repo", "doc/fix/security", "2e70336124b1"))
     expect(reportDirectory("D:/repo", "2e70336124b1abc", "tmp/out")).toBe(path.resolve("D:/repo", "tmp/out"))
+  })
+})
+
+describe("sandbox prerequisite", () => {
+  test("names a launcher it cannot start instead of letting every case fail", () => {
+    // A missing launcher is the deterministic form of the same condition Windows code integrity produces
+    // for an unsigned image: the suite has no verdict, so it is reported blocked once.
+    const failure = launcherStartFailure(path.join(tmpdir(), "openbots-absent-launcher.exe"))
+    expect(failure?.startsWith("the AppContainer launcher is missing:")).toBe(true)
+  })
+
+  test("treats a missing launcher as a blocked suite, so the run cannot pass", () => {
+    const blocked: SuiteResult = {
+      id: "sandbox",
+      title: "File-system and command sandbox",
+      limitations: [],
+      status: "blocked",
+      notes: ["the AppContainer launcher is missing: C:/nope/openbots-sandbox.exe"],
+      skipBudget: 0,
+      counts: emptyCounts(),
+      durationMs: 0,
+      targets: [],
+    }
+    expect(reportStatus({ suites: [blocked], missing: [], guard: { blocked: [], overridden: [] } })).toBe("BLOCKED")
+    expect(exitCodeFor("BLOCKED")).toBe(2)
   })
 })

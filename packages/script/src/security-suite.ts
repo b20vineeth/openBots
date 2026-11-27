@@ -9,6 +9,7 @@
 // FAIL, BLOCKED (no verdict: missing suite, no junit, timeout, or the credential guard fired) and PARTIAL
 // (green, but at least one mandatory suite skipped more cases than its documented budget, or the guard was
 // overridden). Only PASS exits 0.
+import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { mkdir, rm } from "node:fs/promises"
 import { release } from "node:os"
@@ -640,6 +641,42 @@ export async function runTarget(input: {
   }
 }
 
+const LAUNCHER_PROBE_MS = 5000
+
+/**
+ * Whether the operating system lets this host start the AppContainer launcher. The launcher waits for a
+ * request on stdin, so a probe that times out did start; only a spawn error means the image was refused —
+ * Windows code integrity or Smart App Control blocking a freshly compiled, unsigned binary. Returns the
+ * reason the launcher cannot run, or undefined when it can.
+ */
+export function launcherStartFailure(launcherPath: string): string | undefined {
+  if (!existsSync(launcherPath)) return `the AppContainer launcher is missing: ${launcherPath}`
+  const probe = spawnSync(launcherPath, [], { timeout: LAUNCHER_PROBE_MS, windowsHide: true })
+  if (probe.error === undefined) return undefined
+  const failure = (probe.error as NodeJS.ErrnoException).code ?? probe.error.message
+  if (failure === "ETIMEDOUT") return undefined
+  return `Windows refused to start the AppContainer launcher (${failure}). Code integrity or Smart App Control blocks the freshly compiled unsigned image, so no sandbox case can express a verdict; sign it with \`bun run --cwd packages/core build:sandbox-launcher --sign\` or allow the build output.`
+}
+
+/**
+ * The sandbox suite needs a launcher this host will actually start. Without this step every sandbox case
+ * fails closed with the same refusal and the run reads as dozens of product defects; building the launcher
+ * and starting it once turns that into a single blocked suite. Returns that reason, or undefined when the
+ * suite can run (and on any platform that needs no launcher).
+ */
+export function sandboxPreflight(root: string): string | undefined {
+  if (process.platform !== "win32") return undefined
+  const built = spawnSync(process.execPath, ["run", "--cwd", "packages/core", "build:sandbox-launcher"], {
+    cwd: root,
+    encoding: "utf8",
+  })
+  if (built.status !== 0) {
+    const detail = (built.stderr || built.stdout || built.error?.message || "no output").trim().slice(0, MESSAGE_LIMIT)
+    return `the AppContainer launcher did not build: ${detail}`
+  }
+  return launcherStartFailure(path.join(root, "packages/core/native/windows-sandbox/bin/openbots-sandbox.exe"))
+}
+
 export async function main(argv: string[], root: string) {
   const options = parseArgs(argv)
   const git = await gitState(root)
@@ -695,7 +732,21 @@ export async function main(argv: string[], root: string) {
     return report.exitCode
   }
 
-  const { tasks, missing } = planSuites(selected.suites, (dir, file) => existsSync(path.join(root, dir, file)))
+  // A suite whose prerequisite cannot run here has no verdict to give: it is reported blocked once,
+  // instead of letting every case fail against the missing prerequisite.
+  const suiteBlock = new Map<string, string>()
+  if (selected.suites.some((suite) => suite.id === "sandbox")) {
+    const reason = sandboxPreflight(root)
+    if (reason !== undefined) {
+      suiteBlock.set("sandbox", reason)
+      console.error(`security-suite: sandbox suite blocked — ${reason}`)
+    }
+  }
+
+  const { tasks, missing } = planSuites(
+    selected.suites.filter((suite) => !suiteBlock.has(suite.id)),
+    (dir, file) => existsSync(path.join(root, dir, file)),
+  )
   for (const entry of missing) console.error(`security-suite: missing ${entry.suite} file ${entry.file}`)
 
   const suites: SuiteResult[] = []
@@ -715,8 +766,23 @@ export async function main(argv: string[], root: string) {
   }
 
   for (const suite of [...selected.suites].sort((left, right) => left.id.localeCompare(right.id))) {
-    const entry = bySuite.get(suite.id)
+    const blocked = suiteBlock.get(suite.id)
     const skipBudget = suite.targets.reduce((total, target) => total + target.skipBudget, 0)
+    if (blocked !== undefined) {
+      suites.push({
+        id: suite.id,
+        title: suite.title,
+        limitations: suite.limitations,
+        status: "blocked",
+        notes: [blocked],
+        skipBudget,
+        counts: emptyCounts(),
+        durationMs: 0,
+        targets: [],
+      })
+      continue
+    }
+    const entry = bySuite.get(suite.id)
     const absent = missing.filter((item) => item.suite === suite.id)
     if (entry === undefined) {
       suites.push({
