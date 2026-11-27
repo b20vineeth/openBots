@@ -592,3 +592,82 @@ cannot be reported as a pass, and a green security gate. What keeps the verdict 
 PowerShell 7 compatibility defect (§16.6) — which fails the environment gate and 20 shell cases when
 `pwsh` is present — and one inconsistent recorded OpenAI cassette. Both are recorded with reproductions;
 neither is worked around, and no operating-system security setting was changed.
+
+## 17. Regression closure (2026-11-27, RC)
+
+### 17.1 PowerShell 7: root cause and fix
+
+PowerShell 7 was installed through winget (`Microsoft.PowerShell` 7.7.0). `Bun.which("pwsh")` resolves
+`%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`, which is an **App Execution Alias**: a reparse point whose
+target lives in `C:\Program Files\WindowsApps\Microsoft.PowerShell_7.7.0.0_x64__8wekyb3d8bbwe\`, a
+directory whose ACL refuses `stat` to an ordinary process. Spawning the alias works (exit 0, `hello`), but
+`statSync` on it throws `EACCES`.
+
+`packages/core/src/shell/select.ts` used `statSync(file, { throwIfNoEntry: false })` to decide whether a
+shell path exists. The option suppresses `ENOENT` only, so the exception escaped `ShellSelect.executable`,
+surfaced inside `Tool.execute` as a defect (`status` never reached), and the tool died before spawning
+anything. Windows PowerShell 5.1 lives in `System32` and never takes that path, which is why only `pwsh`
+failed — and why the 16 approval-reuse cases, the three always-allow cases (each awaits two refuses) and
+the CodeMode case all broke together. Approval matching, fingerprinting, quoting, the scanner and the
+sandbox were never involved.
+
+The fix is in the authoritative selection layer: `stat` now falls back to `lstat`, so an alias that cannot
+be followed but can be seen still counts as a present shell. Nothing is authorized by that check — the
+sandbox still inspects and admits whatever is actually spawned — and a path that truly does not exist is
+still rejected.
+
+Results, same suite, both interpreters (`packages/core/test/tool-shell.test.ts`):
+
+| Configuration | Pass | Skip | Fail | Duration |
+| --- | --- | --- | --- | --- |
+| PowerShell 7.7.0 (`pwsh` on `PATH`) | 77 | 63 | 0 | 129.5 s |
+| Windows PowerShell 5.1 (`WindowsApps` removed from `PATH`) | 77 | 63 | 0 | 137.6 s |
+
+The 63 skips are the file's pre-existing platform and pre-provisioning gates (they skip identically on
+`main` and are unchanged by this pass); no case was newly excluded.
+
+### 17.2 CodeMode timeout
+
+The three-second CodeMode failure was not a timeout contract: the case died in the same `stat` defect
+(≈0.9 s) and, in the loaded `verify:local` run, timed out because `bun run check` was compiling
+concurrently. Measured standalone, idle: 3.28 s wall including two confined runs and their permission
+round-trips; repeated runs pass. No deadline was raised and no assertion was relaxed.
+
+### 17.3 Recorded provider cassettes
+
+`openai-transcription/streams-text-deltas` streamed `Hello` ` from` ` Open` `Code` `.` while its final
+event said `Hello from openbots.`. The fixture was internally inconsistent, not the runtime. The streamed
+chunks were corrected to the name the response reports, preserving `deltas.join("") === finish.text`.
+Two more cassettes (`assemblyai-transcription/uploads-submits-and-polls-a-transcript`,
+`google-transcription/transcribes-with-speakers-and-word-timestamps`) recorded the same legacy spelling
+and were corrected the same way.
+
+The shared `TRANSCRIPT` expectation was tightened back to `/^hello,? from openbots[.!]?$/i` — no spellings
+are tolerated any more. The one recording whose provider alignment genuinely spells `OpenCode`
+(`elevenlabs-speech/streams-speech-with-timestamps`, whose alignment is embedded in a base64 payload)
+asserts its own recorded text through a named constant with the reason recorded beside it, so a fixture
+and its expectation can never drift apart silently.
+
+`bun test test/provider` in `packages/ai`: **1371 pass, 29 skip, 0 fail**.
+
+### 17.4 Launcher lock ownership
+
+The five-minute rule was a blind time-based steal, so a slow build could lose its lock. The lock now
+records `{ pid, host, nonce }` and recovery is by ownership: a live owner is never displaced, however long
+it runs; a dead owner's lock is taken immediately; a lock with no readable owner (a crash between `mkdir`
+and the owner write) is taken after the compile budget. Takeover is serialised through a second directory
+and the owner is re-read after winning it, so two waiters cannot both take the lock and a lock that
+changed hands mid-takeover is left alone. `release` only removes a lock this process still owns, and a
+running build refreshes its claim while compiling (the preparation script spawns the build instead of
+blocking on it, so the heartbeat can run). A concurrent waiter now polls the driver for up to 60 s instead
+of reporting the artifact unusable on the first look.
+
+### 17.5 Status propagation
+
+The runner previously returned exit 2 for an unknown suite name, and mapped *any* preparation failure to
+"blocked". The contract is now explicit: `0` pass, `2` an explicitly blocked prerequisite (preparation
+reports its own blocked verdict with exit 2), `3` partial, `1` everything else — assertion failures,
+crashes, a missing report, and a preparation step that exits with any other status. A crash that prints the
+blocked wording is still a failure, because only exit 2 is a verdict. `verify:local` maps 2 to blocked and
+1/3 to failed. Regression tests cover blocked, build failure, silent crash, blocked-wording crash, and an
+unknown suite name, all against the real runner.

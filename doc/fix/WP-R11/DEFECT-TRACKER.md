@@ -862,3 +862,25 @@ Branch `fix/OB-mp-wp05a-verification`. Details: `MP-WP05-REPORT.md` §16.
 - **PowerShell 7 remains a real defect, unfixed:** 16 approval-reuse cases and 4 timeouts under `pwsh`
   7.7.0. `pwsh` is left absent so the verified baseline stays reproducible; the shell-tool owner must make
   the pwsh path behave like 5.1 before the PowerShell matrix can be called green.
+
+## MP-WP05A-RC (2026-11-27) — PowerShell, CodeMode, cassettes and the launcher lock
+
+- **PowerShell 7 (fixed, `fix(shell)`).** `statSync` on the winget `pwsh.exe` App Execution Alias throws
+  `EACCES`; the exception escaped shell selection and every `pwsh` case died before spawning. `stat` now
+  falls back to `lstat`, so a visible-but-unfollowable alias counts as present. 77/0 under both 7.7.0 and
+  5.1. Not an approval, scanner, quoting or sandbox defect.
+- **CodeMode timeout (fixed by the same change, no deadline change).** The case was dying in the `stat`
+  defect; the `verify:local` timeout was CPU contention from a concurrent `bun run check`. Idle standalone
+  measurement: 3.28 s for two confined runs plus permission round-trips.
+- **Recorded cassettes (fixed).** Three fixtures contained a legacy spelling; the OpenAI stream's deltas
+  and final text contradicted each other. Fixtures corrected, `deltas.join("") === finish.text` preserved,
+  `TRANSCRIPT` tightened to the current name only, provider suite 1371/0.
+- **Launcher lock (hardened).** Ownership (`pid`/`host`/`nonce`) replaces the blind five-minute steal; dead
+  owners are recovered immediately, live owners are never displaced, takeover is serialised and verified,
+  release is owner-checked, and a running build refreshes its claim. 16 lock/preparation tests.
+- **Status propagation (corrected).** Only an explicit exit 2 is blocked; an unknown suite name and any
+  other preparation exit are failures. Covered against the real runner: blocked, build failure, silent
+  crash, blocked-wording crash, unknown suite.
+- **Remaining:** macOS streaming is still NOT TESTED (no host). Electron/Playwright suites were not run
+  for this pass because no rendered surface changed (`packages/core/src/shell`, `sandbox` and `script`
+  only).

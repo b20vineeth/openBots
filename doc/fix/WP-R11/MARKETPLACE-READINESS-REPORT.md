@@ -364,3 +364,12 @@ without confinement is not treated as isolation, so there is no weaker fallback.
 lists each one as `failed` with the exact reason; nothing is deleted. The isolated runtime, capability
 broker, runtime permissions/revocation, resource limits, runtime audit and package trust remain open, so
 rows 2.14, 2.15 and the package half of 2.10 stay open and the catalog remains `trust: "schema-only"`.
+
+## MP-WP05A-RC verification update (2026-11-27)
+
+The sandbox gate is green again on an idle Windows host, and the launcher prerequisite is now proved to be
+the only thing that can block it: an explicit blocked verdict exits 2, a crash or a mistyped gate fails.
+Shell execution was repaired for PowerShell 7 (winget App Execution Alias `stat` refusal) without touching
+approval matching, the scanner or confinement, and the launcher build lock is owned rather than timed, so a
+slow build cannot be displaced. Recorded provider cassettes are internally consistent again and the
+transcript expectation admits one product name only. macOS streaming remains NOT TESTED.

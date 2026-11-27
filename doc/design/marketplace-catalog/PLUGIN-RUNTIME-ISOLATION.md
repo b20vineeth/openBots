@@ -203,3 +203,14 @@ admits against. A build that cannot pass its own self-tests is refused, and the 
 unsupported, unknown) so an operator is told what to fix. An operating-system refusal is reported as one:
 `EACCES`/`EPERM` are permission failures, and an unexplained `EUNKNOWN` asks for the CodeIntegrity record
 rather than claiming an application-control policy.
+
+## Shell selection on Windows (MP-WP05A RC)
+
+A shell path is verified with `stat`, falling back to `lstat`: Windows publishes Store and winget tools as
+App Execution Aliases under `%LOCALAPPDATA%\Microsoft\WindowsApps`, and their target directory refuses
+`stat` to an ordinary process even though the alias starts. Treating that refusal as "not present"
+previously killed the shell tool before spawning; treating it as "present" is only an existence check, and
+the sandbox still inspects and admits whatever is spawned.
+
+The launcher build lock is owned, not timed: a lock records its process and is never taken from a live
+owner, however long the build runs, while a dead owner's lock is recovered immediately.
