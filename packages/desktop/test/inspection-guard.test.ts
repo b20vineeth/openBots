@@ -1,23 +1,39 @@
 import { describe, expect, mock, test } from "bun:test"
 
-mock.module("electron", () => ({
-  BrowserWindow: class MockBrowserWindow {
-    static getFocusedWindow() {
-      return null
-    }
-    static fromWebContents() {
-      return null
-    }
-  },
-  protocol: {
-    registerSchemesAsPrivileged: () => {},
-  },
-  app: {
-    getPath: () => "mock/path",
-    isPackaged: false,
-    quit: () => {},
-  },
-}))
+// Modules loaded later in this process import Electron's default export, so the mock has to expose it.
+mock.module("electron", () => {
+  const api = {
+    BrowserWindow: class MockBrowserWindow {
+      static getFocusedWindow() {
+        return null
+      }
+      static fromWebContents() {
+        return null
+      }
+    },
+    protocol: {
+      registerSchemesAsPrivileged: () => {},
+    },
+    ipcMain: {
+      on: () => {},
+    },
+    app: {
+      getPath: () => "mock/path",
+      isPackaged: false,
+      quit: () => {},
+    },
+    nativeTheme: {
+      shouldUseDarkColors: false,
+    },
+    screen: {
+      getAllDisplays: () => [],
+      getPrimaryDisplay: () => ({ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }),
+      getDisplayMatching: () => ({ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }),
+    },
+  }
+
+  return { ...api, default: api }
+})
 
 describe("Frontend Source Inspection Restrictions", async () => {
   const { isInspectionInput } = await import("../src/main/windows/security")
@@ -82,12 +98,14 @@ describe("Frontend Source Inspection Restrictions", async () => {
   describe("Application Menu Restrictions", () => {
     test("DESKTOP_MENU does not include toggleDeveloperTools or view.toggleDevTools", () => {
       const allItems = DESKTOP_MENU.flatMap((m) => m.items ?? [])
+
       const hasDevTools = allItems.some(
         (item) =>
           ("action" in item && item.action === "view.toggleDevTools") ||
           ("role" in item && item.role === "toggleDevTools") ||
           ("labelKey" in item && item.labelKey === "desktop.menu.toggleDeveloperTools"),
       )
+
       expect(hasDevTools).toBe(false)
     })
   })

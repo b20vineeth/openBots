@@ -489,24 +489,25 @@ test("updates effective duplicate canonical keybinds", async () => {
   const file = path.join(directory.path, "cli.json")
   await Bun.write(
     file,
-    `{"keybinds":{"session.delete":"first","session.delete":"last","openbots.settings":"off","openbots.settings":"on"}}`,
+    // Both names are real bindings: an unknown target is pruned, so it could not prove duplicates collapse.
+    `{"keybinds":{"session.delete":"first","session.delete":"last","app.console":"off","app.console":"on"}}`,
   )
 
   const config = await run(
     directory.path,
     Effect.gen(function* () {
       const service = yield* Config.Service
-      expect((yield* service.get()).keybinds).toEqual({ "session.delete": "last", "openbots.settings": "on" })
+      expect((yield* service.get()).keybinds).toEqual({ "session.delete": "last", "app.console": "on" })
       return yield* service.update((draft) => {
-        draft.keybinds = { ...draft.keybinds, "session.delete": "changed", "openbots.settings": "changed" }
+        draft.keybinds = { ...draft.keybinds, "session.delete": "changed", "app.console": "changed" }
       })
     }),
   )
 
-  expect(config.keybinds).toEqual({ "session.delete": "changed", "openbots.settings": "changed" })
+  expect(config.keybinds).toEqual({ "session.delete": "changed", "app.console": "changed" })
   expect(parse(await Bun.file(file).text()).keybinds).toEqual({
     "session.delete": "changed",
-    "openbots.settings": "changed",
+    "app.console": "changed",
   })
 })
 

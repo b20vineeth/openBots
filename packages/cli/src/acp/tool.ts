@@ -4,7 +4,7 @@ import type { Tool } from "@openbots/schema/tool"
 import { readDisplayText } from "@openbots/tui/mini/tool"
 import { Patch } from "@openbots/util/patch"
 import { Result } from "effect"
-import { Context7 } from "@openbots/core/context7"
+import { tools } from "@openbots/schema/context7"
 
 export type ToolInput = Record<string, unknown>
 
@@ -27,8 +27,8 @@ function toToolKind(toolName: string): ToolKind {
     case "grep":
     case "glob":
     case "context":
-    case Context7.tools.resolve:
-    case Context7.tools.docs:
+    case tools.resolve:
+    case tools.docs:
       return "search"
     case "read":
       return "read"
@@ -57,8 +57,8 @@ export function toLocations(toolName: string, input: ToolInput, cwd: string): To
     case "grep":
     case "glob":
     case "context":
-    case Context7.tools.resolve:
-    case Context7.tools.docs:
+    case tools.resolve:
+    case tools.docs:
       return locationFrom(cwd, input.path)
     default:
       return []

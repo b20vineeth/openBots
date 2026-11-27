@@ -52,9 +52,9 @@ export default defineConfig({
         reuseExistingServer: !built,
         timeout: 120_000,
         env: {
-          VITE_OPENBOTS_TEST_FIXTURES: "1",
-          VITE_OPENBOTS_SERVER_HOST: serverHost,
-          VITE_OPENBOTS_SERVER_PORT: serverPort,
+          VITE_openbots_TEST_FIXTURES: "1",
+          VITE_openbots_SERVER_HOST: serverHost,
+          VITE_openbots_SERVER_PORT: serverPort,
         },
       },
   use: {
