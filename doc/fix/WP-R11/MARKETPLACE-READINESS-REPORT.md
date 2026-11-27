@@ -394,3 +394,18 @@ Windows confinement verified. macOS streaming remains NOT TESTED. `verify:local`
 pre-existing `@openbots/app` test-browser drift (8) and an unprovisioned Electron module in the desktop
 suites, both reproduced with this branch stashed; neither blocks the client contract or the plugin
 fail-closed guarantee, but the aggregate gate cannot be called green until their owners clear them.
+## Application regression closure (2026-11-27)
+
+The eight `@openbots/app` browser failures and the Electron-linked desktop failures were fixed on
+`fix/OB-app-regression-repair` (merged as `e60a545e`). Each was a regression on `main`, not drift:
+`437bd595` renamed Playwright's webServer env to a spelling the app does not read; `01f6f5e5` scanned plan
+tags inside timeline row construction so text deltas rebuilt every row; `021b6dc7` added a test preload
+whose hyperscript compiler evaluated provider children eagerly; `5906216b` moved the MCP heading and left
+the manager test asserting it; `9f32a90d` made the provider catalog require the language context the
+fixture never supplied. Desktop's Electron failures were a partial `mock.module("electron")` that omitted
+`default` and `nativeTheme`, not a missing install, and hid a real `dispose()` bug.
+
+Result: app 1100 unit + 264 browser pass, desktop 398 pass, security 503 cases / 437 pass / 0 fail
+standalone, `bun run check` 34/34. `verify:local` still fails at `--concurrency=3`, in a different
+network/port-bound package on every run; every failing suite passes alone. MP-WP05A stays PARTIAL and
+macOS stays NOT TESTED.

@@ -871,3 +871,73 @@ The remaining red is the pre-existing `@openbots/app` / Electron-environment dri
 cleared by the owners of those suites before the aggregate `verify:local` can be called green.
 MP-WP05B (isolated plugin worker and host) is ready to start once that gate is clear; nothing in this
 pass adds sandbox debt for it.
+## 19. Application, CLI and desktop regression repair (2026-11-27)
+
+`fix/OB-app-regression-repair`, merged here as `e60a545e`, closes the eight `@openbots/app` browser
+failures and the desktop failures they exposed. None of them came from this branch: each one is traced to
+the commit that introduced it on `main`, and each is fixed at its cause.
+
+### 19.1 The eight application failures
+
+| Test | Root cause | Correction |
+| --- | --- | --- |
+| `Playwright uses local development` ×4 | `437bd595` renamed the webServer env to `VITE_OPENBOTS_*`, but the app, `vite.config.ts` and `vite.js` read `VITE_openbots_*`, so e2e fixtures never received the fixture host or port | `playwright.config.ts` emits the names the app reads |
+| `createTimelineProjection` / `createReactiveTimelineProjection` ×2 | `01f6f5e5` scans `<task-plan>` tags with `messageText()` **inside** row construction, so every streamed delta read text, rebuilt every row and defeated the empty/non-empty boundary the projection tracks | plan ownership is collected in its own memo with a value comparator and handed to row construction |
+| `LocalProvider selection integration` (21 child cases) | `021b6dc7` added a `bunfig` test preload that compiles TSX with Solid's hyperscript runtime, which evaluates JSX children eagerly. `createSimpleContext` passed children as JSX, so `LocalProvider` was created while `ModelsProvider`'s body was still running and read `useModels()` outside its context | the helper passes children as a getter on the Provider's props, so they mount inside the context under either compiler |
+| `MCP servers screen > lists …` | `5906216b` intentionally moved the heading to the settings page; the manager test still asserted a title the manager no longer renders | the test asserts the inventory it owns |
+| `LocalProvider selection integration` (language) | `9f32a90d` made `useProviders` format server errors through `useLanguage`, which the fixture never provided | the fixture supplies the real module with an overridden hook |
+
+All 264 browser tests pass, and the app's 1100 unit tests pass, on the repaired tree.
+
+### 19.2 Desktop: environment or code?
+
+**Code.** The Electron install is complete — `dist/electron.exe` and `path.txt` exist, and both
+`require("electron")` and `import("electron")` resolve the executable path. The failures were caused by
+`test/inspection-guard.test.ts`, which replaced the Electron module process-wide with an object that had
+no `default` export; every module loaded later in the same process that imports Electron's default threw
+`Missing 'default' export`. Its mock also lacked `nativeTheme`, which produced the second error. The mock
+now exposes the same surface as the splash test's, including `default`. One real bug was hiding behind
+it: `createIsolatedBackend().dispose()` dropped its `StopResult`, so the teardown assertion could never
+pass. Desktop is 398 pass / 0 fail.
+
+### 19.3 CLI failures the widened affected set revealed
+
+Touching `packages/schema` and the app graph selects `@openbots/cli`, which had pre-existing failures:
+
+- `src/acp/tool.ts` imported `@openbots/core/context7` for two tool names, breaking the frontend import
+  boundary. The names now live in `@openbots/schema/context7`, re-exported by Core.
+- `script/node-assets.ts` looked for audio under `packages/ui`, but the UI package is
+  `packages/openbots/ui`; node-asset collection failed on a missing file.
+- The duplicate-keybind fixture used `openbots.settings`, which migration deliberately prunes as an
+  unknown target, so it could not prove that duplicates collapse to the last value; it now uses
+  `app.console`.
+
+`updater-install` and `web-ui` still fail 21 cases each with and without these changes (measured by
+stashing the CLI edits: both runs 15 pass, 21 fail), so they are pre-existing and unrelated.
+
+### 19.4 Verification
+
+| Check | Result |
+| --- | --- |
+| `bun run check` | 34/34 tasks, 0 cached |
+| `bun run lint:changed origin/main` | 0 problems |
+| `bun run test:security` (standalone, idle host) | **PASS — 503 cases, 437 pass, 0 fail, 66 skip** (196.3 s) |
+| `@openbots/app` unit + browser | 1100 + 264 pass, 0 fail |
+| `@openbots/session-ui` timeline suites | 134 pass, 0 fail |
+| `@openbots/desktop` | 398 pass, 0 fail |
+| `@openbots/client` | 245 pass, 4 skip, 0 fail |
+| `@openbots/cli` targeted (config, import boundaries, node assets) | 24 pass, 0 fail |
+
+**`verify:local` is not green, and the reason is the host, not the tree.** Five runs at CI parity
+(`--concurrency=3`) failed in a different package every time, always in network, port or process-startup
+tests: `@openbots/app` before the repair, then `@openbots/cli` updater tests, then `@openbots/server`
+OAuth-port and HTTP cases, then the MCP reconnect case, then `@openbots/core` ripgrep resolution. Every
+one of those suites passes when run alone on an idle machine — the security suite above is the same
+503-case selection that fails inside the gate. The gate therefore remains BLOCKED on contention and
+cannot be reported as passing.
+
+### 19.5 Status
+
+Application, desktop and CLI regression repairs: **VERIFIED**. MP-WP05A remains **PARTIAL** until a host
+can run `verify:local` at CI parity without competing processes. macOS streaming remains **NOT TESTED**;
+no weaker fallback was introduced, and external plugin execution stays fail-closed.
