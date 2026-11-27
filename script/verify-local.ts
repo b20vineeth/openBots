@@ -426,12 +426,13 @@ const steps: Step[] = [
     group: "security",
     title: "Security regression suites",
     source: "test.yml / security (Windows launcher step first)",
-    // CI builds the confinement launcher before the gate. Without it every agent command is refused and the
-    // sandbox suite reports dozens of failures that look like product defects; the local mirror must do the
-    // same prerequisite step. The launcher compiles with the in-box `csc`, so no Windows SDK is required.
+    // The gate needs a launcher the driver verifies, not merely a compiled file: without it every agent
+    // command is refused and the sandbox suite reports dozens of failures that look like product defects.
+    // This is the same preparation step the suite runs on its own — reuse a verified artifact, rebuild a
+    // stale or invalid one — and a blocked prerequisite exits 2, which this step reports as blocked.
     plan: () => [
       ...(context.platform === "win32"
-        ? [{ file: "bun", args: ["run", "--cwd", "packages/core", "build:sandbox-launcher"] }]
+        ? [{ file: "bun", args: ["run", "packages/core/script/prepare-sandbox-launcher.ts"] }]
         : []),
       { file: "bun", args: ["run", "test:security"] },
     ],
@@ -710,8 +711,13 @@ const classify = (step: Step, command: Command, execution: Execution): { status:
   }
   if (execution.code === 0) return { status: "passed", detail: "commands exited 0" }
   const detail = `${invocation} exited ${execution.code}`
+  const prerequisite = command.args.some((arg) => arg.includes("prepare-sandbox-launcher"))
   if (step.id === "security-suite") {
-    if (execution.code === 2) return { status: "blocked", detail: `${detail}; the suite reported BLOCKED` }
+    if (execution.code === 2)
+      return {
+        status: "blocked",
+        detail: prerequisite ? `${detail}; the launcher prerequisite blocked the sandbox suite` : `${detail}; the suite reported BLOCKED`,
+      }
     if (execution.code === 3) return { status: "failed", detail: `${detail}; PARTIAL is not a full pass` }
   }
   return { status: "failed", detail }

@@ -8,7 +8,6 @@ import {
   emptyCounts,
   exitCodeFor,
   guardNames,
-  launcherStartFailure,
   parseArgs,
   planSuites,
   redact,
@@ -16,6 +15,7 @@ import {
   reportDirectory,
   reportStatus,
   runTarget,
+  sandboxPreflight,
   selectSuites,
   suiteStatus,
   SUITES,
@@ -465,11 +465,28 @@ describe("arguments and paths", () => {
 })
 
 describe("sandbox prerequisite", () => {
-  test("names a launcher it cannot start instead of letting every case fail", () => {
-    // A missing launcher is the deterministic form of the same condition Windows code integrity produces
-    // for an unsigned image: the suite has no verdict, so it is reported blocked once.
-    const failure = launcherStartFailure(path.join(tmpdir(), "openbots-absent-launcher.exe"))
-    expect(failure?.startsWith("the AppContainer launcher is missing:")).toBe(true)
+  // The preparation command is injected so the orchestration contract is checked without touching the
+  // artifact or the operating system; the suite's own preflight runs it for real.
+  const prepared = (status: number | null, stderr = "", stdout = "") => () => ({ status, stderr, stdout })
+
+  test.skipIf(process.platform !== "win32")("keeps the suite runnable when preparation verifies the launcher", () => {
+    expect(sandboxPreflight("D:/repo", prepared(0, "", "launcher: verified (reused)"))).toBeUndefined()
+  })
+
+  test.skipIf(process.platform !== "win32")("blocks the suite with the one reason preparation reported", () => {
+    const reason = sandboxPreflight(
+      "D:/repo",
+      prepared(2, "launcher: blocked — integrity (hash_mismatch): rebuild with the documented command\n"),
+    )
+    expect(reason).toBe("launcher: blocked — integrity (hash_mismatch): rebuild with the documented command")
+  })
+
+  test.skipIf(process.platform !== "win32")("blocks the suite when preparation cannot even report a reason", () => {
+    expect(sandboxPreflight("D:/repo", prepared(null))).toBe("exit none")
+  })
+
+  test.skipIf(process.platform === "win32")("has no prerequisite on a platform without a launcher", () => {
+    expect(sandboxPreflight("D:/repo", prepared(2))).toBeUndefined()
   })
 
   test("treats a missing launcher as a blocked suite, so the run cannot pass", () => {

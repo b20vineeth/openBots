@@ -641,40 +641,36 @@ export async function runTarget(input: {
   }
 }
 
-const LAUNCHER_PROBE_MS = 5000
-
 /**
- * Whether the operating system lets this host start the AppContainer launcher. The launcher waits for a
- * request on stdin, so a probe that times out did start; only a spawn error means the image was refused —
- * Windows code integrity or Smart App Control blocking a freshly compiled, unsigned binary. Returns the
- * reason the launcher cannot run, or undefined when it can.
- */
-export function launcherStartFailure(launcherPath: string): string | undefined {
-  if (!existsSync(launcherPath)) return `the AppContainer launcher is missing: ${launcherPath}`
-  const probe = spawnSync(launcherPath, [], { timeout: LAUNCHER_PROBE_MS, windowsHide: true })
-  if (probe.error === undefined) return undefined
-  const failure = (probe.error as NodeJS.ErrnoException).code ?? probe.error.message
-  if (failure === "ETIMEDOUT") return undefined
-  return `Windows refused to start the AppContainer launcher (${failure}). Code integrity or Smart App Control blocks the freshly compiled unsigned image, so no sandbox case can express a verdict; sign it with \`bun run --cwd packages/core build:sandbox-launcher --sign\` or allow the build output.`
-}
-
-/**
- * The sandbox suite needs a launcher this host will actually start. Without this step every sandbox case
- * fails closed with the same refusal and the run reads as dozens of product defects; building the launcher
- * and starting it once turns that into a single blocked suite. Returns that reason, or undefined when the
+ * The sandbox suite needs a launcher the driver verifies. Without this step every sandbox case fails
+ * closed with the same refusal and the run reads as dozens of product defects; preparing the artifact
+ * once — reuse when it verifies, rebuild when it does not — turns that into a single blocked suite.
+ *
+ * The work itself lives in `packages/core/script/prepare-sandbox-launcher.ts`, which reuses the driver's
+ * own verification, so the gate and the product report the same reason. Returns undefined when the
  * suite can run (and on any platform that needs no launcher).
  */
-export function sandboxPreflight(root: string): string | undefined {
+export function sandboxPreflight(root: string, run: PrepareCommand = runPrepareCommand): string | undefined {
   if (process.platform !== "win32") return undefined
-  const built = spawnSync(process.execPath, ["run", "--cwd", "packages/core", "build:sandbox-launcher"], {
-    cwd: root,
-    encoding: "utf8",
-  })
-  if (built.status !== 0) {
-    const detail = (built.stderr || built.stdout || built.error?.message || "no output").trim().slice(0, MESSAGE_LIMIT)
-    return `the AppContainer launcher did not build: ${detail}`
+  const prepared = run(root)
+  if (prepared.status === 0) return undefined
+  const detail = prepared.stderr.trim() || prepared.stdout.trim() || `exit ${prepared.status ?? "none"}`
+  return detail.split("\n").at(-1)?.slice(0, MESSAGE_LIMIT) ?? "launcher preparation failed"
+}
+
+export type PrepareCommand = (root: string) => { status: number | null; stdout: string; stderr: string }
+
+const runPrepareCommand: PrepareCommand = (root) => {
+  const prepared = spawnSync(
+    process.execPath,
+    ["run", path.join(root, "packages", "core", "script", "prepare-sandbox-launcher.ts")],
+    { cwd: root, encoding: "utf8" },
+  )
+  return {
+    status: prepared.status,
+    stdout: prepared.stdout ?? "",
+    stderr: prepared.stderr ?? prepared.error?.message ?? "",
   }
-  return launcherStartFailure(path.join(root, "packages/core/native/windows-sandbox/bin/openbots-sandbox.exe"))
 }
 
 export async function main(argv: string[], root: string) {
