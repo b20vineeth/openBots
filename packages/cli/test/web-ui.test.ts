@@ -76,17 +76,21 @@ describe("web UI", () => {
           headers: { authorization: `Basic ${btoa("openbots:secret")}` },
         }).then((response) => response.json() as Promise<{ code: string }>),
       )
-      const redirect = yield* Effect.promise(() =>
-        fetch(new URL(`/auth/connect/${pairing.code}`, origin), {
-          redirect: "manual",
-          headers: { accept: "text/html" },
-        }),
+      // Pairing links are refused until per-device credential revocation exists, and they mint no cookie.
+      const refusal = yield* Effect.promise(() =>
+        fetch(new URL(`/auth/connect/${pairing.code}`, origin), { headers: { accept: "text/html" } }),
       )
-      expect(redirect.status).toBe(302)
-      const cookie = (redirect.headers.get("set-cookie") ?? "").split(";")[0]
-      const authorized = yield* Effect.promise(() => fetch(new URL("/api/info", origin), { headers: { cookie } }))
-      expect(authorized.status).toBe(200)
-      yield* Effect.promise(() => authorized.arrayBuffer())
+      expect(refusal.status).toBe(401)
+      expect(refusal.headers.get("set-cookie")).toBeNull()
+      expect(yield* Effect.promise(() => refusal.text())).toBe(
+        "Pairing is disabled until per-device credential revocation is approved.",
+      )
+      // The code is consumed either way, so a redeemed link cannot be retried.
+      const reused = yield* Effect.promise(() =>
+        fetch(new URL(`/auth/connect/${pairing.code}`, origin), { headers: { accept: "text/html" } }),
+      )
+      expect(reused.status).toBe(401)
+      yield* Effect.promise(() => reused.arrayBuffer())
     }).pipe(Effect.provide(NodeFileSystem.layer)),
   )
 
