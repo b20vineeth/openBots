@@ -9,6 +9,7 @@
 // FAIL, BLOCKED (no verdict: missing suite, no junit, timeout, or the credential guard fired) and PARTIAL
 // (green, but at least one mandatory suite skipped more cases than its documented budget, or the guard was
 // overridden). Only PASS exits 0.
+import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { mkdir, rm } from "node:fs/promises"
 import { release } from "node:os"
@@ -640,6 +641,46 @@ export async function runTarget(input: {
   }
 }
 
+/**
+ * The sandbox suite needs a launcher the driver verifies. Without this step every sandbox case fails
+ * closed with the same refusal and the run reads as dozens of product defects; preparing the artifact
+ * once — reuse when it verifies, rebuild when it does not — turns that into a single blocked suite.
+ *
+ * The work itself lives in `packages/core/script/prepare-sandbox-launcher.ts`, which reuses the driver's
+ * own verification, so the gate and the product report the same reason. Returns undefined when the
+ * suite can run (and on any platform that needs no launcher).
+ *
+ * Only an explicit blocked verdict (exit 2) is a blocked prerequisite. A preparation step that crashes,
+ * is killed or exits for any other reason is a failure of the gate itself and is reported as one, so a
+ * broken prerequisite cannot be laundered into a benign "blocked" outcome.
+ */
+export type Preflight = { readonly kind: "blocked" | "failed"; readonly detail: string }
+
+export function sandboxPreflight(root: string, run: PrepareCommand = runPrepareCommand): Preflight | undefined {
+  if (process.platform !== "win32") return undefined
+  const prepared = run(root)
+  if (prepared.status === 0) return undefined
+  const detail =
+    prepared.stderr.trim() || prepared.stdout.trim() || `launcher preparation exited ${prepared.status ?? "without a status"}`
+  const line = detail.split("\n").at(-1)?.slice(0, MESSAGE_LIMIT) ?? "launcher preparation failed"
+  return { kind: prepared.status === 2 ? "blocked" : "failed", detail: line }
+}
+
+export type PrepareCommand = (root: string) => { status: number | null; stdout: string; stderr: string }
+
+const runPrepareCommand: PrepareCommand = (root) => {
+  const prepared = spawnSync(
+    process.execPath,
+    ["run", path.join(root, "packages", "core", "script", "prepare-sandbox-launcher.ts")],
+    { cwd: root, encoding: "utf8" },
+  )
+  return {
+    status: prepared.status,
+    stdout: prepared.stdout ?? "",
+    stderr: prepared.stderr ?? prepared.error?.message ?? "",
+  }
+}
+
 export async function main(argv: string[], root: string) {
   const options = parseArgs(argv)
   const git = await gitState(root)
@@ -656,8 +697,10 @@ export async function main(argv: string[], root: string) {
     return 0
   }
   if (selected.unknown.length > 0) {
+    // A mistyped suite name is a usage error in the gate, not a blocked prerequisite: exit 2 is
+    // reserved for the explicit blocked verdict so a caller can tell them apart.
     console.error(`security-suite: unknown suite ${selected.unknown.join(", ")}`)
-    return 2
+    return 1
   }
 
   // A report from an earlier run must not outlive a run that fails to produce one, so the old pair is
@@ -695,7 +738,26 @@ export async function main(argv: string[], root: string) {
     return report.exitCode
   }
 
-  const { tasks, missing } = planSuites(selected.suites, (dir, file) => existsSync(path.join(root, dir, file)))
+  // A suite whose prerequisite cannot run here has no verdict to give: it is reported blocked once,
+  // instead of letting every case fail against the missing prerequisite.
+  const suiteBlock = new Map<string, string>()
+  const suiteFail = new Map<string, string>()
+  if (selected.suites.some((suite) => suite.id === "sandbox")) {
+    const preflight = sandboxPreflight(root)
+    if (preflight?.kind === "blocked") {
+      suiteBlock.set("sandbox", preflight.detail)
+      console.error(`security-suite: sandbox suite blocked — ${preflight.detail}`)
+    }
+    if (preflight?.kind === "failed") {
+      suiteFail.set("sandbox", `launcher preparation failed unexpectedly: ${preflight.detail}`)
+      console.error(`security-suite: sandbox suite failed — launcher preparation failed unexpectedly: ${preflight.detail}`)
+    }
+  }
+
+  const { tasks, missing } = planSuites(
+    selected.suites.filter((suite) => !suiteBlock.has(suite.id) && !suiteFail.has(suite.id)),
+    (dir, file) => existsSync(path.join(root, dir, file)),
+  )
   for (const entry of missing) console.error(`security-suite: missing ${entry.suite} file ${entry.file}`)
 
   const suites: SuiteResult[] = []
@@ -715,8 +777,38 @@ export async function main(argv: string[], root: string) {
   }
 
   for (const suite of [...selected.suites].sort((left, right) => left.id.localeCompare(right.id))) {
-    const entry = bySuite.get(suite.id)
+    const blocked = suiteBlock.get(suite.id)
     const skipBudget = suite.targets.reduce((total, target) => total + target.skipBudget, 0)
+    const failed = suiteFail.get(suite.id)
+    if (failed !== undefined) {
+      suites.push({
+        id: suite.id,
+        title: suite.title,
+        limitations: suite.limitations,
+        status: "fail",
+        notes: [failed],
+        skipBudget,
+        counts: emptyCounts(),
+        durationMs: 0,
+        targets: [],
+      })
+      continue
+    }
+    if (blocked !== undefined) {
+      suites.push({
+        id: suite.id,
+        title: suite.title,
+        limitations: suite.limitations,
+        status: "blocked",
+        notes: [blocked],
+        skipBudget,
+        counts: emptyCounts(),
+        durationMs: 0,
+        targets: [],
+      })
+      continue
+    }
+    const entry = bySuite.get(suite.id)
     const absent = missing.filter((item) => item.suite === suite.id)
     if (entry === undefined) {
       suites.push({

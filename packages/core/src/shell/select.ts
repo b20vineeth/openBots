@@ -2,7 +2,7 @@ export * as ShellSelect from "./select.js"
 
 import path from "path"
 import { readFile } from "fs/promises"
-import { statSync } from "fs"
+import { lstatSync, statSync } from "fs"
 import { Context, Effect, Layer, Schema } from "effect"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -52,8 +52,25 @@ export interface Interface extends State.Transformable<Editor> {
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/ShellSelect") {}
 
+/**
+ * Windows publishes a Store or winget executable as a reparse-point alias under
+ * `%LOCALAPPDATA%\Microsoft\WindowsApps`, and its target sits in a directory whose ACL refuses
+ * `stat` to an ordinary process. Following the link therefore throws `EACCES` even though the
+ * alias itself starts fine, so an entry we cannot follow but can see still counts as present.
+ * Nothing is authorized here: the sandbox still inspects and admits whatever is spawned.
+ */
 function stat(file: string) {
-  return statSync(file, { throwIfNoEntry: false }) ?? undefined
+  try {
+    const entry = statSync(file, { throwIfNoEntry: false })
+    if (entry) return entry
+  } catch {
+    // Fall back to the link itself.
+  }
+  try {
+    return lstatSync(file)
+  } catch {
+    return undefined
+  }
 }
 
 function findExecutable(name: string, bin?: string) {

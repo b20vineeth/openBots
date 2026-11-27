@@ -766,3 +766,121 @@ Branch `feature/OB-mp-wp05-plugin-runtime-isolation`. Details: `MP-WP05-REPORT.m
   cases; `packages/schema` is untouched by this branch and diffs empty against `origin/main`).
 - Unchanged: macOS has no verified streaming driver (**NOT TESTED**), the capability broker and runtime
   audit do not exist, and every external plugin is still refused, now for the isolated-worker reason.
+
+## MP-WP05A (2026-11-27) — verification stabilization, no product change
+
+Branch `docs/OB-mp-wp05a-verification-closure` from `3d3f8f6b`. Details: `MP-WP05-REPORT.md` §15.
+
+- **Both dependencies are merged.** PR #202/#203 merged MP-WP04D (`fix/OB-unsigned-approval-opt-in`)
+  and PR #204/#205 merged MP-WP05 into `main`; `origin/main` `3d3f8f6b` is content-identical to the
+  package head `2ea92174` (`git diff 2ea92174..origin/main` is empty), so the reported 13-commit
+  difference was simply the unmerged-MP-WP04D view and no longer exists.
+- **The intermittent launcher failure is host code integrity, not the manifest.** The refused runs
+  carry `launcher_blocked`, never `launcher_stale`: Windows'
+  `Microsoft-Windows-CodeIntegrity/Operational` log records events 3077/3033 plus a Smart App Control
+  block (3118) naming `native/windows-sandbox/bin/openbots-sandbox.exe` and the enterprise policy id
+  `{0283ac0f-fff1-49ae-ada1-8a933130cad6}`. The launcher is compiled locally by the in-box `csc` and is
+  unsigned, so each newly written image is evaluated again; when it is blocked, process creation returns
+  `EACCES`, the driver classifies it `launcher_blocked`, and the sandbox suite reports 56 refusals that
+  look like defects. Three consecutive rebuilds produced three different PE hashes and all three
+  verified `enforced: true` with `streaming: {ok: true}` (2.0–2.4 s), while the image built minutes
+  earlier was blocked — the decision is per image and per moment. Owner action: sign the launcher with
+  the repository's Azure profile (`build:sandbox-launcher --sign`) or allow the build output; never
+  disable the policy and never let the driver accept a blocked launcher.
+- **Clean checkout proves the artifact is the only missing piece.** A fresh worktree at `3d3f8f6b` has
+  no `native/windows-sandbox/bin` (gitignored); building it from source yields an artifact that verified
+  6/6 in fresh processes with streaming enabled (first run 2.6 s for profile creation, then 0.49–0.60 s).
+  A direct `bun run test:security` on Windows therefore needs the launcher build first; `verify:local`
+  already performs that prerequisite for its security step, which is why CI and the local mirror differ
+  from a bare suite run.
+- **Three `packages/schema` failures are stale expectations, not a regression.** The durable-event list
+  omits seven events added since, and the two `TaskPlan` cases contradict the documented retry exception
+  (`failed`/`interrupted` → `ready`). `packages/schema` is untouched by this branch and identical to
+  `9741a0b9`; the tests were classified, not edited, because deciding which side is authoritative belongs
+  to the tasks/events owners.
+- **Installing PowerShell 7 breaks 20 shell cases; it was uninstalled.** `tool-shell.test.ts` picks its
+  interpreter with `Bun.which("pwsh") ?? Bun.which("powershell")` (line 786), so PowerShell 7.7.0
+  replaces Windows PowerShell 5.1 for the whole suite; the security gate then reports 417 pass,
+  20 fail — 16 *ordinary syntax reuses approvals* (legacy and native) returning a non-`Success` result,
+  three *always allow* cases over their 15 s budget and one CodeMode parallel case over 3 s. The suite
+  and the shell behaviour it pins are validated against PowerShell 5.1 only. The install was reverted to
+  restore the environment this branch was verified in, and the gate returns to 437 pass, 0 fail. Owner
+  work: make the shell tool and its suite correct under PowerShell 7, then add `pwsh` to the developer
+  prerequisites.
+- **Environment tools were installed, tested, and reverted.** `pwsh` 7.7.0 satisfies the gate but flips
+  20 shell cases to failure, so it is uninstalled. `rg` 16.0.0 does not satisfy the gate at all: the
+  doctor wants the managed binary the product downloads at runtime, not a `PATH` `rg`, so it is
+  uninstalled as inert. The host's gate state is unchanged: 15 pass, 1 fail (`ripgrep` managed binary),
+  3 warn (`windows-sdk`, `build-tools`, 288 stale temporary directories). macOS remains NOT TESTED.
+
+## MP-WP05A (2026-11-27) — gate fixes: schema expectations and launcher preflight
+
+Branch `fix/OB-mp-wp05a-verification`. Details: `MP-WP05-REPORT.md` §15.3 and §15.7.
+
+- **The three `packages/schema` expectations now match the documented behaviour.** The durable-event list
+  gained the seven events the manifest actually carries (`session.inbox.reordered.1`,
+  `session.model.fallback.1`, `session.project.changed.1`, `session.task.changed.1`,
+  `session.task.control.1`, `session.task.plan.created.1`, `session.task.plan.revised.1`), and the
+  transition matrix gained the retry edges `task-plan.ts` documents (`failed`/`interrupted` → `ready`).
+  The settled-work test keeps its guard and is renamed *settled work never moves again, except a person's
+  retry*: `completed`, `cancelled` and `skipped` still never move, and only a failed or interrupted task
+  reopens, only as `ready`. Nothing was relaxed for a green run. `bun test` in `packages/schema`: 195
+  pass, 0 fail.
+- **The security gate now preflights the launcher, so a code-integrity block is one result.** Before the
+  sandbox suite runs, `packages/script/src/security-suite.ts` builds the launcher and starts it once
+  (Windows only). Missing, unbuildable or refused (`EACCES`/`EPERM`/`EUNKNOWN`) marks the suite
+  **blocked** with that single reason; a blocked suite makes the report `BLOCKED` and exits 2, which
+  `verify:local` already renders as blocked rather than failed. A timeout counts as started because the
+  launcher waits on stdin. Two tests in `security-suite.test.ts` pin the naming and the BLOCKED/exit-2
+  outcome. Full gate after the change: 503 cases, 437 pass, 0 fail, 66 skip (215.0 s).
+- **New baseline failure, untouched:** `@openbots/ai`'s recorded provider tests still expect
+  *"hello from opencode"* although the product answers *"Hello from openbots."*
+  (`packages/ai/test/provider/*.recorded.test.ts`). `packages/ai` has no diff against `main`; the
+  recordings predate the rename and belong to the provider owners.
+
+## MP-WP05A (2026-11-27) — launcher readiness, classification and gate convergence
+
+Branch `fix/OB-mp-wp05a-verification`. Details: `MP-WP05-REPORT.md` §16.
+
+- **One preparation workflow replaced the ad-hoc probe.** `launcher-prepare.ts` reuses a verified artifact,
+  rebuilds a stale/invalid one under a lock (`launcher-lock.ts`, 5-minute stale takeover) and reports the
+  driver's own reason otherwise. `security-suite.ts` and `verify-local.ts` both call
+  `script/prepare-sandbox-launcher.ts`. Readiness is the driver's verification (identity, manifest, source
+  digest, binary hash, protocol 2, allow/deny self-test, relay self-test); the "a timed-out probe counts as
+  started" heuristic was removed.
+- **Failure classes are no longer collapsed.** `spawnFailureReason` keeps the code
+  (`launcher_blocked:EACCES|EPERM|EUNKNOWN`). `EACCES`/`EPERM` are reported as a permission failure;
+  `EUNKNOWN` is reported as an unexplained refusal and asks for the CodeIntegrity log instead of asserting
+  Smart App Control. `isolationMessage` and its gateway test were corrected accordingly.
+- **The blocked path is proved end to end** against the real runner: exit 2, `BLOCKED`, one blocked
+  `sandbox` suite, zero cases, no junit written, reason preserved, empty failure list.
+- **Ripgrep provisioning repaired** in the doctor: it now looks in `%LOCALAPPDATA%\Microsoft\WinGet\Links`
+  (the documented winget install location) before reporting the tool absent.
+- **Recorded provider branding:** the shared transcript expectation now matches the three spellings the
+  cassettes contain. One OpenAI cassette remains internally inconsistent (deltas say `OpenCode`, final text
+  says `openbots`); re-recording needs the provider owners and no paid call was made.
+- **PowerShell 7 remains a real defect, unfixed:** 16 approval-reuse cases and 4 timeouts under `pwsh`
+  7.7.0. `pwsh` is left absent so the verified baseline stays reproducible; the shell-tool owner must make
+  the pwsh path behave like 5.1 before the PowerShell matrix can be called green.
+
+## MP-WP05A-RC (2026-11-27) — PowerShell, CodeMode, cassettes and the launcher lock
+
+- **PowerShell 7 (fixed, `fix(shell)`).** `statSync` on the winget `pwsh.exe` App Execution Alias throws
+  `EACCES`; the exception escaped shell selection and every `pwsh` case died before spawning. `stat` now
+  falls back to `lstat`, so a visible-but-unfollowable alias counts as present. 77/0 under both 7.7.0 and
+  5.1. Not an approval, scanner, quoting or sandbox defect.
+- **CodeMode timeout (fixed by the same change, no deadline change).** The case was dying in the `stat`
+  defect; the `verify:local` timeout was CPU contention from a concurrent `bun run check`. Idle standalone
+  measurement: 3.28 s for two confined runs plus permission round-trips.
+- **Recorded cassettes (fixed).** Three fixtures contained a legacy spelling; the OpenAI stream's deltas
+  and final text contradicted each other. Fixtures corrected, `deltas.join("") === finish.text` preserved,
+  `TRANSCRIPT` tightened to the current name only, provider suite 1371/0.
+- **Launcher lock (hardened).** Ownership (`pid`/`host`/`nonce`) replaces the blind five-minute steal; dead
+  owners are recovered immediately, live owners are never displaced, takeover is serialised and verified,
+  release is owner-checked, and a running build refreshes its claim. 16 lock/preparation tests.
+- **Status propagation (corrected).** Only an explicit exit 2 is blocked; an unknown suite name and any
+  other preparation exit are failures. Covered against the real runner: blocked, build failure, silent
+  crash, blocked-wording crash, unknown suite.
+- **Remaining:** macOS streaming is still NOT TESTED (no host). Electron/Playwright suites were not run
+  for this pass because no rendered surface changed (`packages/core/src/shell`, `sandbox` and `script`
+  only).

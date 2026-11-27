@@ -187,3 +187,30 @@ does not report streaming, and no weaker fallback was added.
 - No macOS streaming driver; macOS is NOT TESTED.
 - Application-level resource ceilings are not a substitute for kernel limits where the job object
   cannot express them (CPU rate).
+
+## Launcher readiness and preparation (MP-WP05A final)
+
+The sandbox launcher is prepared by exactly one workflow,
+`packages/core/script/prepare-sandbox-launcher.ts`, which both `verify:local` and the security gate call.
+It reuses an artifact the driver already verifies and rebuilds one that does not, under a lock so two gates
+cannot compile over each other.
+
+Readiness is verification, never process creation. An artifact counts as usable only when the driver has
+confirmed its manifest, recorded source digest, binary hash, protocol version 2, the one-shot allow/deny
+self-test and the relay self-test; that is what `capabilities.streaming` reports and what the gateway
+admits against. A build that cannot pass its own self-tests is refused, and the reason is classified
+(missing, manifest, integrity, stale, protocol, permission, execution refusal, timeout, readiness,
+unsupported, unknown) so an operator is told what to fix. An operating-system refusal is reported as one:
+`EACCES`/`EPERM` are permission failures, and an unexplained `EUNKNOWN` asks for the CodeIntegrity record
+rather than claiming an application-control policy.
+
+## Shell selection on Windows (MP-WP05A RC)
+
+A shell path is verified with `stat`, falling back to `lstat`: Windows publishes Store and winget tools as
+App Execution Aliases under `%LOCALAPPDATA%\Microsoft\WindowsApps`, and their target directory refuses
+`stat` to an ordinary process even though the alias starts. Treating that refusal as "not present"
+previously killed the shell tool before spawning; treating it as "present" is only an existence check, and
+the sandbox still inspects and admits whatever is spawned.
+
+The launcher build lock is owned, not timed: a lock records its process and is never taken from a live
+owner, however long the build runs, while a dead owner's lock is recovered immediately.

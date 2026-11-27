@@ -15,6 +15,7 @@ import {
   reportDirectory,
   reportStatus,
   runTarget,
+  sandboxPreflight,
   selectSuites,
   suiteStatus,
   SUITES,
@@ -460,5 +461,57 @@ describe("arguments and paths", () => {
   test("keys the default report directory to the commit", () => {
     expect(reportDirectory("D:/repo", "2e70336124b1abc")).toBe(path.join("D:/repo", "doc/fix/security", "2e70336124b1"))
     expect(reportDirectory("D:/repo", "2e70336124b1abc", "tmp/out")).toBe(path.resolve("D:/repo", "tmp/out"))
+  })
+})
+
+describe("sandbox prerequisite", () => {
+  // The preparation command is injected so the orchestration contract is checked without touching the
+  // artifact or the operating system; the suite's own preflight runs it for real.
+  const prepared = (status: number | null, stderr = "", stdout = "") => () => ({ status, stderr, stdout })
+
+  test.skipIf(process.platform !== "win32")("keeps the suite runnable when preparation verifies the launcher", () => {
+    expect(sandboxPreflight("D:/repo", prepared(0, "", "launcher: verified (reused)"))).toBeUndefined()
+  })
+
+  test.skipIf(process.platform !== "win32")("blocks the suite with the one reason preparation reported", () => {
+    const reason = sandboxPreflight(
+      "D:/repo",
+      prepared(2, "launcher: blocked — integrity (hash_mismatch): rebuild with the documented command\n"),
+    )
+    expect(reason).toEqual({
+      kind: "blocked",
+      detail: "launcher: blocked — integrity (hash_mismatch): rebuild with the documented command",
+    })
+  })
+
+  test.skipIf(process.platform !== "win32")("treats a preparation crash as a failure, not a blocked prerequisite", () => {
+    // Only exit 2 is an explicit blocked verdict; anything else is the gate breaking.
+    expect(sandboxPreflight("D:/repo", prepared(1, ""))?.kind).toBe("failed")
+    expect(sandboxPreflight("D:/repo", prepared(3, ""))?.kind).toBe("failed")
+    expect(sandboxPreflight("D:/repo", prepared(null))?.kind).toBe("failed")
+  })
+
+  test.skipIf(process.platform !== "win32")("blocks the suite when preparation cannot even report a reason", () => {
+    expect(sandboxPreflight("D:/repo", prepared(null))?.detail).toContain("without a status")
+  })
+
+  test.skipIf(process.platform === "win32")("has no prerequisite on a platform without a launcher", () => {
+    expect(sandboxPreflight("D:/repo", prepared(2))).toBeUndefined()
+  })
+
+  test("treats a missing launcher as a blocked suite, so the run cannot pass", () => {
+    const blocked: SuiteResult = {
+      id: "sandbox",
+      title: "File-system and command sandbox",
+      limitations: [],
+      status: "blocked",
+      notes: ["the AppContainer launcher is missing: C:/nope/openbots-sandbox.exe"],
+      skipBudget: 0,
+      counts: emptyCounts(),
+      durationMs: 0,
+      targets: [],
+    }
+    expect(reportStatus({ suites: [blocked], missing: [], guard: { blocked: [], overridden: [] } })).toBe("BLOCKED")
+    expect(exitCodeFor("BLOCKED")).toBe(2)
   })
 })

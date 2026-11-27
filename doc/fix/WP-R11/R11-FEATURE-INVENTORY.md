@@ -115,3 +115,9 @@ execute at all: activation refuses an authorized plugin when no verified driver 
 (`SandboxGateway.plugin`, `PluginSupervisor`), because every shipped driver reports `streaming: false`.
 That is a fail-closed refusal, not isolation; the runtime, capability broker and resource limits remain
 open (`doc/fix/WP-R11/MP-WP05-REPORT.md`).
+
+## MP-WP05A-RC (2026-11-27)
+
+Verified: Windows streaming sandbox (AppContainer + job object), verified-launcher readiness contract,
+owned launcher build lock, blocked/unblocked gate status contract, external plugins fail-closed, PowerShell
+5.1 and 7 shell execution (77/0 each), recorded provider suites (1371/0). Not tested: macOS streaming.

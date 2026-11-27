@@ -15,7 +15,11 @@ const task = (id: string, dependencies: readonly string[] = []): TaskPlan.Task =
   access: "write",
 })
 
-/** The transition matrix this repository promises, written out as the specification. */
+/**
+ * The transition matrix this repository promises, written out as the specification. A failed or
+ * interrupted task may be reopened as `ready` by a person's retry — the only way the scheduler records a
+ * fresh attempt — and nothing else re-enters a settled task.
+ */
 const allowed: Readonly<Record<TaskPlan.Status, readonly TaskPlan.Status[]>> = {
   pending: ["ready", "waiting_for_approval", "paused", "cancelled", "skipped", "interrupted"],
   ready: ["waiting", "waiting_for_approval", "running", "paused", "failed", "cancelled", "skipped", "interrupted"],
@@ -24,10 +28,10 @@ const allowed: Readonly<Record<TaskPlan.Status, readonly TaskPlan.Status[]>> = {
   running: ["completed", "failed", "cancelled", "paused", "waiting_for_approval", "interrupted"],
   paused: ["ready", "waiting", "running", "waiting_for_approval", "cancelled", "interrupted"],
   completed: [],
-  failed: [],
+  failed: ["ready"],
   cancelled: [],
   skipped: [],
-  interrupted: [],
+  interrupted: ["ready"],
 }
 
 const statuses = Object.keys(allowed) as TaskPlan.Status[]
@@ -49,9 +53,15 @@ describe("TaskPlan unified status model", () => {
     for (const status of statuses) expect(TaskPlan.canTransition(status, status)).toBe(true)
   })
 
-  test("settled work never moves again", () => {
+  test("settled work never moves again, except a person's retry", () => {
     for (const settled of TaskPlan.Terminal) {
-      for (const status of statuses) expect(TaskPlan.canTransition(settled, status)).toBe(status === settled)
+      // A completion, cancellation or skip is final. Only a failed or interrupted task may be reopened,
+      // and only as `ready`: the retry records a fresh attempt instead of reviving the old one.
+      const retryable = settled === "failed" || settled === "interrupted"
+      for (const status of statuses) {
+        const allowed = status === settled || (retryable && status === "ready")
+        expect([settled, status, TaskPlan.canTransition(settled, status)]).toEqual([settled, status, allowed])
+      }
     }
   })
 

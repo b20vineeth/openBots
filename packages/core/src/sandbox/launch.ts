@@ -120,8 +120,12 @@ export function plan(input: {
 export function isolationMessage(reason: string | undefined) {
   if (reason === "launcher_missing")
     return "The Windows sandbox launcher is not provisioned, so no confinement driver is available. Build it with `bun run --cwd packages/core build:sandbox-launcher`; a packaged build ships it beside the application."
-  if (reason === "launcher_blocked")
-    return "Windows refused to start the sandbox launcher, which means a code-integrity policy such as Smart App Control blocked it because it is not signed by a trusted publisher, so no confinement driver is available. A signed release build is required."
+  if (reason !== undefined && (reason === "launcher_blocked" || reason.startsWith("launcher_blocked:"))) {
+    const code = reason.split(":")[1] ?? ""
+    if (code === "EACCES" || code === "EPERM")
+      return "Windows refused to start the sandbox launcher because this user may not execute it, so no confinement driver is available. Check the file's permissions and whether a scanner is holding it open."
+    return "Windows refused to start the sandbox launcher without naming a reason, so no confinement driver is available. Check the Microsoft-Windows-CodeIntegrity/Operational log for an image block before concluding that an application-control policy is the cause; a signed release build is the durable fix."
+  }
   if (reason === "hash_mismatch")
     return "The sandbox launcher does not match the hash recorded in its manifest, so it cannot be trusted to confine this command."
   if (reason === "manifest_missing" || reason === "manifest_invalid")

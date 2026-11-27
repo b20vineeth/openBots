@@ -608,7 +608,9 @@ export function spawnFailureReason(error: unknown): string {
   const code = (error as NodeJS.ErrnoException).code
 
   if (code === "ENOENT") return "launcher_missing"
-  if (code === "EACCES" || code === "EPERM" || code === "EUNKNOWN") return "launcher_blocked"
+  // The code is kept: a permission failure and an unexplained CreateProcess refusal need different
+  // advice, and collapsing them into one reason makes the caller guess which one it received.
+  if (code === "EACCES" || code === "EPERM" || code === "EUNKNOWN") return `launcher_blocked:${code}`
   if (error.message === "launcher_timeout") return "launcher_timeout"
 
   return "self_test_error"

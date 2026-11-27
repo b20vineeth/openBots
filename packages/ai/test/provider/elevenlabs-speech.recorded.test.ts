@@ -12,6 +12,13 @@ const model = ElevenLabs.configure({
 // "George", an ElevenLabs premade voice.
 const voice = "JBFqnCBsd6RMkjVDRZzb"
 
+/**
+ * This cassette's alignment spells the product "OpenCode": it is the alignment the provider returned for
+ * the synthesized phrase, and the audio cannot be truthfully retimed. The expectation therefore names what
+ * this recording contains instead of borrowing the shared constant, so a change in either is visible.
+ */
+const RECORDED = "Hello from OpenCode."
+
 const recorded = recordedTests({
   prefix: "elevenlabs-speech",
   provider: "elevenlabs",
@@ -47,7 +54,7 @@ describe("ElevenLabs Speech recorded", () => {
           .map((item) => item.text)
           .join("")
           .trim(),
-      ).toBe(TEXT)
+      ).toBe(RECORDED)
       expect(timestamps.every((item) => item.endSeconds >= item.startSeconds)).toBe(true)
     }),
   )
