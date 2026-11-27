@@ -382,10 +382,19 @@ assertion to obtain a green run is exactly what this repository forbids.
 
 ### 15.4 Environment prerequisites
 
-`pwsh` and `rg` were absent and made the `environment` step fail (2 fail, 3 warn). Both were installed
-with the owner's package manager (`winget install BurntSushi.ripgrep.MSVC`, `winget install
-Microsoft.PowerShell`, PowerShell 7.7.0, ripgrep 16.0.0) and put on `PATH` for the verification runs.
-The remaining warnings are host configuration, not missing tools.
+The `environment` gate reported two failures before this pass (`pwsh`, `rg`; 2 fail, 3 warn). Both were
+installed with the owner's package manager and both were **uninstalled again**, because neither fixed
+the gate and one caused failures of its own:
+
+- `pwsh` 7.7.0 did satisfy its check, but it flips 20 shell cases to failure (§15.6). Reverted.
+- `ripgrep` 16.0.0 does not satisfy its check at all: the doctor requires the **managed** binary that
+the product downloads at runtime (*"the managed binary is downloaded at runtime, so a cold, offline host
+cannot run the search"*), not a `rg` on `PATH`. Reverted as inert.
+
+The final gate state on this host is therefore unchanged from before the pass: 15 pass, **1 fail**
+(`ripgrep` managed binary absent), 3 warn (`windows-sdk` absent — needed for native modules, not for Bun
+unit tests; `build-tools` absent — native modules fall back to prebuilt binaries; 288 stale temporary
+directories). None of these is a defect in this package and none blocks anything MP-WP05A changed.
 
 ### 15.5 Commands re-run in this pass
 
@@ -402,7 +411,7 @@ The remaining warnings are host configuration, not missing tools.
 | `bun run test:security` (after reverting the PowerShell 7 install) | **PASS** — 503 cases, 437 pass, 0 fail, 66 skip (280.6 s) |
 | `bun run test:security` with PowerShell 7 on `PATH` | FAIL — 417 pass, **20 fail**: 16 *ordinary syntax reuses approvals* (legacy and native) plus 3 *always allow* and 1 CodeMode timeout |
 | `bun turbo test --affected --concurrency=3` (forced) | FAIL — the three `packages/schema` expectations above (54 s) |
-| `bun run verify:local` | 9 passed, 2 failed, 6 skipped, 12 not run (264 s): `environment` (before the tools were installed) and `security-suite` on that run. Steps that never fail here: `dependencies`, `lint`, `lint-changed`, `typecheck-tsc`, `unit-tests` (cached), `integration-session`, `integration-task-events`, `search-core`, `isolation` |
+| `bun run verify:local` | 9 passed, 2 failed, 6 skipped, 12 not run (264 s): `environment` (the managed `ripgrep` binary is absent) and `security-suite` on that run (§15.6). Steps that never fail here: `dependencies`, `lint`, `lint-changed`, `typecheck-tsc`, `unit-tests` (cached), `integration-session`, `integration-task-events`, `search-core`, `isolation` |
 
 `unit-tests` needs a caveat: turbo replays a cached success in about a second, so a green line there is not evidence of a green suite. A forced run reports the three schema failures above. Treat the forced result as the real one.
 
@@ -415,11 +424,9 @@ failures — 16 *PowerShell legacy/native: ordinary syntax reuses approvals* cas
 `Success` with `exit: 0`, three *always allow covers repeat execution* cases that exceed their 15 s
 budget, and one CodeMode parallel case that exceeds 3 s. The suite and the product behaviour it pins
 are validated against PowerShell 5.1 only. PowerShell 7 was therefore **uninstalled** to restore the
-pristine environment this branch was verified in; the gap is recorded in `DEFECT-TRACKER.md` for the
-shell-tool owner, and `rg` (16.0.0) was kept because it changes nothing in the suites that matter here.
-
-That also means the `environment` step keeps reporting `pwsh` as missing: the correct reading is
-"the required tool is absent, and installing it exposes an unrelated defect", not "install it and merge".
+pristine environment this branch was verified in, and the gap is recorded in `DEFECT-TRACKER.md` for the
+shell-tool owner. The correct reading of that `environment` result is "the required tool is absent, and
+installing it exposes an unrelated defect", not "install it and merge".
 
 ### 15.7 What the local gate can and cannot prove here
 

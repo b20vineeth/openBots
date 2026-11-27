@@ -807,6 +807,8 @@ Branch `docs/OB-mp-wp05a-verification-closure` from `3d3f8f6b`. Details: `MP-WP0
   restore the environment this branch was verified in, and the gate returns to 437 pass, 0 fail. Owner
   work: make the shell tool and its suite correct under PowerShell 7, then add `pwsh` to the developer
   prerequisites.
-- **Environment:** `rg` 16.0.0 installed with `winget` (harmless to the suites); `pwsh` intentionally
-  absent for the reason above, so the `environment` step keeps reporting it as missing. macOS remains
-  NOT TESTED.
+- **Environment tools were installed, tested, and reverted.** `pwsh` 7.7.0 satisfies the gate but flips
+  20 shell cases to failure, so it is uninstalled. `rg` 16.0.0 does not satisfy the gate at all: the
+  doctor wants the managed binary the product downloads at runtime, not a `PATH` `rg`, so it is
+  uninstalled as inert. The host's gate state is unchanged: 15 pass, 1 fail (`ripgrep` managed binary),
+  3 warn (`windows-sdk`, `build-tools`, 288 stale temporary directories). macOS remains NOT TESTED.
