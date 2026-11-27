@@ -367,10 +367,8 @@ export interface PluginApi<E = never> {
   readonly configure: PluginConfigureOperation<E>
 }
 
-export type ServerExtensionApprovalListInput = {
-  readonly location?: { readonly directory?: string | undefined } | undefined
-}
-export type ServerExtensionApprovalListOutput = {
+export type ExtensionApprovalListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type ExtensionApprovalListOutput = {
   readonly location: Location.PublicRef
   readonly data: ReadonlyArray<{
     readonly id: string
@@ -399,18 +397,18 @@ export type ServerExtensionApprovalListOutput = {
     readonly reason?: string | undefined
   }>
 }
-export type ServerExtensionApprovalListOperation<E = never> = (
-  input?: ServerExtensionApprovalListInput,
-) => Effect.Effect<ServerExtensionApprovalListOutput, E>
+export type ExtensionApprovalListOperation<E = never> = (
+  input?: ExtensionApprovalListInput,
+) => Effect.Effect<ExtensionApprovalListOutput, E>
 
-export type ServerExtensionApprovalDecideInput = {
+export type ExtensionApprovalDecideInput = {
   readonly approvalID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly decision: "approve" | "deny"
   readonly reason?: string | undefined
   readonly proof?: { readonly signature: string; readonly signedAt: number } | undefined
 }
-export type ServerExtensionApprovalDecideOutput = {
+export type ExtensionApprovalDecideOutput = {
   readonly location: Location.PublicRef
   readonly data: {
     readonly id: string
@@ -439,15 +437,15 @@ export type ServerExtensionApprovalDecideOutput = {
     readonly reason?: string | undefined
   }
 }
-export type ServerExtensionApprovalDecideOperation<E = never> = (
-  input: ServerExtensionApprovalDecideInput,
-) => Effect.Effect<ServerExtensionApprovalDecideOutput, E>
+export type ExtensionApprovalDecideOperation<E = never> = (
+  input: ExtensionApprovalDecideInput,
+) => Effect.Effect<ExtensionApprovalDecideOutput, E>
 
-export type ServerExtensionApprovalCancelInput = {
+export type ExtensionApprovalCancelInput = {
   readonly approvalID: string
   readonly location?: { readonly directory?: string | undefined } | undefined
 }
-export type ServerExtensionApprovalCancelOutput = {
+export type ExtensionApprovalCancelOutput = {
   readonly location: Location.PublicRef
   readonly data: {
     readonly id: string
@@ -476,12 +474,12 @@ export type ServerExtensionApprovalCancelOutput = {
     readonly reason?: string | undefined
   }
 }
-export type ServerExtensionApprovalCancelOperation<E = never> = (
-  input: ServerExtensionApprovalCancelInput,
-) => Effect.Effect<ServerExtensionApprovalCancelOutput, E>
+export type ExtensionApprovalCancelOperation<E = never> = (
+  input: ExtensionApprovalCancelInput,
+) => Effect.Effect<ExtensionApprovalCancelOutput, E>
 
-export type ServerExtensionAuditInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
-export type ServerExtensionAuditOutput = {
+export type ExtensionAuditInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type ExtensionAuditOutput = {
   readonly location: Location.PublicRef
   readonly data: ReadonlyArray<{
     readonly id: string
@@ -512,17 +510,15 @@ export type ServerExtensionAuditOutput = {
     readonly at: number
   }>
 }
-export type ServerExtensionAuditOperation<E = never> = (
-  input?: ServerExtensionAuditInput,
-) => Effect.Effect<ServerExtensionAuditOutput, E>
+export type ExtensionAuditOperation<E = never> = (input?: ExtensionAuditInput) => Effect.Effect<ExtensionAuditOutput, E>
 
-export interface ServerExtensionApi<E = never> {
+export interface ExtensionApi<E = never> {
   readonly approval: {
-    readonly list: ServerExtensionApprovalListOperation<E>
-    readonly decide: ServerExtensionApprovalDecideOperation<E>
-    readonly cancel: ServerExtensionApprovalCancelOperation<E>
+    readonly list: ExtensionApprovalListOperation<E>
+    readonly decide: ExtensionApprovalDecideOperation<E>
+    readonly cancel: ExtensionApprovalCancelOperation<E>
   }
-  readonly audit: ServerExtensionAuditOperation<E>
+  readonly audit: ExtensionAuditOperation<E>
 }
 
 export type SessionListInput = {
@@ -3372,7 +3368,7 @@ export interface CliApi<E = never> {
   readonly models: CliModelsOperation<E>
 }
 
-export type ServerCatalogReadOutput = {
+export type CatalogReadOutput = {
   readonly source: { readonly id: string; readonly name: string; readonly url: string; readonly official: boolean }
   readonly schemaVersion?: 1 | undefined
   readonly catalogVersion?: string | undefined
@@ -3442,9 +3438,9 @@ export type ServerCatalogReadOutput = {
   }
   readonly trust: "schema-only"
 }
-export type ServerCatalogReadOperation<E = never> = () => Effect.Effect<ServerCatalogReadOutput, E>
+export type CatalogReadOperation<E = never> = () => Effect.Effect<CatalogReadOutput, E>
 
-export type ServerCatalogRefreshOutput = {
+export type CatalogRefreshOutput = {
   readonly source: { readonly id: string; readonly name: string; readonly url: string; readonly official: boolean }
   readonly schemaVersion?: 1 | undefined
   readonly catalogVersion?: string | undefined
@@ -3514,11 +3510,11 @@ export type ServerCatalogRefreshOutput = {
   }
   readonly trust: "schema-only"
 }
-export type ServerCatalogRefreshOperation<E = never> = () => Effect.Effect<ServerCatalogRefreshOutput, E>
+export type CatalogRefreshOperation<E = never> = () => Effect.Effect<CatalogRefreshOutput, E>
 
-export interface ServerCatalogApi<E = never> {
-  readonly read: ServerCatalogReadOperation<E>
-  readonly refresh: ServerCatalogRefreshOperation<E>
+export interface CatalogApi<E = never> {
+  readonly read: CatalogReadOperation<E>
+  readonly refresh: CatalogRefreshOperation<E>
 }
 
 export type ProjectListInput = { readonly archived?: boolean | undefined }
@@ -4737,10 +4733,8 @@ export interface MigrationApi<E = never> {
   readonly v1: { readonly status: MigrationV1StatusOperation<E> }
 }
 
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput = {
-  readonly directory?: string | undefined
-}
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput = {
+export type NamespaceMigrationExperimentalMigrationNamespaceStatusInput = { readonly directory?: string | undefined }
+export type NamespaceMigrationExperimentalMigrationNamespaceStatusOutput = {
   readonly phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
   readonly required: boolean
   readonly legacy: { readonly config: boolean; readonly data: boolean }
@@ -4768,15 +4762,15 @@ export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput =
     | { readonly path: string; readonly status: "ok" | "failed" | "unavailable"; readonly detail?: string | undefined }
     | undefined
 }
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOperation<E = never> = (
-  input?: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
-) => Effect.Effect<ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput, E>
+export type NamespaceMigrationExperimentalMigrationNamespaceStatusOperation<E = never> = (
+  input?: NamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+) => Effect.Effect<NamespaceMigrationExperimentalMigrationNamespaceStatusOutput, E>
 
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput = {
+export type NamespaceMigrationExperimentalMigrationNamespaceApplyInput = {
   readonly directory?: string | undefined
   readonly confirm: true
 }
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput = {
+export type NamespaceMigrationExperimentalMigrationNamespaceApplyOutput = {
   readonly migration: {
     readonly phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
     readonly required: boolean
@@ -4829,16 +4823,16 @@ export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput = 
   }>
   readonly restartRequired: boolean
 }
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOperation<E = never> = (
-  input: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
-) => Effect.Effect<ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput, E>
+export type NamespaceMigrationExperimentalMigrationNamespaceApplyOperation<E = never> = (
+  input: NamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+) => Effect.Effect<NamespaceMigrationExperimentalMigrationNamespaceApplyOutput, E>
 
-export interface ServerNamespaceMigrationApi<E = never> {
+export interface NamespaceMigrationApi<E = never> {
   readonly experimental: {
     readonly migration: {
       readonly namespace: {
-        readonly status: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOperation<E>
-        readonly apply: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOperation<E>
+        readonly status: NamespaceMigrationExperimentalMigrationNamespaceStatusOperation<E>
+        readonly apply: NamespaceMigrationExperimentalMigrationNamespaceApplyOperation<E>
       }
     }
   }
@@ -4892,7 +4886,7 @@ export interface AppApi<E = never> {
   readonly location: LocationApi<E>
   readonly agent: AgentApi<E>
   readonly plugin: PluginApi<E>
-  readonly "server.extension": ServerExtensionApi<E>
+  readonly extension: ExtensionApi<E>
   readonly session: SessionApi<E>
   readonly message: MessageApi<E>
   readonly model: ModelApi<E>
@@ -4906,7 +4900,7 @@ export interface AppApi<E = never> {
   readonly schedule: ScheduleApi<E>
   readonly knowledge: KnowledgeApi<E>
   readonly cli: CliApi<E>
-  readonly "server.catalog": ServerCatalogApi<E>
+  readonly catalog: CatalogApi<E>
   readonly project: ProjectApi<E>
   readonly form: FormApi<E>
   readonly permission: PermissionApi<E>
@@ -4925,7 +4919,7 @@ export interface AppApi<E = never> {
   readonly vcs: VcsApi<E>
   readonly debug: DebugApi<E>
   readonly migration: MigrationApi<E>
-  readonly "server.namespace-migration": ServerNamespaceMigrationApi<E>
+  readonly namespaceMigration: NamespaceMigrationApi<E>
   readonly websearch: WebsearchApi<E>
   readonly config: ConfigApi<E>
 }

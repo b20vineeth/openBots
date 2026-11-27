@@ -254,8 +254,8 @@ export const SkillImportDialog: Component<{
           fingerprint: requested.data.fingerprint,
           request: requested.data.request,
         },
-        decide: (approval) => sdk.api["server.extension"].approval.decide({ ...approval, ...location() }),
-        cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id, ...location() }),
+        decide: (approval) => sdk.api.extension.approval.decide({ ...approval, ...location() }),
+        cancel: () => sdk.api.extension.approval.cancel({ approvalID: requested.data.id, ...location() }),
       })
 
       if (!recorded) return

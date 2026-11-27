@@ -41,13 +41,17 @@ export const ClientApi: ClientApiShape = makeDefaultApi({
   sessionInstanceMiddleware: SessionInstanceMiddleware,
 })
 
+// Every `server.*` group needs an entry here. The generator falls back to the raw group identifier, so a
+// missing entry would publish an internal name such as `server.extension` on the client surface.
 export const groupNames = {
   "server.server": "server",
   "server.debug": "debug",
   "server.migration": "migration",
+  "server.namespace-migration": "namespaceMigration",
   "server.location": "location",
   "server.agent": "agent",
   "server.plugin": "plugin",
+  "server.extension": "extension",
   "server.session": "session",
   "server.message": "message",
   "server.model": "model",
@@ -59,6 +63,7 @@ export const groupNames = {
   "server.credential": "credential",
   "server.environment": "environment",
   "server.cli": "cli",
+  "server.catalog": "catalog",
   "server.form": "form",
   "server.permission": "permission",
   "server.fs": "file",

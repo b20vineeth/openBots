@@ -54,14 +54,14 @@ import type {
   PluginEnabledOutput,
   PluginConfigureInput,
   PluginConfigureOutput,
-  ServerExtensionApprovalListInput,
-  ServerExtensionApprovalListOutput,
-  ServerExtensionApprovalDecideInput,
-  ServerExtensionApprovalDecideOutput,
-  ServerExtensionApprovalCancelInput,
-  ServerExtensionApprovalCancelOutput,
-  ServerExtensionAuditInput,
-  ServerExtensionAuditOutput,
+  ExtensionApprovalListInput,
+  ExtensionApprovalListOutput,
+  ExtensionApprovalDecideInput,
+  ExtensionApprovalDecideOutput,
+  ExtensionApprovalCancelInput,
+  ExtensionApprovalCancelOutput,
+  ExtensionAuditInput,
+  ExtensionAuditOutput,
   SessionListInput,
   SessionListOutput,
   SessionStatsInput,
@@ -321,8 +321,8 @@ import type {
   CliLoginCancelOutput,
   CliModelsInput,
   CliModelsOutput,
-  ServerCatalogReadOutput,
-  ServerCatalogRefreshOutput,
+  CatalogReadOutput,
+  CatalogRefreshOutput,
   ProjectListInput,
   ProjectListOutput,
   ProjectProjectV2CreateInput,
@@ -467,10 +467,10 @@ import type {
   DebugLocationEvictOutput,
   DebugProcessTableOutput,
   MigrationV1StatusOutput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput,
+  NamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+  NamespaceMigrationExperimentalMigrationNamespaceStatusOutput,
+  NamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+  NamespaceMigrationExperimentalMigrationNamespaceApplyOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
   WebsearchQueryInput,
@@ -760,46 +760,41 @@ const adaptGroupPlugin = (raw: RawClient["server.plugin"]) => ({
   configure: EndpointPluginConfigure(raw),
 })
 
-const EndpointServerExtensionApprovalList =
-  (raw: RawClient["server.extension"]) => (input?: ServerExtensionApprovalListInput) =>
-    preserveEffect<ServerExtensionApprovalListOutput>()(
-      raw["extension.approval.list"]({ query: { location: input?.["location"] } }).pipe(
-        Effect.mapError(mapClientError),
-      ),
-    )
+const EndpointExtensionApprovalList = (raw: RawClient["server.extension"]) => (input?: ExtensionApprovalListInput) =>
+  preserveEffect<ExtensionApprovalListOutput>()(
+    raw["extension.approval.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
 
-const EndpointServerExtensionApprovalDecide =
-  (raw: RawClient["server.extension"]) => (input: ServerExtensionApprovalDecideInput) =>
-    preserveEffect<ServerExtensionApprovalDecideOutput>()(
-      raw["extension.approval.decide"]({
-        params: { approvalID: input["approvalID"] },
-        query: { location: input["location"] },
-        payload: { decision: input["decision"], reason: input["reason"], proof: input["proof"] },
-      }).pipe(Effect.mapError(mapClientError)),
-    )
+const EndpointExtensionApprovalDecide = (raw: RawClient["server.extension"]) => (input: ExtensionApprovalDecideInput) =>
+  preserveEffect<ExtensionApprovalDecideOutput>()(
+    raw["extension.approval.decide"]({
+      params: { approvalID: input["approvalID"] },
+      query: { location: input["location"] },
+      payload: { decision: input["decision"], reason: input["reason"], proof: input["proof"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
 
-const EndpointServerExtensionApprovalCancel =
-  (raw: RawClient["server.extension"]) => (input: ServerExtensionApprovalCancelInput) =>
-    preserveEffect<ServerExtensionApprovalCancelOutput>()(
-      raw["extension.approval.cancel"]({
-        params: { approvalID: input["approvalID"] },
-        query: { location: input["location"] },
-        payload: {},
-      }).pipe(Effect.mapError(mapClientError)),
-    )
+const EndpointExtensionApprovalCancel = (raw: RawClient["server.extension"]) => (input: ExtensionApprovalCancelInput) =>
+  preserveEffect<ExtensionApprovalCancelOutput>()(
+    raw["extension.approval.cancel"]({
+      params: { approvalID: input["approvalID"] },
+      query: { location: input["location"] },
+      payload: {},
+    }).pipe(Effect.mapError(mapClientError)),
+  )
 
-const EndpointServerExtensionAudit = (raw: RawClient["server.extension"]) => (input?: ServerExtensionAuditInput) =>
-  preserveEffect<ServerExtensionAuditOutput>()(
+const EndpointExtensionAudit = (raw: RawClient["server.extension"]) => (input?: ExtensionAuditInput) =>
+  preserveEffect<ExtensionAuditOutput>()(
     raw["extension.audit"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const adaptGroupServerExtension = (raw: RawClient["server.extension"]) => ({
+const adaptGroupExtension = (raw: RawClient["server.extension"]) => ({
   approval: {
-    list: EndpointServerExtensionApprovalList(raw),
-    decide: EndpointServerExtensionApprovalDecide(raw),
-    cancel: EndpointServerExtensionApprovalCancel(raw),
+    list: EndpointExtensionApprovalList(raw),
+    decide: EndpointExtensionApprovalDecide(raw),
+    cancel: EndpointExtensionApprovalCancel(raw),
   },
-  audit: EndpointServerExtensionAudit(raw),
+  audit: EndpointExtensionAudit(raw),
 })
 
 const EndpointSessionList = (raw: RawClient["server.session"]) => (input?: SessionListInput) =>
@@ -2221,17 +2216,15 @@ const adaptGroupCli = (raw: RawClient["server.cli"]) => ({
   models: EndpointCliModels(raw),
 })
 
-const EndpointServerCatalogRead = (raw: RawClient["server.catalog"]) => () =>
-  preserveEffect<ServerCatalogReadOutput>()(raw["catalog.read"]({}).pipe(Effect.mapError(mapClientError)))
+const EndpointCatalogRead = (raw: RawClient["server.catalog"]) => () =>
+  preserveEffect<CatalogReadOutput>()(raw["catalog.read"]({}).pipe(Effect.mapError(mapClientError)))
 
-const EndpointServerCatalogRefresh = (raw: RawClient["server.catalog"]) => () =>
-  preserveEffect<ServerCatalogRefreshOutput>()(
-    raw["catalog.refresh"]({ payload: {} }).pipe(Effect.mapError(mapClientError)),
-  )
+const EndpointCatalogRefresh = (raw: RawClient["server.catalog"]) => () =>
+  preserveEffect<CatalogRefreshOutput>()(raw["catalog.refresh"]({ payload: {} }).pipe(Effect.mapError(mapClientError)))
 
-const adaptGroupServerCatalog = (raw: RawClient["server.catalog"]) => ({
-  read: EndpointServerCatalogRead(raw),
-  refresh: EndpointServerCatalogRefresh(raw),
+const adaptGroupCatalog = (raw: RawClient["server.catalog"]) => ({
+  read: EndpointCatalogRead(raw),
+  refresh: EndpointCatalogRefresh(raw),
 })
 
 const EndpointProjectList = (raw: RawClient["server.project"]) => (input?: ProjectListInput) =>
@@ -2937,31 +2930,31 @@ const EndpointMigrationV1Status = (raw: RawClient["server.migration"]) => () =>
 
 const adaptGroupMigration = (raw: RawClient["server.migration"]) => ({ v1: { status: EndpointMigrationV1Status(raw) } })
 
-const EndpointServerNamespaceMigrationExperimentalMigrationNamespaceStatus =
+const EndpointNamespaceMigrationExperimentalMigrationNamespaceStatus =
   (raw: RawClient["server.namespace-migration"]) =>
-  (input?: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput) =>
-    preserveEffect<ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput>()(
+  (input?: NamespaceMigrationExperimentalMigrationNamespaceStatusInput) =>
+    preserveEffect<NamespaceMigrationExperimentalMigrationNamespaceStatusOutput>()(
       raw["namespaceMigration.status"]({ query: { directory: input?.["directory"] } }).pipe(
         Effect.mapError(mapClientError),
       ),
     )
 
-const EndpointServerNamespaceMigrationExperimentalMigrationNamespaceApply =
+const EndpointNamespaceMigrationExperimentalMigrationNamespaceApply =
   (raw: RawClient["server.namespace-migration"]) =>
-  (input: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput) =>
-    preserveEffect<ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput>()(
+  (input: NamespaceMigrationExperimentalMigrationNamespaceApplyInput) =>
+    preserveEffect<NamespaceMigrationExperimentalMigrationNamespaceApplyOutput>()(
       raw["namespaceMigration.apply"]({
         query: { directory: input["directory"] },
         payload: { confirm: input["confirm"] },
       }).pipe(Effect.mapError(mapClientError)),
     )
 
-const adaptGroupServerNamespaceMigration = (raw: RawClient["server.namespace-migration"]) => ({
+const adaptGroupNamespaceMigration = (raw: RawClient["server.namespace-migration"]) => ({
   experimental: {
     migration: {
       namespace: {
-        status: EndpointServerNamespaceMigrationExperimentalMigrationNamespaceStatus(raw),
-        apply: EndpointServerNamespaceMigrationExperimentalMigrationNamespaceApply(raw),
+        status: EndpointNamespaceMigrationExperimentalMigrationNamespaceStatus(raw),
+        apply: EndpointNamespaceMigrationExperimentalMigrationNamespaceApply(raw),
       },
     },
   },
@@ -3009,7 +3002,7 @@ const adaptClient = (raw: RawClient) => ({
   location: adaptGroupLocation(raw["server.location"]),
   agent: adaptGroupAgent(raw["server.agent"]),
   plugin: adaptGroupPlugin(raw["server.plugin"]),
-  "server.extension": adaptGroupServerExtension(raw["server.extension"]),
+  extension: adaptGroupExtension(raw["server.extension"]),
   session: adaptGroupSession(raw["server.session"]),
   message: adaptGroupMessage(raw["server.message"]),
   model: adaptGroupModel(raw["server.model"]),
@@ -3023,7 +3016,7 @@ const adaptClient = (raw: RawClient) => ({
   schedule: adaptGroupSchedule(raw["server.schedule"]),
   knowledge: adaptGroupKnowledge(raw["server.knowledge"]),
   cli: adaptGroupCli(raw["server.cli"]),
-  "server.catalog": adaptGroupServerCatalog(raw["server.catalog"]),
+  catalog: adaptGroupCatalog(raw["server.catalog"]),
   project: adaptGroupProject(raw["server.project"]),
   form: adaptGroupForm(raw["server.form"]),
   permission: adaptGroupPermission(raw["server.permission"]),
@@ -3042,7 +3035,7 @@ const adaptClient = (raw: RawClient) => ({
   vcs: adaptGroupVcs(raw["server.vcs"]),
   debug: adaptGroupDebug(raw["server.debug"]),
   migration: adaptGroupMigration(raw["server.migration"]),
-  "server.namespace-migration": adaptGroupServerNamespaceMigration(raw["server.namespace-migration"]),
+  namespaceMigration: adaptGroupNamespaceMigration(raw["server.namespace-migration"]),
   websearch: adaptGroupWebsearch(raw["server.websearch"]),
   config: adaptGroupConfig(raw["server.config"]),
 })

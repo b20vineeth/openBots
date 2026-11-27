@@ -1,7 +1,7 @@
-import type { ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput } from "@openbots/client/promise"
+import type { NamespaceMigrationExperimentalMigrationNamespaceStatusOutput } from "@openbots/client/promise"
 import { Option, Schema } from "effect"
 
-export type MigrationStatus = ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput
+export type MigrationStatus = NamespaceMigrationExperimentalMigrationNamespaceStatusOutput
 
 export type MigrationCategory = "projects" | "conversations" | "settings" | "providers" | "skills" | "plans"
 

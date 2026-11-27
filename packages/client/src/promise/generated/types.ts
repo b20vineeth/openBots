@@ -5959,13 +5959,13 @@ export type PluginConfigureInput = {
 
 export type PluginConfigureOutput = void
 
-export type ServerExtensionApprovalListInput = {
+export type ExtensionApprovalListInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
 }
 
-export type ServerExtensionApprovalListOutput = { location: LocationPublicRef; data: Array<ExtensionApprovalView> }
+export type ExtensionApprovalListOutput = { location: LocationPublicRef; data: Array<ExtensionApprovalView> }
 
-export type ServerExtensionApprovalDecideInput = {
+export type ExtensionApprovalDecideInput = {
   readonly approvalID: { readonly approvalID: string }["approvalID"]
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
   readonly decision: {
@@ -5985,20 +5985,20 @@ export type ServerExtensionApprovalDecideInput = {
   }["proof"]
 }
 
-export type ServerExtensionApprovalDecideOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
+export type ExtensionApprovalDecideOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
 
-export type ServerExtensionApprovalCancelInput = {
+export type ExtensionApprovalCancelInput = {
   readonly approvalID: { readonly approvalID: string }["approvalID"]
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
 }
 
-export type ServerExtensionApprovalCancelOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
+export type ExtensionApprovalCancelOutput = { location: LocationPublicRef; data: ExtensionApprovalView }
 
-export type ServerExtensionAuditInput = {
+export type ExtensionAuditInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
 }
 
-export type ServerExtensionAuditOutput = { location: LocationPublicRef; data: Array<ExtensionApprovalAuditEvent> }
+export type ExtensionAuditOutput = { location: LocationPublicRef; data: Array<ExtensionApprovalAuditEvent> }
 
 export type SessionListInput = {
   readonly limit?: {
@@ -10703,9 +10703,9 @@ export type CliModelsOutput = {
   }
 }["data"]
 
-export type ServerCatalogReadOutput = CatalogView
+export type CatalogReadOutput = CatalogView
 
-export type ServerCatalogRefreshOutput = CatalogView
+export type CatalogRefreshOutput = CatalogView
 
 export type ProjectListInput = { readonly archived?: { readonly archived?: boolean | undefined }["archived"] }
 
@@ -12269,11 +12269,11 @@ export type MigrationV1StatusOutput =
   | { status: "running"; progress: { label: string; numerator?: number | undefined; denominator?: number | undefined } }
   | { status: "error"; error: string }
 
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput = {
+export type NamespaceMigrationExperimentalMigrationNamespaceStatusInput = {
   readonly directory?: { readonly directory?: string | undefined }["directory"]
 }
 
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput = {
+export type NamespaceMigrationExperimentalMigrationNamespaceStatusOutput = {
   phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
   required: boolean
   legacy: { config: boolean; data: boolean }
@@ -12290,12 +12290,12 @@ export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput =
   integrity?: { path: string; status: "ok" | "failed" | "unavailable"; detail?: string | undefined } | undefined
 }
 
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput = {
+export type NamespaceMigrationExperimentalMigrationNamespaceApplyInput = {
   readonly directory?: { readonly directory?: string | undefined }["directory"]
   readonly confirm: { readonly confirm: true }["confirm"]
 }
 
-export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput = {
+export type NamespaceMigrationExperimentalMigrationNamespaceApplyOutput = {
   migration: {
     phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
     required: boolean

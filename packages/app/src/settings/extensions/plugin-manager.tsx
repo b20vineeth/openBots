@@ -152,8 +152,8 @@ export const PluginManager: Component<{ installOpen: boolean; onInstallOpenChang
     const recorded = await decideExtensionApproval({
       platform,
       approval: { id: view.id, fingerprint: view.fingerprint, request: view.request },
-      decide: (approval) => sdk.api["server.extension"].approval.decide(approval),
-      cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: view.id }),
+      decide: (approval) => sdk.api.extension.approval.decide(approval),
+      cancel: () => sdk.api.extension.approval.cancel({ approvalID: view.id }),
     })
 
     return recorded ? view.id : undefined
@@ -742,8 +742,8 @@ const PluginInstallDialog: Component<{
           fingerprint: requested.data.fingerprint,
           request: requested.data.request,
         },
-        decide: (approval) => sdk.api["server.extension"].approval.decide(approval),
-        cancel: () => sdk.api["server.extension"].approval.cancel({ approvalID: requested.data.id }),
+        decide: (approval) => sdk.api.extension.approval.decide(approval),
+        cancel: () => sdk.api.extension.approval.cancel({ approvalID: requested.data.id }),
       })
 
       if (!recorded) return
