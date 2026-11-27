@@ -82,7 +82,7 @@ describe.skipIf(!confined)("windows sandbox driver", () => {
 describe.skipIf(!available || confined)("windows sandbox driver blocked by Windows security", () => {
   test("names the refusal and keeps every required isolation denied", () => {
     if (verification === undefined || verification.enforced) return
-    expect(verification.reason).toBe("launcher_blocked")
+    expect(verification.reason.startsWith("launcher_blocked")).toBe(true)
     expect(FilesystemIsolation.probe().enforced).toBe(false)
 
     const decision = ProcessBudget.validate({ category: "shell", isolation: "required" })
@@ -97,12 +97,13 @@ describe("windows sandbox launcher discovery and failure classification", () => 
     expect(WindowsSandboxDriver.launcherCandidates()[0]).toBe(join(dirname(process.execPath), "openbots-sandbox.exe"))
   })
 
-  test("names a code-integrity refusal instead of leaking a raw libuv error", () => {
-    for (const code of ["EACCES", "EPERM", "EUNKNOWN"]) {
+  test("names a refusal with its code instead of leaking a raw libuv error", () => {
+    // The code is part of the reason: a permission failure and an unexplained refusal need different
+    // advice, and the caller cannot tell them apart from one collapsed string.
+    for (const code of ["EACCES", "EPERM", "EUNKNOWN"])
       expect(WindowsSandboxDriver.spawnFailureReason(Object.assign(new Error("spawn failed"), { code }))).toBe(
-        "launcher_blocked",
+        `launcher_blocked:${code}`,
       )
-    }
 
     expect(
       WindowsSandboxDriver.spawnFailureReason(Object.assign(new Error("spawn failed"), { code: "ENOENT" })),

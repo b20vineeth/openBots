@@ -115,9 +115,27 @@ describe("sandbox gateway shell admission", () => {
     })
     expect(admission.effect).toBe("deny")
     if (admission.effect !== "deny") return
-    expect(admission.message).toContain("Smart App Control")
+    // An unexplained refusal is reported as one: the gate must not claim an application-control policy it
+    // cannot evidence, and it must still offer the durable fix.
+    expect(admission.message).toContain("before concluding")
+    expect(admission.message).toContain("CodeIntegrity/Operational")
     expect(admission.message).toContain("signed release build")
     expect(admission.message).not.toContain("policy owns shell execution")
+  })
+
+  test("separates a permission refusal from an unexplained one", () => {
+    const admission = SandboxGateway.shell({
+      policy: { ...Sandbox.PolicyDefault, revision: Sandbox.PolicyDefaultRevision },
+      granted: [],
+      status: { platform: "win32", driver: "none", enforced: false, reason: "launcher_blocked:EACCES" },
+      projectDirectory: project,
+      workingDirectory: project,
+      agentControlled: true,
+    })
+    expect(admission.effect).toBe("deny")
+    if (admission.effect !== "deny") return
+    expect(admission.message).toContain("may not execute")
+    expect(admission.message).not.toContain("CodeIntegrity")
   })
 
   test("keeps a read-only project read-only", () => {
