@@ -272,22 +272,15 @@ const make = Effect.gen(function* () {
   }
 
   const release = Effect.fnUntraced(function* (method?: Method) {
+    const distribution = method === "brew" ? "homebrew" : "npm"
     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
     const core = method === "brew" && installedFormula === "openbots"
-    if (!core) {
-      // In OpenBots standalone mode, openbots update endpoints are disabled.
-      return yield* Effect.fail(
-        new UpgradeError({
-          title: "Update service disabled",
-          detail: "openbots update service is disconnected in OpenBots standalone mode.",
-          retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
-        }),
-      )
-    }
     const response = yield* Effect.tryPromise({
       try: (signal) =>
         fetch(
-          "https://formulae.brew.sh/api/formula/openbots.json",
+          core
+            ? "https://formulae.brew.sh/api/formula/openbots.json"
+            : `https://openbots.ai/update/api/${encodeURIComponent(openbots_CHANNEL)}/${encodeURIComponent(openbots_ARTIFACT)}/${distribution}?current=${encodeURIComponent(openbots_VERSION)}`,
           {
             signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
           },
