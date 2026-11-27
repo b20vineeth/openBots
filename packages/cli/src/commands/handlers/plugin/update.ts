@@ -94,7 +94,7 @@ async function waitForAnswer(
   name: string,
 ) {
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const listed = await result.client["server.extension"].approval.list({ location: result.location })
+    const listed = await result.client.extension.approval.list({ location: result.location })
     const record = listed.data.find((view: { readonly id: string; readonly status: string }) => view.id === approvalID)
 
     if (!record) throw new Error(`Approval ${approvalID} no longer exists, so "${name}" was not updated.`)

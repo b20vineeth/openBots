@@ -121,3 +121,11 @@ open (`doc/fix/WP-R11/MP-WP05-REPORT.md`).
 Verified: Windows streaming sandbox (AppContainer + job object), verified-launcher readiness contract,
 owned launcher build lock, blocked/unblocked gate status contract, external plugins fail-closed, PowerShell
 5.1 and 7 shell execution (77/0 each), recorded provider suites (1371/0). Not tested: macOS streaming.
+**MP-WP05A closure note (2026-11-27).** Rows 17-20 stay unpromoted. The client contract that the
+desktop uses to answer extension approvals is now consistent: the generated group is `extension` (not
+`server.extension`), and `namespaceMigration`/`catalog` likewise lost their internal `server.` prefix. The
+approval boundary is unchanged — location middleware, `acting()` on reads, `acting()` plus `approving()`
+on decisions — so a device or automation credential still cannot answer an approval. Row 49 keeps PARTIAL:
+Windows confinement, streaming and the blocked-path gate are verified; macOS is **NOT TESTED**. Row 18's
+SDK surface is now reproducible: `bun run generate` is deterministic and the client suite is 245 pass, 4
+skip, 0 fail.
