@@ -837,3 +837,28 @@ Branch `fix/OB-mp-wp05a-verification`. Details: `MP-WP05-REPORT.md` §15.3 and �
   *"hello from opencode"* although the product answers *"Hello from openbots."*
   (`packages/ai/test/provider/*.recorded.test.ts`). `packages/ai` has no diff against `main`; the
   recordings predate the rename and belong to the provider owners.
+
+## MP-WP05A (2026-11-27) — launcher readiness, classification and gate convergence
+
+Branch `fix/OB-mp-wp05a-verification`. Details: `MP-WP05-REPORT.md` §16.
+
+- **One preparation workflow replaced the ad-hoc probe.** `launcher-prepare.ts` reuses a verified artifact,
+  rebuilds a stale/invalid one under a lock (`launcher-lock.ts`, 5-minute stale takeover) and reports the
+  driver's own reason otherwise. `security-suite.ts` and `verify-local.ts` both call
+  `script/prepare-sandbox-launcher.ts`. Readiness is the driver's verification (identity, manifest, source
+  digest, binary hash, protocol 2, allow/deny self-test, relay self-test); the "a timed-out probe counts as
+  started" heuristic was removed.
+- **Failure classes are no longer collapsed.** `spawnFailureReason` keeps the code
+  (`launcher_blocked:EACCES|EPERM|EUNKNOWN`). `EACCES`/`EPERM` are reported as a permission failure;
+  `EUNKNOWN` is reported as an unexplained refusal and asks for the CodeIntegrity log instead of asserting
+  Smart App Control. `isolationMessage` and its gateway test were corrected accordingly.
+- **The blocked path is proved end to end** against the real runner: exit 2, `BLOCKED`, one blocked
+  `sandbox` suite, zero cases, no junit written, reason preserved, empty failure list.
+- **Ripgrep provisioning repaired** in the doctor: it now looks in `%LOCALAPPDATA%\Microsoft\WinGet\Links`
+  (the documented winget install location) before reporting the tool absent.
+- **Recorded provider branding:** the shared transcript expectation now matches the three spellings the
+  cassettes contain. One OpenAI cassette remains internally inconsistent (deltas say `OpenCode`, final text
+  says `openbots`); re-recording needs the provider owners and no paid call was made.
+- **PowerShell 7 remains a real defect, unfixed:** 16 approval-reuse cases and 4 timeouts under `pwsh`
+  7.7.0. `pwsh` is left absent so the verified baseline stays reproducible; the shell-tool owner must make
+  the pwsh path behave like 5.1 before the PowerShell matrix can be called green.

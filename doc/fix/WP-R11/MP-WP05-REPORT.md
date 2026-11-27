@@ -481,3 +481,78 @@ App Control intermittently blocks the freshly compiled unsigned launcher and (b)
 expectations predate this work. Neither is fixed by changing product code, and neither is worked around.
 
 macOS remains **NOT TESTED**; no macOS host exists in this environment.
+
+## 16. Final hardening pass (2026-11-27)
+
+Branch `fix/OB-mp-wp05a-verification` (based on `origin/main` `3d3f8f6b`, which already contains the
+merged streaming driver `2ea92174` and the MP-WP04D work). This pass replaced the ad-hoc launcher probe
+with one preparation workflow, separated the failure classes, proved the blocked path end to end, and
+corrected two environment/recorded-test defects.
+
+### 16.1 One launcher preparation workflow
+
+`packages/core/src/sandbox/launcher-prepare.ts` + `launcher-lock.ts` + `script/prepare-sandbox-launcher.ts`
+are now the only way a gate prepares the launcher. Both callers use it:
+`packages/script/src/security-suite.ts` (`sandboxPreflight`) and `script/verify-local.ts` (security step).
+The steps are: ask the driver; reuse a verified artifact untouched; otherwise take the build lock, compile
+once, verify again, and report the driver's own reason if it still fails. A verified artifact is never
+rebuilt — a rebuild writes a new binary every time (the PE header is not deterministic), which on this
+host is re-evaluated by application control for no gain.
+
+Readiness is the driver's verification, not process creation: launcher identity, manifest, recorded
+source digest, binary hash, protocol version 2, the one-shot allow/deny self-test and the relay
+self-test. The previous "a probe that times out counts as started" heuristic is gone.
+
+### 16.2 Failure classification
+
+`spawnFailureReason` now keeps the operating-system code (`launcher_blocked:EACCES|EPERM|EUNKNOWN`), so
+`classifyLauncherFailure` can distinguish a permission failure (`EACCES`/`EPERM`) from an unexplained
+`CreateProcess` refusal (`EUNKNOWN`). Only the former is reported as a permission problem, and the latter
+explicitly asks for the `Microsoft-Windows-CodeIntegrity/Operational` record instead of asserting an
+application-control policy. Categories: missing, manifest, integrity, stale, protocol, permission,
+execution_refused, timeout, readiness, unsupported, unknown. `isolationMessage` was corrected for the same
+reason: it no longer claims Smart App Control from a bare reason code.
+
+### 16.3 Blocked path proved end to end
+
+`packages/script/test/sandbox-gate-blocked.test.ts` runs the real `script/security-suite.ts` in a temporary
+workspace whose preparation step reports a blocked outcome, and asserts: exit code **2**, report
+`BLOCKED`, one `sandbox` suite with status `blocked`, zero targets, zero cases, **no junit file** (so no
+shell case executed), the reason in the suite notes, and an empty failure list. Three cases: an integrity
+failure, a build failure, and a preparation step that dies without a message. `verify:local` already maps a
+security-suite exit 2 to `blocked` (and now words the prerequisite case separately), so a blocked
+prerequisite is rendered as blocked, never as a pass.
+
+### 16.4 Converged launcher build invocations
+
+| Caller | Before | Now |
+| --- | --- | --- |
+| `script/security-suite.ts` | built unconditionally, then started the binary | calls the preparation script; blocked → suite blocked |
+| `script/verify-local.ts` | built unconditionally | calls the same preparation script |
+| `packages/core/test/*` | relies on an out-of-band build | unchanged; the gate prepares the artifact first |
+
+### 16.5 Environment and recorded-test defects
+
+- **Managed ripgrep.** The doctor probes `rg --version` on `PATH` and its remediation names `winget`, but
+  `winget` publishes shims under `%LOCALAPPDATA%\Microsoft\WinGet\Links`, which a shell started before the
+  install never has on `PATH`. The check now falls back to that documented location before reporting the
+  tool absent; ripgrep 16.0.0 is installed there and the gate passes the check.
+- **Recorded provider branding.** `transcription-recording.ts` pinned `/^hello,? from open ?code/i`, which
+  contradicted its own `TEXT = "Hello from openbots."` and the newer cassettes. The expectation now covers
+  both spellings the cassettes actually contain (`openbots`, `Open Code`, `OpenCode`), documented as a
+  fixture-vintage difference; runtime branding is untouched.
+- **One OpenAI cassette is internally inconsistent:** its deltas spell `Hello from OpenCode.` while its
+  final text spells `Hello from openbots.`, so `deltas.join("") === finish.text` fails. That is recorded
+  data, not runtime behaviour; repairing it needs the provider owners to re-record (no paid call was made),
+  and it is recorded in the defect tracker.
+
+### 16.6 PowerShell 7 — reproduced, not fixed
+
+Installing PowerShell 7.7.0 flips 20 shell cases: 16 *ordinary syntax reuses approvals* (legacy and
+native) return a non-`Success` result, three *always allow* cases exceed their 15 s budget and one CodeMode
+case exceeds 3 s. `tool-shell.test.ts` resolves its interpreter with
+`Bun.which("pwsh") ?? Bun.which("powershell")`, so the suite switches from Windows PowerShell 5.1 to
+PowerShell 7 as soon as `pwsh` exists. This pass did **not** correct the underlying pwsh behaviour: the
+defect is recorded with its reproduction, and `pwsh` is left absent so the baseline environment this
+package was verified in stays reproducible. It is a real defect, not a test artefact, and it blocks
+declaring the PowerShell matrix green.
