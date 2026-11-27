@@ -215,7 +215,7 @@ export function createIsolatedBackend(
      */
     async dispose(app?: ElectronApplication) {
       try {
-        await backend.close(app)
+        return await backend.close(app)
       } finally {
         await removeProfile(root)
       }
