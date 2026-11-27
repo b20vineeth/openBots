@@ -14,12 +14,11 @@ export const audio = fixture("hello.mp3")
 export const dialog = fixture("dialog.mp3")
 
 /**
- * Providers disagree on "openbots" versus "Open Code" and on the final punctuation, because the speech
- * recordings in `fixtures/recordings` were captured before and after the product rename. The expectation
- * covers both spellings so each cassette stays deterministic; neither spelling reaches runtime behaviour,
- * which always answers with the current product name.
+ * Every transcription cassette records the same synthesized phrase, so the expectation names the product
+ * once. A fixture whose recorded text spells an older name is the fixture's defect and must be corrected
+ * rather than tolerated here: a loose expectation would let any branding drift through unnoticed.
  */
-export const TRANSCRIPT = /^hello,? from open\s?(bots|code)[.!]?$/i
+export const TRANSCRIPT = /^hello,? from openbots[.!]?$/i
 
 /**
  * Request bodies are snapshotted as text, so the audio would be stored as mangled UTF-8. Replace it with a marker and
