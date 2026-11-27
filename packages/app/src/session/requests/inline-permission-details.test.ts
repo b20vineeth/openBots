@@ -114,7 +114,8 @@ describe("permissionStatus", () => {
 
   test("separates approval from the execution that follows it", () => {
     expect(permissionStatus(entry({ pending: false, decision: "allow" }), { status: "running" })).toBe("executing")
-    expect(permissionStatus(entry({ pending: false, decision: "allow" }), { status: "completed" })).toBe("completed")
+    // The card keeps reporting the decision the person made; only a failed run overrides it.
+    expect(permissionStatus(entry({ pending: false, decision: "allow" }), { status: "completed" })).toBe("approved")
     expect(permissionStatus(entry({ pending: false, decision: "allow" }), { status: "error" })).toBe("failed")
     expect(permissionStatus(entry({ pending: false, decision: "allow" }), { error: "exit 1" })).toBe("failed")
   })
