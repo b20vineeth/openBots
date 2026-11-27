@@ -671,3 +671,43 @@ crashes, a missing report, and a preparation step that exits with any other stat
 blocked wording is still a failure, because only exit 2 is a verdict. `verify:local` maps 2 to blocked and
 1/3 to failed. Regression tests cover blocked, build failure, silent crash, blocked-wording crash, and an
 unknown suite name, all against the real runner.
+
+### 17.6 Idle gate results and status
+
+Run sequentially on an idle host, PowerShell 7.7.0 installed, nothing else compiling:
+
+| Command | Result |
+| --- | --- |
+| `bun run check` | 34/34 tasks, 0 cached, 45.7 s |
+| `bun run lint:changed origin/main` | 0 problems (18 changed files outside the anti-slop scope) |
+| `bun run test:security` | **PASS — 503 cases, 437 pass, 0 fail, 66 skip** (175.1 s) |
+| `bun run verify:local` | 10 passed, 1 failed, 6 skipped (Linux-only), 12 not run (other groups) |
+| `packages/core/test/tool-shell.test.ts` (pwsh 7.7.0) | 77 pass, 63 skip, 0 fail (129.5 s) |
+| `packages/core/test/tool-shell.test.ts` (PowerShell 5.1) | 77 pass, 63 skip, 0 fail (137.6 s) |
+| `packages/core/test/launcher-prepare.test.ts` | 16 pass, 0 fail |
+| `packages/script` security runner + blocked path | 42 pass, 1 skip, 0 fail |
+| `packages/ai` `test/provider` | 1371 pass, 29 skip, 0 fail |
+
+The one failing `verify:local` step is `unit-tests`, and it fails in `@openbots/client`, which this branch
+does not touch: `git diff origin/main -- packages/client packages/desktop` is empty, so its sources are
+byte-identical to `main`, and it fails deterministically in isolation (243 pass, 4 skip, 2 fail):
+
+1. `exposes every standard HTTP API group` — the test's hardcoded list omits `server.extension`, which the
+   client exposes.
+2. `session methods retain decoded Effect inputs and outputs` — the generated hook's schema decode fails
+   with `Missing key at ["total"]`, i.e. client codegen drift.
+
+Baseline comparison was not run in a second checkout: the brief forbids unnecessary worktrees and a
+separate tree would need its own install (the root `node_modules/@openbots` links point at this checkout,
+so a worktree would test these sources anyway). The evidence is instead (a) byte-identical sources for the
+failing package, (b) a deterministic failure whose mismatch names `server.extension`/`total`, neither of
+which this branch can reach, and (c) the same two cases failing in the parallel turbo run and standalone.
+Recorded provider and shell regressions, by contrast, were reproduced and are now fixed.
+
+**Status: MP-WP05A sandbox work VERIFIED; package status PARTIAL.** Every acceptance criterion that
+concerns this work is met — PowerShell 7 and 5.1 both green, recorded providers green, CodeMode stable,
+launcher preparation concurrency-safe, security gate PASS, confinement verified, no security regression —
+but "full verify:local passes" cannot be claimed while two pre-existing `@openbots/client` defects (a stale
+API-group expectation and client codegen drift) fail in a package this work package does not own. Fixing
+them is a separate, small change to the client generator and its test; nothing in this branch makes them
+better or worse.
