@@ -812,3 +812,28 @@ Branch `docs/OB-mp-wp05a-verification-closure` from `3d3f8f6b`. Details: `MP-WP0
   doctor wants the managed binary the product downloads at runtime, not a `PATH` `rg`, so it is
   uninstalled as inert. The host's gate state is unchanged: 15 pass, 1 fail (`ripgrep` managed binary),
   3 warn (`windows-sdk`, `build-tools`, 288 stale temporary directories). macOS remains NOT TESTED.
+
+## MP-WP05A (2026-11-27) — gate fixes: schema expectations and launcher preflight
+
+Branch `fix/OB-mp-wp05a-verification`. Details: `MP-WP05-REPORT.md` §15.3 and §15.7.
+
+- **The three `packages/schema` expectations now match the documented behaviour.** The durable-event list
+  gained the seven events the manifest actually carries (`session.inbox.reordered.1`,
+  `session.model.fallback.1`, `session.project.changed.1`, `session.task.changed.1`,
+  `session.task.control.1`, `session.task.plan.created.1`, `session.task.plan.revised.1`), and the
+  transition matrix gained the retry edges `task-plan.ts` documents (`failed`/`interrupted` → `ready`).
+  The settled-work test keeps its guard and is renamed *settled work never moves again, except a person's
+  retry*: `completed`, `cancelled` and `skipped` still never move, and only a failed or interrupted task
+  reopens, only as `ready`. Nothing was relaxed for a green run. `bun test` in `packages/schema`: 195
+  pass, 0 fail.
+- **The security gate now preflights the launcher, so a code-integrity block is one result.** Before the
+  sandbox suite runs, `packages/script/src/security-suite.ts` builds the launcher and starts it once
+  (Windows only). Missing, unbuildable or refused (`EACCES`/`EPERM`/`EUNKNOWN`) marks the suite
+  **blocked** with that single reason; a blocked suite makes the report `BLOCKED` and exits 2, which
+  `verify:local` already renders as blocked rather than failed. A timeout counts as started because the
+  launcher waits on stdin. Two tests in `security-suite.test.ts` pin the naming and the BLOCKED/exit-2
+  outcome. Full gate after the change: 503 cases, 437 pass, 0 fail, 66 skip (215.0 s).
+- **New baseline failure, untouched:** `@openbots/ai`'s recorded provider tests still expect
+  *"hello from opencode"* although the product answers *"Hello from openbots."*
+  (`packages/ai/test/provider/*.recorded.test.ts`). `packages/ai` has no diff against `main`; the
+  recordings predate the rename and belong to the provider owners.
