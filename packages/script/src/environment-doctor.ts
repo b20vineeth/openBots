@@ -355,7 +355,18 @@ export async function runDoctor(input: {
     })
   }
 
-  const ripgrep = probes.command("rg", ["--version"])
+  // `winget` publishes its shims under LOCALAPPDATA\\Microsoft\\WinGet\\Links, which a shell started
+  // before the install never has on PATH. The remediation below names winget, so the check has to look
+  // where winget actually puts the tool before reporting it absent.
+  const ripgrepOnPath = probes.command("rg", ["--version"])
+  const wingetRipgrep =
+    process.env.LOCALAPPDATA === undefined
+      ? undefined
+      : path.join(process.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links", "rg.exe")
+  const ripgrep =
+    ripgrepOnPath.code === 0 || platform !== "win32" || wingetRipgrep === undefined || !probes.exists(wingetRipgrep)
+      ? ripgrepOnPath
+      : probes.command(wingetRipgrep, ["--version"])
   const packagedRipgrep = probes.exists(path.join(input.root, "packages", "core", "src", "ripgrep", "rg.exe"))
   checks.push({
     id: "ripgrep",
