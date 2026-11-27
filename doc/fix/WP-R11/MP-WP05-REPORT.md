@@ -711,3 +711,163 @@ but "full verify:local passes" cannot be claimed while two pre-existing `@openbo
 API-group expectation and client codegen drift) fail in a package this work package does not own. Fixing
 them is a separate, small change to the client generator and its test; nothing in this branch makes them
 better or worse.
+
+## 18. MP-WP05A closure — client SDK contract repair (2026-11-27)
+
+Branch `fix/OB-mp-wp05a-verification`, based on `origin/main@ede83d57` (PR #206 merged the earlier
+sandbox work). This pass owns only the two remaining `@openbots/client` failures and the closure
+evidence. No sandbox behaviour, policy, driver or confinement path was changed, and MP-WP05B was not
+started.
+
+### 18.1 API group defect — root cause and contract correction
+
+`packages/httpapi-codegen/src/index.ts` names a client group with
+
+```ts
+const groupName = options?.groupNames?.[group.identifier] ?? group.identifier
+```
+
+so a group missing from `groupNames` publishes its internal identifier verbatim. Every `server.*` group
+added so far carried an entry (`server.knowledge` was added with the scheduler in `a6132ac1`), but three
+did not: `server.extension` (`6a644f24`), `server.catalog` (`c70abc7f`) and `server.namespace-migration`
+(`5cafe22f`). The client therefore exposed `server.extension`, `server.catalog` and
+`server.namespace-migration` beside the short names used by every other group.
+
+This was incomplete client generation, not a stale test list and not a missing API registration: the
+routes were registered in `makeApiFromGroup` and served by their handlers. The correction is in the
+authoritative naming surface, `packages/protocol/src/client.ts`:
+`server.extension → extension`, `server.catalog → catalog`, `server.namespace-migration → namespaceMigration`.
+The client was regenerated; the app migration UI, the extension approval dialogs and `openbots plugin
+update` were updated to the corrected keys, and the generated type prefix follows (`Extension*`,
+`Catalog*`, `NamespaceMigration*`).
+
+Authorization is untouched. `ExtensionGroup` still carries the same location middleware as `agent`,
+`plugin` and `model`; `extension.approval.list` and `extension.audit` call `acting()`;
+`extension.approval.decide`/`cancel` additionally call `approving()`, so a device or automation
+credential can request but never answer an approval; `ApprovalAuthority` disabled mode and the
+signature-over-`{approvalID, fingerprint}` proof path are unchanged. Renaming a client key changes no
+route, middleware or handler check.
+
+`packages/client/test/promise.test.ts` no longer hardcodes the group list. It derives the expected keys
+from `Object.keys(ClientApi.groups)` mapped through `groupNames` and asserts that no key still contains a
+dot, so a future group cannot pass unnoticed and cannot leak its internal identifier.
+
+### 18.2 `Missing key at ["total"]` — root cause
+
+`total` is genuinely required. `packages/protocol/src/groups/session.ts` declares
+`total: NonNegativeInt` on the `session.list` success (`SessionsResponse`), `Session.Service.list` returns
+`{ data, total, cursor }`, the handler passes it through with the visibility note, and the generated
+`SessionsResponse` type carries `total: number`. Contract, service, server and generated client agree.
+
+The failures were stale fixtures: the mocked `session.list` responses in `test/effect.test.ts`,
+`test/promise.test.ts` and the child pages in `test/solid-data.test.ts` predated the pagination total and
+omitted it, so the Effect client's schema decode rejected them. The fixtures now return the required
+`total`. No property was made optional and no schema was loosened.
+
+### 18.3 Generation
+
+`bun run generate` (from `packages/client`) exits 0 and rewrites four files: `src/promise/generated/
+{client,types}.ts`, `src/effect/generated/client.ts` and `src/effect/api/api.ts`. A second consecutive
+run produces a byte-identical tree, so the regeneration is deterministic; `bun run check:generated`
+passes on the committed state.
+
+### 18.4 Client suite
+
+`packages/client` — 249 tests across 24 files: **245 pass, 4 skip, 0 fail** (32.1 s). The 4 skips are the
+SIGKILL-survival service cases that are skipped on every platform. `bun check` is clean in
+`packages/client`, `packages/protocol`, `packages/app` and `packages/cli`, and the root `bun run check`
+passes 34/34 tasks (68.7 s, 0 cached).
+
+### 18.5 Baseline
+
+The branch tree was identical to `origin/main` before this work (same tree object
+`1786430ff6fb38dc54b55f83c2f28a4831db9528`), so the pre-change run of `packages/client` in this checkout
+*is* the `main` baseline: it produced exactly the two failures above. This avoids a second worktree and
+the shared-`node_modules` ambiguity a worktree would introduce.
+
+The same stash-and-rerun method was used for every later failure: with all of this branch's source
+changes stashed, `@openbots/app` `test:browser` still fails the same 8 cases and
+`packages/core/test/plugin` still reports the same 413 pass / 52 fail. Neither package's failures are
+introduced here.
+
+### 18.6 CodeMode stability
+
+The previously unstable case is `returns both parallel CodeMode shell results`
+(`packages/core/test/tool-shell.test.ts`, a 3 s bound around two CodeMode `tools.shell` calls):
+
+| Mode | Result | Durations |
+| --- | --- | --- |
+| Idle, isolated | 2/3 pass on the cold pass, then pass | 3.70 s (timeout), 2.87 s, 2.36 s |
+| Repeated (5x back to back) | 5/5 pass | 3.06, 3.06, 3.44, 2.86, 3.84 s |
+| 2 test processes at once | 0/2 | ~5.0 s each, inner 3 s timeout |
+| 3 test processes at once | 0/3 | 1.5 s (shell error), 4.0 s, 4.1 s |
+
+The duration is process startup, not serialization: two `pwsh -Command` spawns measured directly take
+612–722 ms alone and 655–826 ms together, so the calls do run concurrently. The failures appear only when
+several `bun test` processes compile the same large module graph at once, and a loaded run inflates every
+shell case (the same suite takes 116–177 s idle and 280–292 s loaded). No timeout was raised and the
+cancellation, authorization and cleanup assertions are unchanged.
+
+### 18.7 Targeted sandbox security review
+
+| Concern | Evidence |
+| --- | --- |
+| App Execution Alias detection stays separate from authorization | `packages/core/src/shell/select.ts` `stat()` falls back to `lstat` and states nothing is authorized there; admission still decides. Exercised by the PowerShell 7.7.0 suite through the real winget alias (77/0) |
+| An inaccessible executable cannot bypass admission | `sandbox-gateway.test.ts`: no verified driver refuses (`isolation_unsupported`), missing/blocked launcher refuses, permission refusal is reported as one |
+| Launcher lock ownership | `launcher-prepare.test.ts` 16/16: live owner never displaced, dead owner recovered immediately, ownerless lock waits the compile budget, a stolen lock is not removed, release is owner-checked |
+| Blocked prerequisites cannot become passes | `packages/script/test/sandbox-gate-blocked.test.ts` 3/3 against the real runner: exit 2, `BLOCKED`, one blocked suite, zero cases, no junit |
+| External plugin execution stays fail-closed | `plugin/activation-authorization.test.ts` 6/6: no record → refused before import (module-scope marker never written), configured package refused |
+| Streaming capability alone cannot authorize an external plugin | same file: `streaming: true` alone yields the "isolated plugin worker" refusal, never an import |
+
+No new test was required; no existing security check was modified.
+
+### 18.8 Final verification (idle host, sequential)
+
+| Command | Result |
+| --- | --- |
+| `bun run check` | **34/34**, 0 cached, 68.7 s |
+| `bun run lint:changed origin/main` | **0 problems** |
+| `bun run test:security` | **PASS — 503 cases, 437 pass, 0 fail, 66 skip** (193.0 s) |
+| `bun run verify:local` | 10 passed, 1 failed, 6 skipped (Linux-only), 12 not run — see §18.9 |
+| `packages/client` `bun test` | 245 pass, 4 skip, 0 fail |
+| `tool-shell.test.ts` on PowerShell 7.7.0 | 77 pass, 63 skip, 0 fail |
+| `tool-shell.test.ts` on Windows PowerShell 5.1 (pwsh removed from `PATH`) | 77 pass, 63 skip, 0 fail (164.7 s) |
+| `packages/ai` `test/provider` | 1371 pass, 29 skip, 0 fail |
+| `packages/schema` `bun test` | 195 pass, 0 fail |
+| `launcher-prepare` / `sandbox-stream` / `sandbox-channel` | 16 / 9 / 10 pass, 0 fail |
+| `plugin/activation-authorization` + `plugin/supervisor*` | 6 + 12 pass, 0 fail |
+| `codemode.test.ts` + `codemode/catalog.test.ts` | 2 + 18 pass, 0 fail |
+| `packages/script` blocked path + security runner | 42 pass, 1 skip, 0 fail |
+| `packages/desktop` `bun run test` | 376 pass, 2 fail, 3 errors — §18.9 |
+
+### 18.9 Remaining failures, all pre-existing
+
+`verify:local`'s only failing step is `unit-tests`, and it fails in two packages this work does not
+touch; both reproduce with this branch's changes stashed.
+
+1. `@openbots/app` `test:browser`, 8 cases: `playwright-config.test.ts` expects the retired
+   `VITE_openbots_*` spellings while the config emits `VITE_OPENBOTS_*` (4); `timeline-projection.test.ts`
+   expects 5 renderable crossings where the projection produces 4 (2); `mcp-manager.test.tsx` renders no
+   `settings.mcp.title`; `LocalProvider selection integration` fails. Pre-existing drift, and previously
+   unexecuted because `turbo --affected` never selected `@openbots/app` for this branch's earlier changes.
+2. `@openbots/desktop`, 2 failures and 3 unhandled errors: `SyntaxError: Missing 'default' export in
+   module 'electron/index.js'` from `src/main/extension/storage.test.ts`, `src/main/storage/store.test.ts`
+   and `startup-splash.test.ts`. The Electron module is not provisioned on this host; it is an
+   environment blocker, not a code defect.
+
+Everything else in `@openbots/desktop`, including the E2E backend ownership suite, passes. This pass
+fixed one pre-existing defect it uncovered there: `createIsolatedBackend().dispose()` never returned the
+`StopResult` its caller asserts, so `disposes the throwaway profile and frees its port` always failed.
+
+### 18.10 Platform status and WP05B readiness
+
+Windows: confinement verified (AppContainer launcher, job-object tree termination, streaming worker,
+blocked-path gate). macOS: **NOT TESTED** — no host; no weaker fallback was added and external plugin
+execution remains fail-closed on every driver that reports `streaming: false`.
+
+**MP-WP05A: client contract repair VERIFIED; sandbox package VERIFIED; aggregate gate PARTIAL.** Both
+client failures are resolved at their source, generation is deterministic, and every WP05A gate is green.
+The remaining red is the pre-existing `@openbots/app` / Electron-environment drift above; it must be
+cleared by the owners of those suites before the aggregate `verify:local` can be called green.
+MP-WP05B (isolated plugin worker and host) is ready to start once that gate is clear; nothing in this
+pass adds sandbox debt for it.
