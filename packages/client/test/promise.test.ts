@@ -1,43 +1,17 @@
 import { expect, test } from "bun:test"
+import { ClientApi, groupNames } from "@openbots/protocol/client"
 import { isSessionNotFoundError, isUnauthorizedError, OpenCode } from "../src/promise/index"
 
 test("exposes every standard HTTP API group", () => {
   const client = OpenCode.make({ baseUrl: "http://localhost:3000" })
 
-  expect(Object.keys(client)).toEqual([
-    "server",
-    "location",
-    "agent",
-    "plugin",
-    "session",
-    "message",
-    "model",
-    "generate",
-    "voice",
-    "provider",
-    "integration",
-    "mcp",
-    "credential",
-    "cli",
-    "project",
-    "form",
-    "permission",
-    "file",
-    "command",
-    "skill",
-    "rpc",
-    "event",
-    "pty",
-    "experimental",
-    "shell",
-    "reference",
-    "worktree",
-    "vcs",
-    "debug",
-    "migration",
-    "websearch",
-    "config",
-  ])
+  // The authoritative API decides which groups exist, so a new group cannot pass unnoticed and an
+  // unmapped one cannot publish its internal `server.*` identifier on the client surface.
+  const names: Readonly<Record<string, string>> = groupNames
+  const expected = Object.keys(ClientApi.groups).map((identifier) => names[identifier] ?? identifier)
+
+  expect(Object.keys(client)).toEqual(expected)
+  expect(expected.filter((name) => name.includes("."))).toEqual([])
   expect(Object.keys(client.debug)).toEqual(["heapDump", "location", "processTable"])
   expect(Object.keys(client.debug.location)).toEqual(["list", "evict"])
   expect(Object.keys(client.message)).toEqual(["list"])
@@ -55,7 +29,7 @@ test("exposes every standard HTTP API group", () => {
   expect(Object.keys(client.experimental)).toEqual(["persistentPty"])
   expect(client.experimental.persistentPty.read).toBeFunction()
   expect(Object.keys(client.shell)).toEqual(["list", "create", "get", "output", "remove"])
-  expect(Object.keys(client.project)).toEqual(["list", "projectV2", "update"])
+  expect(Object.keys(client.project)).toEqual(["list", "projectV2", "approval", "audit", "update"])
   expect(Object.keys(client.worktree)).toEqual(["list", "create", "remove", "refresh"])
 })
 
@@ -944,7 +918,7 @@ test("session methods use the public HTTP contract", async () => {
       if (init?.method === "POST" && url.endsWith("/api/session")) return Response.json(session)
       if (url.includes("/interrupt")) return Response.json({ interrupted: true })
       if (init?.method === "POST") return new Response(null, { status: 204 })
-      return Response.json({ data: [session.data], cursor: { next: "next" } })
+      return Response.json({ data: [session.data], total: 1, cursor: { next: "next" } })
     },
   })
 
