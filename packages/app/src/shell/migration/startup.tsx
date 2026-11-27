@@ -49,7 +49,7 @@ export function StartupMigrationGate() {
     servers.list.find((conn) => conn.type === "sidecar" || isLocalHost(conn.http.url)) ?? servers.list[0]
 
   const endpoint = (conn: ServerConnection.Any) =>
-    global.ensureServerCtx(conn).sdk.api["server.namespace-migration"].experimental.migration.namespace
+    global.ensureServerCtx(conn).sdk.api.namespaceMigration.experimental.migration.namespace
 
   function close() {
     dialog.close()

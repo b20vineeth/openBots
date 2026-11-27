@@ -27,7 +27,7 @@ export function MigrationSettingsRow() {
 
       return global
         .ensureServerCtx(server)
-        .sdk.api["server.namespace-migration"].experimental.migration.namespace.status()
+        .sdk.api.namespaceMigration.experimental.migration.namespace.status()
         .catch(() => undefined)
     },
   )

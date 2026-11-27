@@ -48,14 +48,14 @@ import type {
   PluginEnabledOutput,
   PluginConfigureInput,
   PluginConfigureOutput,
-  ServerExtensionApprovalListInput,
-  ServerExtensionApprovalListOutput,
-  ServerExtensionApprovalDecideInput,
-  ServerExtensionApprovalDecideOutput,
-  ServerExtensionApprovalCancelInput,
-  ServerExtensionApprovalCancelOutput,
-  ServerExtensionAuditInput,
-  ServerExtensionAuditOutput,
+  ExtensionApprovalListInput,
+  ExtensionApprovalListOutput,
+  ExtensionApprovalDecideInput,
+  ExtensionApprovalDecideOutput,
+  ExtensionApprovalCancelInput,
+  ExtensionApprovalCancelOutput,
+  ExtensionAuditInput,
+  ExtensionAuditOutput,
   SessionListInput,
   SessionListOutput,
   SessionStatsInput,
@@ -315,8 +315,8 @@ import type {
   CliLoginCancelOutput,
   CliModelsInput,
   CliModelsOutput,
-  ServerCatalogReadOutput,
-  ServerCatalogRefreshOutput,
+  CatalogReadOutput,
+  CatalogRefreshOutput,
   ProjectListInput,
   ProjectListOutput,
   ProjectProjectV2CreateInput,
@@ -465,10 +465,10 @@ import type {
   DebugLocationEvictOutput,
   DebugProcessTableOutput,
   MigrationV1StatusOutput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
-  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput,
+  NamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+  NamespaceMigrationExperimentalMigrationNamespaceStatusOutput,
+  NamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+  NamespaceMigrationExperimentalMigrationNamespaceApplyOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
   WebsearchQueryInput,
@@ -985,10 +985,10 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
     },
-    "server.extension": {
+    extension: {
       approval: {
-        list: (input?: ServerExtensionApprovalListInput, requestOptions?: RequestOptions) =>
-          request<ServerExtensionApprovalListOutput>(
+        list: (input?: ExtensionApprovalListInput, requestOptions?: RequestOptions) =>
+          request<ExtensionApprovalListOutput>(
             {
               method: "GET",
               path: `/api/extension/approval`,
@@ -999,8 +999,8 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
-        decide: (input: ServerExtensionApprovalDecideInput, requestOptions?: RequestOptions) =>
-          request<ServerExtensionApprovalDecideOutput>(
+        decide: (input: ExtensionApprovalDecideInput, requestOptions?: RequestOptions) =>
+          request<ExtensionApprovalDecideOutput>(
             {
               method: "POST",
               path: `/api/extension/approval/${encodeURIComponent(input.approvalID)}/decide`,
@@ -1012,8 +1012,8 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
-        cancel: (input: ServerExtensionApprovalCancelInput, requestOptions?: RequestOptions) =>
-          request<ServerExtensionApprovalCancelOutput>(
+        cancel: (input: ExtensionApprovalCancelInput, requestOptions?: RequestOptions) =>
+          request<ExtensionApprovalCancelOutput>(
             {
               method: "POST",
               path: `/api/extension/approval/${encodeURIComponent(input.approvalID)}/cancel`,
@@ -1026,8 +1026,8 @@ export function make(options: ClientOptions) {
             requestOptions,
           ),
       },
-      audit: (input?: ServerExtensionAuditInput, requestOptions?: RequestOptions) =>
-        request<ServerExtensionAuditOutput>(
+      audit: (input?: ExtensionAuditInput, requestOptions?: RequestOptions) =>
+        request<ExtensionAuditOutput>(
           {
             method: "GET",
             path: `/api/extension/audit`,
@@ -2818,14 +2818,14 @@ export function make(options: ClientOptions) {
           requestOptions,
         ).then((value) => value.data),
     },
-    "server.catalog": {
+    catalog: {
       read: (requestOptions?: RequestOptions) =>
-        request<ServerCatalogReadOutput>(
+        request<CatalogReadOutput>(
           { method: "GET", path: `/api/catalog`, successStatus: 200, declaredStatuses: [400, 401], empty: false },
           requestOptions,
         ),
       refresh: (requestOptions?: RequestOptions) =>
-        request<ServerCatalogRefreshOutput>(
+        request<CatalogRefreshOutput>(
           {
             method: "POST",
             path: `/api/catalog/refresh`,
@@ -3890,15 +3890,15 @@ export function make(options: ClientOptions) {
           ),
       },
     },
-    "server.namespace-migration": {
+    namespaceMigration: {
       experimental: {
         migration: {
           namespace: {
             status: (
-              input?: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+              input?: NamespaceMigrationExperimentalMigrationNamespaceStatusInput,
               requestOptions?: RequestOptions,
             ) =>
-              request<ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput>(
+              request<NamespaceMigrationExperimentalMigrationNamespaceStatusOutput>(
                 {
                   method: "GET",
                   path: `/api/experimental/migration/namespace`,
@@ -3910,10 +3910,10 @@ export function make(options: ClientOptions) {
                 requestOptions,
               ),
             apply: (
-              input: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+              input: NamespaceMigrationExperimentalMigrationNamespaceApplyInput,
               requestOptions?: RequestOptions,
             ) =>
-              request<ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput>(
+              request<NamespaceMigrationExperimentalMigrationNamespaceApplyOutput>(
                 {
                   method: "POST",
                   path: `/api/experimental/migration/namespace`,

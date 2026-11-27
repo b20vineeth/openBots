@@ -214,3 +214,18 @@ the sandbox still inspects and admits whatever is spawned.
 
 The launcher build lock is owned, not timed: a lock records its process and is never taken from a live
 owner, however long the build runs, while a dead owner's lock is recovered immediately.
+## SDK contract for extension approvals (MP-WP05A closure)
+
+The approval surface is part of the generated client, so its group name is public API. It is `extension`:
+the code generator names a group through `groupNames[identifier] ?? identifier`, and the three newest
+`server.*` groups had no entry, which published internal identifiers (`server.extension`,
+`server.catalog`, `server.namespace-migration`) beside the short names every other group uses. The
+mapping was completed and the client regenerated; callers use `sdk.api.extension.approval.*`,
+`sdk.api.catalog.*` and `sdk.api.namespaceMigration.*`.
+
+Renaming a group changes no authorization. `extension.approval.list` and `extension.audit` require
+`acting()`; `decide` and `cancel` require `acting()` and `approving()`, so a device or automation
+credential may request an approval but never answer one. A record is still answered exactly once, still
+bound to its fingerprint by the local approval surface's signature, and every refusal is still audited
+durably. A test asserts that the generated group keys equal `ClientApi.groups` mapped through
+`groupNames` and contain no dots, so a future group cannot silently leak its internal name.

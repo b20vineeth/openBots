@@ -884,3 +884,34 @@ Branch `fix/OB-mp-wp05a-verification`. Details: `MP-WP05-REPORT.md` §16.
 - **Remaining:** macOS streaming is still NOT TESTED (no host). Electron/Playwright suites were not run
   for this pass because no rendered surface changed (`packages/core/src/shell`, `sandbox` and `script`
   only).
+## MP-WP05A closure (2026-11-27) — client SDK contract repair
+
+- **API group mismatch (fixed, `fix(client)`).** `packages/httpapi-codegen` names a client group with
+  `groupNames[group.identifier] ?? group.identifier`, and `packages/protocol/src/client.ts` was missing
+  entries for `server.extension`, `server.catalog` and `server.namespace-migration`. The client therefore
+  published those internal identifiers instead of short names. Mapped to `extension`, `catalog` and
+  `namespaceMigration`, regenerated, and updated the app migration UI, the extension approval dialogs and
+  `openbots plugin update`. Route registration, middleware and handler authorization are unchanged:
+  `extension.approval.decide`/`cancel` still require `acting()` plus `approving()`, and a device credential
+  still cannot answer an approval. Not a stale test list and not a missing registration — incomplete
+  generation. The group test now derives its expectation from `ClientApi.groups` + `groupNames` and
+  rejects any dotted key.
+- **`Missing key at ["total"]` (fixture drift, not codegen drift).** `session.list` requires
+  `total: NonNegativeInt` in the protocol, `Session.Service.list` returns it, the server passes it through
+  and the generated `SessionsResponse` carries it. The mocked responses in `test/effect.test.ts`,
+  `test/promise.test.ts` and `test/solid-data.test.ts` predated the field. Fixtures corrected; no schema
+  was loosened.
+- **Client suite (verified).** 245 pass, 4 skip, 0 fail across 249 tests; generation is deterministic
+  across two runs and `check:generated` passes on the committed state.
+- **CodeMode stability (verified, no timeout change).** Five back-to-back runs pass (2.86–3.84 s); two
+  parallel `pwsh` spawns take 655–826 ms together versus 612–722 ms alone, so the calls are concurrent.
+  Failures appear only when several `bun test` processes compile the same graph at once — environment
+  contention, not a runtime defect.
+- **Baseline.** The branch tree equalled `origin/main` before the work (same tree object), and every later
+  failure was re-checked with this branch stashed: `@openbots/app` `test:browser` fails the same 8 cases
+  and `packages/core/test/plugin` the same 413/52 without these changes.
+- **Uncovered and fixed on the way:** `createIsolatedBackend().dispose()` never returned its `StopResult`,
+  so the desktop E2E ownership teardown test always failed.
+- **Remaining, not introduced here:** `@openbots/app` `test:browser` (8 expectation drifts, including
+  `VITE_openbots_*` vs `VITE_OPENBOTS_*`) and the desktop suites that import an unprovisioned Electron
+  module (3 unhandled `SyntaxError`s counted as 2 failures). macOS streaming remains NOT TESTED.

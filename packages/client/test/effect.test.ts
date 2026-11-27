@@ -239,7 +239,7 @@ test("session methods retain decoded Effect inputs and outputs", async () => {
       )
     }
     return Effect.succeed(
-      HttpClientResponse.fromWeb(request, Response.json({ data: [session.data], cursor: { next: "next" } })),
+      HttpClientResponse.fromWeb(request, Response.json({ data: [session.data], total: 1, cursor: { next: "next" } })),
     )
   })
   const result = await Effect.gen(function* () {

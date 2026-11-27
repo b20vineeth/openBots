@@ -373,3 +373,24 @@ Shell execution was repaired for PowerShell 7 (winget App Execution Alias `stat`
 approval matching, the scanner or confinement, and the launcher build lock is owned rather than timed, so a
 slow build cannot be displaced. Recorded provider cassettes are internally consistent again and the
 transcript expectation admits one product name only. macOS streaming remains NOT TESTED.
+## MP-WP05A closure (2026-11-27)
+
+The sandbox package is closed on Windows and the two remaining `@openbots/client` defects are fixed at
+their source. The client had been publishing three internal group identifiers (`server.extension`,
+`server.catalog`, `server.namespace-migration`) because `groupNames` never received entries for them; the
+authoritative mapping now names them `extension`, `catalog` and `namespaceMigration`, the client was
+regenerated deterministically, and the desktop and CLI callers follow. `session.list`'s required `total`
+was never missing from the contract — only from three stale test fixtures, which now return it.
+
+Marketplace impact is contractual only. The extension approval surface keeps the same location middleware
+and the same `acting()`/`approving()` split, so a device or automation credential can request an approval
+but never answer one, and no route or scope was added. The catalog client group is now reachable as
+`sdk.api.catalog` instead of `sdk.api["server.catalog"]`; its read-only surface is unchanged, and install,
+update and rollback are still absent.
+
+Evidence: client 245/4/0, `bun run check` 34/34, security gate PASS (503 cases, 437 pass, 0 fail, 66
+skip), PowerShell 7 and 5.1 both 77/0, recorded providers 1371/0, CodeMode stable with no timeout change,
+Windows confinement verified. macOS streaming remains NOT TESTED. `verify:local` still fails on
+pre-existing `@openbots/app` test-browser drift (8) and an unprovisioned Electron module in the desktop
+suites, both reproduced with this branch stashed; neither blocks the client contract or the plugin
+fail-closed guarantee, but the aggregate gate cannot be called green until their owners clear them.
