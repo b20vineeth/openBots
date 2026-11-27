@@ -662,6 +662,42 @@ type Execution = { code: number | null; timedOut: boolean; tail: string; seconds
 const OUT_OF_MEMORY =
   /javascript heap out of memory|reached heap limit|allocation failed|out of memory|cannot allocate memory|failed to reserve virtual memory|panic: out of memory|insufficient memory/i
 
+// Turbo never forwards a stop to its test children, so a plain `proc.kill()` left `bun test` trees running after an
+// interrupted gate: they kept whole cores busy and made the next run look like it was failing under host contention.
+// Stopping the tree the command owns is what makes a cancelled run release the machine. Descendants are resolved by
+// parent pid instead of a process group, because the gate's own group must never be a signal target.
+const childrenOf = () => {
+  const listing = Bun.spawnSync({ cmd: ["ps", "-A", "-o", "pid=", "-o", "ppid="], stdout: "pipe", stderr: "ignore" })
+  const byParent = new Map<number, number[]>()
+  for (const row of listing.stdout.toString().trim().split("\n")) {
+    const [child, parent] = row.trim().split(/\s+/).map(Number)
+    if (!child || parent === undefined) continue
+    byParent.set(parent, [...(byParent.get(parent) ?? []), child])
+  }
+  return byParent
+}
+
+const stopTree = (pid: number) => {
+  if (process.platform === "win32")
+    return Bun.spawnSync({ cmd: ["taskkill", "/pid", String(pid), "/t", "/f"], stdout: "ignore", stderr: "ignore" })
+  const byParent = childrenOf()
+  const descendants = (parent: number): number[] => (byParent.get(parent) ?? []).flatMap((id) => [id, ...descendants(id)])
+  for (const id of [...descendants(pid), pid]) {
+    try {
+      process.kill(id, "SIGTERM")
+    } catch {
+      // A child that already exited needs no signal.
+    }
+  }
+}
+
+let running: number | undefined
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.once(signal, () => {
+    if (running) stopTree(running)
+    process.exit(signal === "SIGINT" ? 130 : 143)
+  })
+
 const runCommand = async (command: Command, timeoutSeconds: number): Promise<Execution> => {
   const started = Date.now()
   const proc = Bun.spawn({
@@ -671,6 +707,7 @@ const runCommand = async (command: Command, timeoutSeconds: number): Promise<Exe
     stdout: "pipe",
     stderr: "pipe",
   })
+  running = proc.pid
   const decoder = new TextDecoder()
   let tail = ""
   const pump = async (stream: ReadableStream<Uint8Array>, sink: { write: (text: string) => unknown }) => {
@@ -686,10 +723,11 @@ const runCommand = async (command: Command, timeoutSeconds: number): Promise<Exe
   let timedOut = false
   const timer = setTimeout(() => {
     timedOut = true
-    proc.kill()
+    stopTree(proc.pid)
   }, timeoutSeconds * 1000)
   await Promise.all([pump(proc.stdout, process.stdout), pump(proc.stderr, process.stderr)])
   clearTimeout(timer)
+  running = undefined
   await proc.exited
   return { code: timedOut ? null : proc.exitCode, timedOut, tail, seconds: (Date.now() - started) / 1000 }
 }
