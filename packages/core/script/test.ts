@@ -1,6 +1,18 @@
 import fs from "fs/promises"
+import { existsSync } from "node:fs"
 import path from "path"
+import { Global } from "@openbots/util/global"
+import { cacheKey, executableName, targetFor } from "../src/ripgrep/release.js"
 import { tmpdir } from "../test/fixture/tmpdir"
+
+// The isolated home below hides the managed ripgrep cache that a source checkout resolves at runtime, so
+// search tests would report ripgrep as unavailable on a machine where the application finds it. Hand the
+// child the verified cache entry through the explicit-path seam; RipgrepBinary re-validates it.
+const target = targetFor(process.platform, process.arch)
+const managedRipgrep = target
+  ? path.join(Global.Path.bin, "ripgrep", cacheKey(target), executableName(process.platform))
+  : undefined
+const ripgrep = process.env.openbots_RIPGREP_PATH ?? managedRipgrep
 
 await using directory = await tmpdir("oc-")
 const home = directory.path
@@ -33,6 +45,7 @@ const environment = {
   OPENCODE_CONFIG_CONTENT: undefined,
   TMPDIR: temporary,
   ...(process.platform === "win32" ? { USERPROFILE: home, TMP: temporary, TEMP: temporary } : {}),
+  ...(ripgrep && existsSync(ripgrep) ? { openbots_RIPGREP_PATH: ripgrep } : {}),
 }
 
 const child = Bun.spawn({
