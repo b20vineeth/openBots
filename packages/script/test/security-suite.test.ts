@@ -478,11 +478,21 @@ describe("sandbox prerequisite", () => {
       "D:/repo",
       prepared(2, "launcher: blocked — integrity (hash_mismatch): rebuild with the documented command\n"),
     )
-    expect(reason).toBe("launcher: blocked — integrity (hash_mismatch): rebuild with the documented command")
+    expect(reason).toEqual({
+      kind: "blocked",
+      detail: "launcher: blocked — integrity (hash_mismatch): rebuild with the documented command",
+    })
+  })
+
+  test.skipIf(process.platform !== "win32")("treats a preparation crash as a failure, not a blocked prerequisite", () => {
+    // Only exit 2 is an explicit blocked verdict; anything else is the gate breaking.
+    expect(sandboxPreflight("D:/repo", prepared(1, ""))?.kind).toBe("failed")
+    expect(sandboxPreflight("D:/repo", prepared(3, ""))?.kind).toBe("failed")
+    expect(sandboxPreflight("D:/repo", prepared(null))?.kind).toBe("failed")
   })
 
   test.skipIf(process.platform !== "win32")("blocks the suite when preparation cannot even report a reason", () => {
-    expect(sandboxPreflight("D:/repo", prepared(null))).toBe("exit none")
+    expect(sandboxPreflight("D:/repo", prepared(null))?.detail).toContain("without a status")
   })
 
   test.skipIf(process.platform === "win32")("has no prerequisite on a platform without a launcher", () => {

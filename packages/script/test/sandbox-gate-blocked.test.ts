@@ -79,14 +79,49 @@ describe.skipIf(process.platform !== "win32")("sandbox gate blocked path", () =>
 
   test("does not treat an unavailable preparation as a pass", async () => {
     // Simulates a preparation step that dies before printing anything: the gate still cannot be PASS.
+    // A crash is not a blocked prerequisite, so it must fail rather than borrow exit 2.
     const root = await workspace("process.exit(3)\n")
     try {
-      const { code, report } = await run(root)
-      expect(code).toBe(2)
-      expect(report.status).toBe("BLOCKED")
-      expect(report.suites[0].status).toBe("blocked")
+      const { code, report, raw } = await run(root)
+      expect(code).toBe(1)
+      expect(report.status).toBe("FAIL")
+      expect(report.exitCode).toBe(1)
+      expect(report.suites[0].status).toBe("fail")
+      expect(report.suites[0].notes.join(" ")).toContain("failed unexpectedly")
+      expect(raw.filter((entry) => entry.endsWith(".xml"))).toEqual([])
     } finally {
       await rm(root, { recursive: true, force: true })
     }
   }, 120_000)
+
+  test("reports a preparation crash that prints a blocked line as a failure", async () => {
+    // Printing the blocked wording does not make it deliberate: only exit 2 does.
+    const root = await workspace(
+      'console.error("launcher: blocked — integrity (hash_mismatch): rebuild")\nprocess.exit(5)\n',
+    )
+    try {
+      const { code, report } = await run(root)
+      expect(code).toBe(1)
+      expect(report.status).toBe("FAIL")
+      expect(report.suites[0].status).toBe("fail")
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }, 120_000)
+
+  test("rejects an unknown suite name as a usage error, not a blocked run", async () => {
+    const root = await workspace("process.exit(2)\n")
+    try {
+      const proc = Bun.spawn({
+        cmd: [process.execPath, runner, "--only", "sandbox-does-not-exist", "--out", path.join(root, "out")],
+        cwd: root,
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      await proc.exited
+      expect(proc.exitCode).toBe(1)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }, 60_000)
 })

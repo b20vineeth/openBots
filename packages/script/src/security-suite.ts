@@ -649,13 +649,21 @@ export async function runTarget(input: {
  * The work itself lives in `packages/core/script/prepare-sandbox-launcher.ts`, which reuses the driver's
  * own verification, so the gate and the product report the same reason. Returns undefined when the
  * suite can run (and on any platform that needs no launcher).
+ *
+ * Only an explicit blocked verdict (exit 2) is a blocked prerequisite. A preparation step that crashes,
+ * is killed or exits for any other reason is a failure of the gate itself and is reported as one, so a
+ * broken prerequisite cannot be laundered into a benign "blocked" outcome.
  */
-export function sandboxPreflight(root: string, run: PrepareCommand = runPrepareCommand): string | undefined {
+export type Preflight = { readonly kind: "blocked" | "failed"; readonly detail: string }
+
+export function sandboxPreflight(root: string, run: PrepareCommand = runPrepareCommand): Preflight | undefined {
   if (process.platform !== "win32") return undefined
   const prepared = run(root)
   if (prepared.status === 0) return undefined
-  const detail = prepared.stderr.trim() || prepared.stdout.trim() || `exit ${prepared.status ?? "none"}`
-  return detail.split("\n").at(-1)?.slice(0, MESSAGE_LIMIT) ?? "launcher preparation failed"
+  const detail =
+    prepared.stderr.trim() || prepared.stdout.trim() || `launcher preparation exited ${prepared.status ?? "without a status"}`
+  const line = detail.split("\n").at(-1)?.slice(0, MESSAGE_LIMIT) ?? "launcher preparation failed"
+  return { kind: prepared.status === 2 ? "blocked" : "failed", detail: line }
 }
 
 export type PrepareCommand = (root: string) => { status: number | null; stdout: string; stderr: string }
@@ -689,8 +697,10 @@ export async function main(argv: string[], root: string) {
     return 0
   }
   if (selected.unknown.length > 0) {
+    // A mistyped suite name is a usage error in the gate, not a blocked prerequisite: exit 2 is
+    // reserved for the explicit blocked verdict so a caller can tell them apart.
     console.error(`security-suite: unknown suite ${selected.unknown.join(", ")}`)
-    return 2
+    return 1
   }
 
   // A report from an earlier run must not outlive a run that fails to produce one, so the old pair is
@@ -731,16 +741,21 @@ export async function main(argv: string[], root: string) {
   // A suite whose prerequisite cannot run here has no verdict to give: it is reported blocked once,
   // instead of letting every case fail against the missing prerequisite.
   const suiteBlock = new Map<string, string>()
+  const suiteFail = new Map<string, string>()
   if (selected.suites.some((suite) => suite.id === "sandbox")) {
-    const reason = sandboxPreflight(root)
-    if (reason !== undefined) {
-      suiteBlock.set("sandbox", reason)
-      console.error(`security-suite: sandbox suite blocked — ${reason}`)
+    const preflight = sandboxPreflight(root)
+    if (preflight?.kind === "blocked") {
+      suiteBlock.set("sandbox", preflight.detail)
+      console.error(`security-suite: sandbox suite blocked — ${preflight.detail}`)
+    }
+    if (preflight?.kind === "failed") {
+      suiteFail.set("sandbox", `launcher preparation failed unexpectedly: ${preflight.detail}`)
+      console.error(`security-suite: sandbox suite failed — launcher preparation failed unexpectedly: ${preflight.detail}`)
     }
   }
 
   const { tasks, missing } = planSuites(
-    selected.suites.filter((suite) => !suiteBlock.has(suite.id)),
+    selected.suites.filter((suite) => !suiteBlock.has(suite.id) && !suiteFail.has(suite.id)),
     (dir, file) => existsSync(path.join(root, dir, file)),
   )
   for (const entry of missing) console.error(`security-suite: missing ${entry.suite} file ${entry.file}`)
@@ -764,6 +779,21 @@ export async function main(argv: string[], root: string) {
   for (const suite of [...selected.suites].sort((left, right) => left.id.localeCompare(right.id))) {
     const blocked = suiteBlock.get(suite.id)
     const skipBudget = suite.targets.reduce((total, target) => total + target.skipBudget, 0)
+    const failed = suiteFail.get(suite.id)
+    if (failed !== undefined) {
+      suites.push({
+        id: suite.id,
+        title: suite.title,
+        limitations: suite.limitations,
+        status: "fail",
+        notes: [failed],
+        skipBudget,
+        counts: emptyCounts(),
+        durationMs: 0,
+        targets: [],
+      })
+      continue
+    }
     if (blocked !== undefined) {
       suites.push({
         id: suite.id,
