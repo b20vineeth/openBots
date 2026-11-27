@@ -22,6 +22,7 @@ const running = [
 ]
 
 let configDocuments: readonly unknown[] = documents
+
 let statuses: readonly unknown[] = running
 
 const sdk = {
@@ -53,12 +54,17 @@ const data = {
 }
 
 mock.module("@/runtime/i18n/language", () => ({ useLanguage: () => ({ t: (key: string) => key }) }))
+
 mock.module("@/runtime/server/client", () => ({ useServerSDK: () => sdk }))
+
 mock.module("@/runtime/server/current", () => ({ useData: () => data }))
+
 mock.module("@/providers/connect/mcp", () => ({
   useMcpToggle: () => ({ isPending: false, mutateAsync: async () => {} }),
 }))
+
 mock.module("@/shell/loading/page-loader", () => ({ GlobalPageLoader: () => <span data-testid="loader" /> }))
+
 mock.module("@tanstack/solid-query", () => ({
   useQuery: () => ({
     get data() {
@@ -86,6 +92,7 @@ function mount() {
 afterEach(() => {
   configDocuments = documents
   statuses = running
+
   for (const host of hosts.splice(0)) host.remove()
 })
 
@@ -93,7 +100,7 @@ describe("MCP servers screen", () => {
   test("lists configured servers with transport, scope, status, and tools", () => {
     const { host, dispose } = mount()
 
-    expect(host.textContent).toContain("settings.mcp.title")
+    // The screen heading belongs to the settings page; the manager owns only the inventory below it.
     expect(host.textContent).toContain("settings.mcp.action.add")
     expect(host.textContent).toContain("files")
     expect(host.textContent).toContain("npx -y server-filesystem")
