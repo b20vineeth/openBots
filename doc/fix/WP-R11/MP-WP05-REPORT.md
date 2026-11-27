@@ -6,11 +6,18 @@ Branch: `feature/OB-mp-wp05-plugin-runtime-isolation` (continues from `5b0fc022`
 MP-WP04D approval work and the MP-WP05 fail-closed admission).
 Design and threat model: `doc/design/marketplace-catalog/PLUGIN-RUNTIME-ISOLATION.md`.
 
-Status: **MP-WP05A VERIFIED on Windows 11 x64.** The AppContainer launcher builds, verifies and hosts
-a real long-running confined worker with bidirectional stdio, cancellation, deadline enforcement,
-bounded buffers and process-tree termination. External plugin execution remains **refused**, now with
-the accurate reason: the driver can host a worker, but the isolated plugin worker and capability broker
-do not exist yet (MP-WP05B). MP-WP05 as a whole is **not** complete.
+Status: **MP-WP05A verified on Windows 11 x64 and merged** (PR #204, #205). The AppContainer launcher
+builds, verifies and hosts a real long-running confined worker with bidirectional stdio, cancellation,
+deadline enforcement, bounded buffers and process-tree termination. External plugin execution remains
+**refused**, now with the accurate reason: the driver can host a worker, but the isolated plugin worker
+and capability broker do not exist yet (MP-WP05B). MP-WP05 as a whole is **not** complete.
+
+Delivery verdict: **PARTIAL only in its evidence**, never in its behaviour. Every product-level
+acceptance criterion is demonstrated below; the local gate still reports red for two reasons that are
+not defects in this package — a host code-integrity policy that intermittently blocks the freshly
+compiled unsigned launcher, and three stale `packages/schema` expectations that predate MP-WP04D
+(§18). Neither is worked around: the launcher fails closed with `launcher_blocked`, and the schema
+tests were classified rather than edited.
 
 macOS: **NOT TESTED** (no host, no verified streaming driver, no weaker fallback added).
 
@@ -279,3 +286,147 @@ long-running worker, verified per artifact, with bidirectional stdio, cancellati
 buffers and tree termination. The worker must be created through `SandboxDriver.open`, must talk only
 over `sandbox/channel.ts`, and must not widen `SandboxGateway.plugin` into an in-process import. No
 external plugin may run until the worker, the broker, runtime audit and package trust exist.
+
+## 15. Verification stabilization (2026-11-27)
+
+This pass re-ran the package from a clean checkout to explain the artifact-dependent launcher
+failures, and closed the reporting gaps. No product behaviour changed; the deliverables are evidence,
+the root cause below, and the owner action it implies.
+
+### 15.1 Root cause of the intermittent launcher failure
+
+`bun run test:security` reported 56 `tool-shell` failures (*"An agent-controlled command runs only
+inside verified confinement"*) on some runs and 437/0 on others, at the same commit and with the same
+binary hash matching its manifest. The refused runs carry the reason **`launcher_blocked`**, not
+`launcher_stale` or `launcher_missing`: `windows-driver.ts` maps `EACCES`/`EPERM`/`EUNKNOWN` from
+process creation to `launcher_blocked`. The operating system, not the manifest, refused to start the
+process.
+
+Windows' own log names the mechanism:
+
+```
+Microsoft-Windows-CodeIntegrity/Operational
+3077  Code Integrity determined that a process (...\bun.exe) attempted to load
+      ...\packages\core\native\windows-sandbox\bin\openbots-sandbox.exe that did not meet the
+      Enterprise signing level requirements or violated code integrity policy
+      (Policy ID:{0283ac0f-fff1-49ae-ada1-8a933130cad6})
+3033  ... that did not meet the Enterprise signing level requirements
+3118  Smart App Control Block Details
+```
+
+The launcher is compiled locally with the in-box `csc` and is **unsigned**, so Smart App Control
+(Code Integrity) evaluates each newly written executable. When it blocks the image, process creation
+times out with `EACCES` before the launcher can run, the driver fails closed, `shell.ts` refuses every
+agent-controlled command, and the sandbox suite reports 56 failures that look like product defects.
+
+It is intermittent because the policy decision is per image and per moment, not per source: three
+consecutive rebuilds on the same host produced three different binary hashes (the PE header is not
+deterministic) and all three verified `enforced: true` with `streaming: {ok: true}` in 2.0-2.4 s, while
+the image built inside `verify:local` minutes earlier was blocked. Nothing about the source, the
+manifest or the self-test differed.
+
+Owner action, none of which may be automated by an agent: sign the launcher
+(`bun run --cwd packages/core build:sandbox-launcher --sign`, which needs the repository's Azure
+signing profile) so it meets the signing level, or allow the build output in Smart App Control. Do not
+disable the policy, and do not let the driver treat a blocked launcher as verified — it does not.
+
+`verify:local` already mirrors CI by building the launcher before the security gate
+(`script/verify-local.ts`, `security-suite` plan). A direct `bun run test:security` on Windows needs
+`bun run --cwd packages/core build:sandbox-launcher` first; without it the same 56 failures appear for
+the `launcher_missing` reason.
+
+### 15.2 Clean checkout, repeated discovery and negative artifacts
+
+- Clean checkout: `git worktree add .worktrees/mp05a-clean origin/main` at `3d3f8f6b` — 12,397 files,
+  **no** `native/windows-sandbox/bin` (it is gitignored, which is why a fresh checkout has no
+  launcher). `bun run build:sandbox-launcher` succeeded there and wrote
+  `sha256: c5d015eafd62e3e0e47c4e1572520c2ab5b667ad596b4774a2a9d4c81cadda40` with its manifest.
+- Repeated discovery and startup, six fresh processes against that clean-checkout artifact:
+  `enforced: true`, protocol 2, `streaming: {ok: true}` **6/6**, 2.6 s for the first (profile creation)
+  and 0.49-0.60 s afterwards.
+- Artifact agreement on the working tree: `sourceDigest` = sha256(`launcher.cs`) and
+  `manifest.sha256` = sha256(binary), both matching.
+- Missing launcher, stale source digest, tampered binary, absent manifest and a blocked launcher are
+  covered by `sandbox-lifecycle.test.ts` (*a tampered launcher invalidates a previous success instead of
+  reusing it*, *reports unavailable and blocks execution when the launcher is missing*),
+  `windows-driver.test.ts` (*fails closed when the launcher is missing*, *fails closed when the
+  executable does not match the manifest hash*), `sandbox-gateway.test.ts` (*refuses rather than spawns
+  when no driver is verified*, *refuses a long-running surface when the driver is not verified*) and
+  `sandbox-isolation-message.test.ts` (*names the exact build command when the Windows launcher is
+  missing*, *treats a blocked launcher as a code-integrity problem that needs a signed build*). All
+  pass, and none of them is a mock: each one drives the real `SandboxManifest` and the real driver.
+
+### 15.3 The three `packages/schema` failures
+
+Investigated, reproduced and classified as **stale expectations that predate MP-WP04D**, not a
+regression from this package:
+
+1. `event-manifest.test.ts > derives durable definitions from explicit definition durability` — the
+   hardcoded expectation omits durable events the schema has since added (`session.inbox.reordered.1`,
+   `session.model.fallback.1`, `session.project.changed.1`, `session.task.changed.1`,
+   `session.task.control.1`, `session.task.plan.created.1`, `session.task.plan.revised.1`).
+2. `task-plan-status.test.ts > permits exactly the documented transitions` — the expected matrix lacks
+   the documented retry edges.
+3. `task-plan-status.test.ts > settled work never moves again` — asserts no terminal status moves,
+   contradicting the same documented retry: `task-plan.ts` declares `failed: ["ready"]` and
+   `interrupted: ["ready"]` with the comment *"The one exception is a person's retry ... the only way
+   the scheduler records a fresh attempt"*.
+
+Evidence they are baseline: `packages/schema` is untouched by this branch (`git diff --name-only
+9741a0b9..origin/main -- packages/schema` is empty), `git diff --stat 788f25e0937f HEAD --
+packages/schema` shows only the MP-WP04D approval files (`extension-approval.ts`,
+`extension-repository.ts`), and `src/event.ts`, `src/task-plan.ts` and both test files are
+byte-identical (modulo CRLF) to `9741a0b9`. The tests were left **unedited**: choosing which side of a
+schema drift is authoritative is a product decision for the tasks/events owners, and rewriting an
+assertion to obtain a green run is exactly what this repository forbids.
+
+### 15.4 Environment prerequisites
+
+`pwsh` and `rg` were absent and made the `environment` step fail (2 fail, 3 warn). Both were installed
+with the owner's package manager (`winget install BurntSushi.ripgrep.MSVC`, `winget install
+Microsoft.PowerShell`, PowerShell 7.7.0, ripgrep 16.0.0) and put on `PATH` for the verification runs.
+The remaining warnings are host configuration, not missing tools.
+
+### 15.5 Commands re-run in this pass
+
+| Command | Result |
+| --- | --- |
+| `bun run build:sandbox-launcher` (clean worktree) | pass — launcher + manifest |
+| repeated `WindowsSandboxDriver.verify()` (6 fresh processes) | 6/6 `enforced: true`, `streaming: {ok: true}` |
+| `bun run check` | pass — 34/34 tasks (cached after the first full run) |
+| `bun run lint:changed origin/main` | 0 changed in-scope files (branch already merged) |
+| `bun run lint:changed 9741a0b9` | 0 problems in 0 of 3 changed files; 16 outside scope |
+| `bun test` over stream, channel, gateway, lifecycle, windows-driver, activation, supervisor, supervisor-reload | 66 pass, 0 fail, 1 skip (67 tests, 51 s) |
+| `bun run test:security` (standalone, matching artifact) | **PASS** — 503 cases, 437 pass, 0 fail, 66 skip (200.7 s) |
+| `bun run test:security` (when Smart App Control blocked the image) | FAIL — 381 pass, 56 fail, all `launcher_blocked` |
+| `bun run test:security` (after reverting the PowerShell 7 install) | **PASS** — 503 cases, 437 pass, 0 fail, 66 skip (280.6 s) |
+| `bun run test:security` with PowerShell 7 on `PATH` | FAIL — 417 pass, **20 fail**: 16 *ordinary syntax reuses approvals* (legacy and native) plus 3 *always allow* and 1 CodeMode timeout |
+| `bun turbo test --affected --concurrency=3` (forced) | FAIL — the three `packages/schema` expectations above (54 s) |
+| `bun run verify:local` | 9 passed, 2 failed, 6 skipped, 12 not run (264 s): `environment` (before the tools were installed) and `security-suite` on that run. Steps that never fail here: `dependencies`, `lint`, `lint-changed`, `typecheck-tsc`, `unit-tests` (cached), `integration-session`, `integration-task-events`, `search-core`, `isolation` |
+
+`unit-tests` needs a caveat: turbo replays a cached success in about a second, so a green line there is not evidence of a green suite. A forced run reports the three schema failures above. Treat the forced result as the real one.
+
+### 15.6 Installing the recommended PowerShell 7 breaks 20 shell cases
+
+The `environment` gate asks for `pwsh`, but installing it changes behaviour:
+`tool-shell.test.ts` resolves its interpreter with `Bun.which("pwsh") ?? Bun.which("powershell")`
+(line 786), so PowerShell 7 replaces Windows PowerShell 5.1 for the whole suite. The result is 20
+failures — 16 *PowerShell legacy/native: ordinary syntax reuses approvals* cases that no longer return
+`Success` with `exit: 0`, three *always allow covers repeat execution* cases that exceed their 15 s
+budget, and one CodeMode parallel case that exceeds 3 s. The suite and the product behaviour it pins
+are validated against PowerShell 5.1 only. PowerShell 7 was therefore **uninstalled** to restore the
+pristine environment this branch was verified in; the gap is recorded in `DEFECT-TRACKER.md` for the
+shell-tool owner, and `rg` (16.0.0) was kept because it changes nothing in the suites that matter here.
+
+That also means the `environment` step keeps reporting `pwsh` as missing: the correct reading is
+"the required tool is absent, and installing it exposes an unrelated defect", not "install it and merge".
+
+### 15.7 What the local gate can and cannot prove here
+
+It proves the product: the launcher verifies, hosts a confined worker, streams, cancels, times out and
+cleans up; the security suite is green whenever the host allows the unsigned image; the sandbox and
+plugin suites are green with no excluded cases. It cannot go fully green on this host because (a) Smart
+App Control intermittently blocks the freshly compiled unsigned launcher and (b) three `packages/schema`
+expectations predate this work. Neither is fixed by changing product code, and neither is worked around.
+
+macOS remains **NOT TESTED**; no macOS host exists in this environment.

@@ -766,3 +766,47 @@ Branch `feature/OB-mp-wp05-plugin-runtime-isolation`. Details: `MP-WP05-REPORT.m
   cases; `packages/schema` is untouched by this branch and diffs empty against `origin/main`).
 - Unchanged: macOS has no verified streaming driver (**NOT TESTED**), the capability broker and runtime
   audit do not exist, and every external plugin is still refused, now for the isolated-worker reason.
+
+## MP-WP05A (2026-11-27) — verification stabilization, no product change
+
+Branch `docs/OB-mp-wp05a-verification-closure` from `3d3f8f6b`. Details: `MP-WP05-REPORT.md` §15.
+
+- **Both dependencies are merged.** PR #202/#203 merged MP-WP04D (`fix/OB-unsigned-approval-opt-in`)
+  and PR #204/#205 merged MP-WP05 into `main`; `origin/main` `3d3f8f6b` is content-identical to the
+  package head `2ea92174` (`git diff 2ea92174..origin/main` is empty), so the reported 13-commit
+  difference was simply the unmerged-MP-WP04D view and no longer exists.
+- **The intermittent launcher failure is host code integrity, not the manifest.** The refused runs
+  carry `launcher_blocked`, never `launcher_stale`: Windows'
+  `Microsoft-Windows-CodeIntegrity/Operational` log records events 3077/3033 plus a Smart App Control
+  block (3118) naming `native/windows-sandbox/bin/openbots-sandbox.exe` and the enterprise policy id
+  `{0283ac0f-fff1-49ae-ada1-8a933130cad6}`. The launcher is compiled locally by the in-box `csc` and is
+  unsigned, so each newly written image is evaluated again; when it is blocked, process creation returns
+  `EACCES`, the driver classifies it `launcher_blocked`, and the sandbox suite reports 56 refusals that
+  look like defects. Three consecutive rebuilds produced three different PE hashes and all three
+  verified `enforced: true` with `streaming: {ok: true}` (2.0–2.4 s), while the image built minutes
+  earlier was blocked — the decision is per image and per moment. Owner action: sign the launcher with
+  the repository's Azure profile (`build:sandbox-launcher --sign`) or allow the build output; never
+  disable the policy and never let the driver accept a blocked launcher.
+- **Clean checkout proves the artifact is the only missing piece.** A fresh worktree at `3d3f8f6b` has
+  no `native/windows-sandbox/bin` (gitignored); building it from source yields an artifact that verified
+  6/6 in fresh processes with streaming enabled (first run 2.6 s for profile creation, then 0.49–0.60 s).
+  A direct `bun run test:security` on Windows therefore needs the launcher build first; `verify:local`
+  already performs that prerequisite for its security step, which is why CI and the local mirror differ
+  from a bare suite run.
+- **Three `packages/schema` failures are stale expectations, not a regression.** The durable-event list
+  omits seven events added since, and the two `TaskPlan` cases contradict the documented retry exception
+  (`failed`/`interrupted` → `ready`). `packages/schema` is untouched by this branch and identical to
+  `9741a0b9`; the tests were classified, not edited, because deciding which side is authoritative belongs
+  to the tasks/events owners.
+- **Installing PowerShell 7 breaks 20 shell cases; it was uninstalled.** `tool-shell.test.ts` picks its
+  interpreter with `Bun.which("pwsh") ?? Bun.which("powershell")` (line 786), so PowerShell 7.7.0
+  replaces Windows PowerShell 5.1 for the whole suite; the security gate then reports 417 pass,
+  20 fail — 16 *ordinary syntax reuses approvals* (legacy and native) returning a non-`Success` result,
+  three *always allow* cases over their 15 s budget and one CodeMode parallel case over 3 s. The suite
+  and the shell behaviour it pins are validated against PowerShell 5.1 only. The install was reverted to
+  restore the environment this branch was verified in, and the gate returns to 437 pass, 0 fail. Owner
+  work: make the shell tool and its suite correct under PowerShell 7, then add `pwsh` to the developer
+  prerequisites.
+- **Environment:** `rg` 16.0.0 installed with `winget` (harmless to the suites); `pwsh` intentionally
+  absent for the reason above, so the `environment` step keeps reporting it as missing. macOS remains
+  NOT TESTED.
