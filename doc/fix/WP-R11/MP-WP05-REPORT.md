@@ -556,3 +556,39 @@ PowerShell 7 as soon as `pwsh` exists. This pass did **not** correct the underly
 defect is recorded with its reproduction, and `pwsh` is left absent so the baseline environment this
 package was verified in stays reproducible. It is a real defect, not a test artefact, and it blocks
 declaring the PowerShell matrix green.
+
+### 16.7 Executed results of this pass
+
+| Command | Result |
+| --- | --- |
+| `bun run check` | **34/34 tasks**, 0 cached, 2 m 23.9 s |
+| `bun run lint:changed origin/main` | 0 problems; 17 changed files outside the anti-slop scope |
+| `bun run test:security` (standalone) | **PASS — 503 cases, 437 pass, 0 fail, 66 skip** (249.3 s) |
+| `bun run verify:local` | 8 passed, 3 failed, 6 skipped (Linux-only), 12 not run (other groups) |
+| `bun test` in `packages/schema` | 195 pass, 0 fail |
+| `bun test test/provider` in `packages/ai` | 1370 pass, 29 skip, **1 fail** (the OpenAI cassette, §16.5) |
+| `bun test test/security-suite.test.ts` in `packages/script` | 36 pass, 1 skip, 0 fail |
+| `bun test test/sandbox-gate-blocked.test.ts` | 3 pass (real runner: exit 2, BLOCKED, zero cases, no junit) |
+| `bun test` launcher-prepare, gateway, isolation message, shell result (core) | 35 pass, 0 fail |
+| sandbox + plugin batch (stream, channel, gateway, lifecycle, windows-driver, activation, supervisor, supervisor-reload) | 66 pass, 0 fail, 1 skip (51 s) |
+
+`verify:local` failures in that run, each accounted for:
+
+1. `environment` — `powershell-core` only. Ripgrep now passes; `pwsh` is the single remaining failure and is
+   the §16.6 defect.
+2. `unit-tests` — `@openbots/ai`, the inconsistent OpenAI cassette in §16.5.
+3. `security-suite` — one CodeMode case (`returns both parallel CodeMode shell results`) timed out at 3 s
+   because `bun run check` was running concurrently. Run alone, the same suite is 437/0, proving it is
+   load, not behaviour. A gate run must not share the machine with another build.
+
+Nothing is skipped silently: the six skipped steps are Linux-only in CI, and the twelve `not run` steps are
+the build, desktop, e2e, packaged and cleanup groups that `verify:local` selects only with `--all`.
+
+### 16.8 Status
+
+**MP-WP05A: PARTIAL.** The sandbox work itself is complete and verified: one preparation workflow, a
+readiness contract that is real verification, accurate failure classes, an end-to-end blocked path that
+cannot be reported as a pass, and a green security gate. What keeps the verdict short of VERIFIED is the
+PowerShell 7 compatibility defect (§16.6) — which fails the environment gate and 20 shell cases when
+`pwsh` is present — and one inconsistent recorded OpenAI cassette. Both are recorded with reproductions;
+neither is worked around, and no operating-system security setting was changed.
